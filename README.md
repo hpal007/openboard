@@ -48,6 +48,11 @@ then CPU and memory a minute after launch with the window open.
 - **Archive** work items: off the board and out of search, history kept, back in a click.
 - **Your data**: one SQLite file, export everything or one project as JSON (⇧⌘E, ⌥⌘E), import
   merged or replacing (⇧⌘I), and a daily JSON backup.
+- **Sync between your Macs** (Settings › Sync), off until you turn it on. Macs that share a sync
+  key find each other on the same Wi-Fi or over Tailscale and swap changes directly, encrypted,
+  with no account or server. Edits to different fields of one item both survive; for the same
+  field the newest wins. An always-on machine running `openboard sync serve` can relay changes
+  between Macs that are never on at the same time.
 - **Settings**: light, dark, or system; accent color; card density and what cards show; ten app
   icons in black and white.
 - **Agents**: the `openboard` command and its MCP server let Claude, Codex, or any agent list,

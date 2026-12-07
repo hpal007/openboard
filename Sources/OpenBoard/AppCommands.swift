@@ -73,6 +73,10 @@ struct AppCommands: Commands {
             }
             .keyboardShortcut("e", modifiers: [.command, .shift])
             .disabled(model == nil)
+            Divider()
+            Button("Sync Now") { SyncController.shared.syncNow() }
+                .keyboardShortcut("s", modifiers: [.command, .control])
+                .disabled(!SyncController.shared.isOn)
         }
 
         CommandGroup(replacing: .sidebar) {

@@ -16,6 +16,10 @@ pub fn run(mut args: Vec<String>) -> i32 {
         .or_else(|| std::env::var("OPENBOARD_STORE").ok().filter(|path| !path.is_empty()))
         .unwrap_or_else(default_store);
 
+    if args.first().map(String::as_str) == Some("sync") {
+        return crate::sync::run_command(&store_path, &args[1..]);
+    }
+
     let command = match agent::parse_command(&args) {
         Ok(command) => command,
         Err(error) => return fail(&error.to_string()),

@@ -97,6 +97,7 @@ enum Launch {
             let model = AppModel(store: store, storePath: path, defaults: defaults)
             if testStore == nil {
                 Backups.runIfDue(model: model)
+                SyncController.shared.start(storePath: path)
             }
             return .ready(model)
         } catch {

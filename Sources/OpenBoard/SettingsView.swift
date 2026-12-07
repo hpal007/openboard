@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 enum SettingsTab: String, CaseIterable {
-    case general, appearance, sidebar, board, data, icon
+    case general, appearance, sidebar, board, data, sync, icon
 }
 
 struct SettingsView: View {
@@ -26,6 +26,9 @@ struct SettingsView: View {
             DataSettings(model: model)
                 .tabItem { Label("Data", systemImage: "externaldrive") }
                 .tag(SettingsTab.data)
+            SyncSettings()
+                .tabItem { Label("Sync", systemImage: "arrow.triangle.2.circlepath") }
+                .tag(SettingsTab.sync)
             IconSettings()
                 .tabItem { Label("Icon", systemImage: "app.dashed") }
                 .tag(SettingsTab.icon)

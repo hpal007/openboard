@@ -1,0 +1,1583 @@
+//! Sync between a person's own devices, with no account and no server.
+//!
+//! Every device is equal. Each one keeps the latest value of every field it knows (`sync_cell`),
+//! stamped with a clock and the device that wrote it. Triggers record local edits there; when two
+//! devices meet they swap the fields the other has not seen, and for each field the newest write
+//! wins. A row is deleted when its `_del` field is 1, and that field follows the same rule.
+//!
+//! Devices that share a sync key find each other on the same network (Bonjour) or over Tailscale,
+//! and talk over TCP, encrypted with that key. A device that is always on, such as a home server
+//! running `openboard sync serve`, carries changes between devices that are never on at once, but
+//! nothing depends on it.
+
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::io::{Read, Write};
+use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use chacha20poly1305::aead::{Aead, KeyInit};
+use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
+use rusqlite::types::Value;
+use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+use crate::db;
+use crate::error::CoreError;
+
+/// The TCP port every device listens on.
+pub const PORT: u16 = 47321;
+const SERVICE_TYPE: &str = "_openboard._tcp.local.";
+const SEP: &str = "\u{1f}";
+const DELETED: &str = "_del";
+const MAGIC: &[u8; 8] = b"OBSYNC1\n";
+const MAX_FRAME: usize = 256 << 20;
+/// How often devices check in with each other when nothing changes.
+const ROUND_EVERY: Duration = Duration::from_secs(20);
+
+/// The synced tables, parents first, with their primary key columns. A task's change history
+/// (`task_change`) stays on the device that made it.
+const TABLES: &[(&str, &[&str])] = &[
+    ("project", &["id"]),
+    ("lane", &["id"]),
+    ("label", &["id"]),
+    ("cycle", &["id"]),
+    ("module", &["id"]),
+    ("task", &["id"]),
+    ("task_label", &["task_id", "label_id"]),
+    ("pin", &["id"]),
+];
+
+/// The wall clock in microseconds (milliseconds × 1000), so the +1 per written field in `clock_sql`
+/// runs ahead of real time by 1 µs, not 1 ms: a big import stays milliseconds ahead, not minutes.
+const NOW_US: &str = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER) * 1000";
+const DEVICE_SQL: &str = "(SELECT value FROM sync_meta WHERE key = 'device')";
+const SEQ_SQL: &str = "(SELECT coalesce(max(seq), 0) + 1 FROM sync_cell)";
+const NOT_APPLYING: &str = "(SELECT 1 FROM sync_meta WHERE key = 'applying') IS NULL";
+const CELL_COLUMNS: &str = "INSERT INTO sync_cell (tbl, row_id, col, value, hlc, device, seq)";
+const UPSERT: &str = "ON CONFLICT (tbl, row_id, col) DO UPDATE SET value = excluded.value, hlc = excluded.hlc, \
+     device = excluded.device, seq = excluded.seq";
+
+/// Later than every write this device knows, and never behind the wall clock.
+fn clock_sql() -> String {
+    format!("max({NOW_US}, (SELECT coalesce(max(hlc), 0) + 1 FROM sync_cell))")
+}
+
+pub(crate) fn add_sync_tables(conn: &Connection) -> Result<(), CoreError> {
+    conn.execute_batch(
+        r"
+        CREATE TABLE sync_meta (key TEXT PRIMARY KEY, value);
+        CREATE TABLE sync_cell (
+            tbl     TEXT NOT NULL,
+            row_id  TEXT NOT NULL,
+            col     TEXT NOT NULL,
+            value,
+            hlc     INTEGER NOT NULL,
+            device  TEXT NOT NULL,
+            seq     INTEGER NOT NULL,
+            PRIMARY KEY (tbl, row_id, col)
+        ) WITHOUT ROWID;
+        CREATE INDEX sync_cell_by_seq ON sync_cell (seq);
+        CREATE INDEX sync_cell_by_hlc ON sync_cell (hlc);
+        ",
+    )?;
+    Ok(())
+}
+
+fn now_secs() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+}
+
+/// Prints what sync is doing when `OPENBOARD_SYNC_LOG` is set.
+fn log(message: impl FnOnce() -> String) {
+    if std::env::var_os("OPENBOARD_SYNC_LOG").is_some() {
+        eprintln!("sync: {}", message());
+    }
+}
+
+fn storage(message: impl Into<String>) -> CoreError {
+    CoreError::Storage { message: message.into() }
+}
+
+// MARK: - Key
+
+/// The secret a person's devices share. Shown as eight groups of four letters and digits.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub(crate) struct SyncKey([u8; 20]);
+
+const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+impl SyncKey {
+    fn generate() -> Result<Self, CoreError> {
+        let mut bytes = [0u8; 20];
+        getrandom::fill(&mut bytes).map_err(|e| storage(format!("No randomness: {e}")))?;
+        Ok(Self(bytes))
+    }
+
+    fn parse(text: &str) -> Result<Self, CoreError> {
+        let mut bits: u64 = 0;
+        let mut count = 0;
+        let mut bytes = Vec::with_capacity(20);
+        for ch in text.chars().filter(char::is_ascii_alphanumeric) {
+            let ch = match ch.to_ascii_uppercase() {
+                'O' => '0',
+                'I' | 'L' => '1',
+                other => other,
+            };
+            let Some(value) = ALPHABET.iter().position(|&a| a as char == ch) else {
+                return Err(CoreError::invalid(
+                    "That isn't a sync key. Copy it from Settings › Sync on your other Mac.",
+                ));
+            };
+            bits = (bits << 5) | value as u64;
+            count += 5;
+            if count >= 8 {
+                count -= 8;
+                bytes.push((bits >> count) as u8);
+                bits &= (1 << count) - 1;
+            }
+        }
+        let bytes: [u8; 20] = bytes
+            .try_into()
+            .map_err(|_| CoreError::invalid("That sync key is too short or too long. It has 32 letters and digits."))?;
+        Ok(Self(bytes))
+    }
+
+    fn display(&self) -> String {
+        let mut out = String::new();
+        let mut bits: u64 = 0;
+        let mut count = 0;
+        for &byte in &self.0 {
+            bits = (bits << 8) | byte as u64;
+            count += 8;
+            while count >= 5 {
+                count -= 5;
+                if !out.is_empty() && out.replace('-', "").len().is_multiple_of(4) {
+                    out.push('-');
+                }
+                out.push(ALPHABET[((bits >> count) & 31) as usize] as char);
+            }
+            bits &= (1 << count) - 1;
+        }
+        out
+    }
+
+    /// A short public name for the group of devices sharing this key, so strangers are turned away early.
+    fn group(&self) -> String {
+        let digest = Sha256::new().chain_update(b"openboard group").chain_update(self.0).finalize();
+        digest[..4].iter().map(|b| format!("{b:02x}")).collect()
+    }
+
+    fn session_key(&self, label: &[u8], client: &[u8], server: &[u8]) -> ChaCha20Poly1305 {
+        let digest =
+            Sha256::new().chain_update(label).chain_update(self.0).chain_update(client).chain_update(server).finalize();
+        ChaCha20Poly1305::new(Key::from_slice(&digest))
+    }
+}
+
+// MARK: - Store side
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+enum Val {
+    N,
+    I(i64),
+    F(f64),
+    S(String),
+    B(Vec<u8>),
+}
+
+impl From<Value> for Val {
+    fn from(value: Value) -> Self {
+        match value {
+            Value::Null => Val::N,
+            Value::Integer(i) => Val::I(i),
+            Value::Real(f) => Val::F(f),
+            Value::Text(s) => Val::S(s),
+            Value::Blob(b) => Val::B(b),
+        }
+    }
+}
+
+impl From<Val> for Value {
+    fn from(value: Val) -> Self {
+        match value {
+            Val::N => Value::Null,
+            Val::I(i) => Value::Integer(i),
+            Val::F(f) => Value::Real(f),
+            Val::S(s) => Value::Text(s),
+            Val::B(b) => Value::Blob(b),
+        }
+    }
+}
+
+/// One field of one row: table, row id, column, value, clock, and the device that wrote it.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+struct Cell {
+    t: String,
+    r: String,
+    c: String,
+    v: Val,
+    h: i64,
+    d: String,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+struct Batch {
+    cells: Vec<Cell>,
+    /// The sender's newest change number; the receiver asks for what came after it next time.
+    upto: i64,
+}
+
+fn columns(conn: &Connection, table: &str) -> Result<Vec<String>, CoreError> {
+    let mut statement = conn.prepare(&format!("PRAGMA table_info(\"{table}\")"))?;
+    let names = statement.query_map([], |row| row.get::<_, String>(1))?.collect::<Result<_, _>>()?;
+    Ok(names)
+}
+
+fn row_expr(prefix: &str, keys: &[&str]) -> String {
+    keys.iter().map(|k| format!("{prefix}.\"{k}\"")).collect::<Vec<_>>().join(" || char(31) || ")
+}
+
+/// A connection to the store for syncing, beside the app's own.
+pub(crate) struct Engine {
+    conn: Connection,
+}
+
+impl Engine {
+    pub(crate) fn open(path: &str) -> Result<Self, CoreError> {
+        let conn = Connection::open(path)?;
+        db::prepare(&conn)?;
+        let engine = Self { conn };
+        // Only write when needed: opening for a status check shouldn't wait on a sync in progress.
+        if engine.meta("device")?.is_none() {
+            engine.conn.execute(
+                "INSERT OR IGNORE INTO sync_meta (key, value) VALUES ('device', ?1)",
+                [uuid::Uuid::new_v4().to_string()],
+            )?;
+        }
+        Ok(engine)
+    }
+
+    fn meta(&self, key: &str) -> Result<Option<String>, CoreError> {
+        Ok(self.conn.query_row("SELECT value FROM sync_meta WHERE key = ?1", [key], |row| row.get(0)).optional()?)
+    }
+
+    fn set_meta(&self, key: &str, value: Option<&str>) -> Result<(), CoreError> {
+        match value {
+            Some(value) => self
+                .conn
+                .execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES (?1, ?2)", params![key, value])?,
+            None => self.conn.execute("DELETE FROM sync_meta WHERE key = ?1", [key])?,
+        };
+        Ok(())
+    }
+
+    fn device(&self) -> Result<String, CoreError> {
+        self.meta("device")?.ok_or_else(|| storage("This store has no device id."))
+    }
+
+    fn key(&self) -> Result<Option<SyncKey>, CoreError> {
+        Ok(self.meta("key")?.and_then(|text| SyncKey::parse(&text).ok()))
+    }
+
+    fn other_devices(&self) -> Result<Vec<String>, CoreError> {
+        Ok(self
+            .meta("other_devices")?
+            .unwrap_or_default()
+            .split(['\n', ',', ' '])
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .collect())
+    }
+
+    fn data_version(&self) -> i64 {
+        self.conn.query_row("PRAGMA data_version", [], |row| row.get(0)).unwrap_or(0)
+    }
+
+    /// Starts recording edits, and records the data already there.
+    fn turn_on(&self, key: &SyncKey) -> Result<(), CoreError> {
+        let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        tx.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('key', ?1)", [key.display()])?;
+        install_triggers(&tx)?;
+        reconcile(&tx)?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Makes sure the triggers match the current tables, after an app update added a column.
+    fn refresh(&self) -> Result<(), CoreError> {
+        if self.key()?.is_none() {
+            return Ok(());
+        }
+        let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        install_triggers(&tx)?;
+        reconcile(&tx)?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    fn turn_off(&self) -> Result<(), CoreError> {
+        let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        for (table, _) in TABLES {
+            for event in ["insert", "update", "delete"] {
+                tx.execute_batch(&format!("DROP TRIGGER IF EXISTS sync_{table}_{event};"))?;
+            }
+        }
+        tx.execute("DELETE FROM sync_meta WHERE key = 'key' OR key LIKE 'peer:%'", [])?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    fn watermark(&self, device: &str) -> Result<i64, CoreError> {
+        Ok(self.meta(&format!("peer:{device}"))?.and_then(|s| s.parse().ok()).unwrap_or(0))
+    }
+
+    fn set_watermark(&self, device: &str, upto: i64) -> Result<(), CoreError> {
+        self.set_meta(&format!("peer:{device}"), Some(&upto.to_string()))
+    }
+
+    /// The fields changed after `since`, leaving out what `peer` wrote itself.
+    fn export(&self, since: i64, peer: &str) -> Result<Batch, CoreError> {
+        let tx = self.conn.unchecked_transaction()?;
+        let upto: i64 = tx.query_row("SELECT coalesce(max(seq), 0) FROM sync_cell", [], |row| row.get(0))?;
+        let cells = tx
+            .prepare("SELECT tbl, row_id, col, value, hlc, device FROM sync_cell WHERE seq > ?1 AND device != ?2 ORDER BY seq")?
+            .query_map(params![since, peer], |row| {
+                Ok(Cell {
+                    t: row.get(0)?,
+                    r: row.get(1)?,
+                    c: row.get(2)?,
+                    v: row.get::<_, Value>(3)?.into(),
+                    h: row.get(4)?,
+                    d: row.get(5)?,
+                })
+            })?
+            .collect::<Result<_, _>>()?;
+        tx.commit()?;
+        Ok(Batch { cells, upto })
+    }
+
+    /// Takes in another device's fields, keeping the newer write of each, and updates the rows.
+    /// Returns how many rows changed.
+    fn merge(&self, cells: Vec<Cell>) -> Result<usize, CoreError> {
+        let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let known: Vec<HashSet<String>> = TABLES
+            .iter()
+            .map(|(table, _)| columns(&tx, table).map(|cols| cols.into_iter().chain([DELETED.to_string()]).collect()))
+            .collect::<Result<_, _>>()?;
+        tx.execute_batch(
+            "PRAGMA defer_foreign_keys = ON; INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('applying', 1);",
+        )?;
+        let mut seq: i64 = tx.query_row("SELECT coalesce(max(seq), 0) FROM sync_cell", [], |row| row.get(0))?;
+        let mut dirty: BTreeSet<(usize, String)> = BTreeSet::new();
+        {
+            let mut current =
+                tx.prepare("SELECT hlc, device FROM sync_cell WHERE tbl = ?1 AND row_id = ?2 AND col = ?3")?;
+            let mut write = tx.prepare(&format!("{CELL_COLUMNS} VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) {UPSERT}"))?;
+            for cell in cells {
+                // Names from another device go into SQL, so only known tables and columns get through.
+                let Some(index) = TABLES.iter().position(|(table, _)| *table == cell.t) else { continue };
+                if !known[index].contains(&cell.c) {
+                    continue;
+                }
+                let have: Option<(i64, String)> = current
+                    .query_row(params![cell.t, cell.r, cell.c], |row| Ok((row.get(0)?, row.get(1)?)))
+                    .optional()?;
+                let newer = have.is_none_or(|(hlc, device)| (cell.h, cell.d.as_str()) > (hlc, device.as_str()));
+                if !newer {
+                    continue;
+                }
+                seq += 1;
+                let value: Value = cell.v.into();
+                write.execute(params![cell.t, cell.r, cell.c, value, cell.h, cell.d, seq])?;
+                dirty.insert((index, cell.r));
+            }
+        }
+
+        let mut pin_conflicts = Vec::new();
+        for (index, row_id) in &dirty {
+            match materialize(&tx, *index, row_id, &known[*index]) {
+                Ok(()) => {}
+                Err(error) if is_unique_violation(&error) && TABLES[*index].0 == "pin" => {
+                    pin_conflicts.push(row_id.clone())
+                }
+                // A row that can't be written yet (its other fields are on their way) waits for the next sync.
+                Err(_) => {}
+            }
+        }
+        tx.execute("DELETE FROM sync_meta WHERE key = 'applying'", [])?;
+
+        resolve_pins(&tx, &pin_conflicts, &known[TABLES.iter().position(|(t, _)| *t == "pin").unwrap_or(0)])?;
+        remove_orphans(&tx)?;
+        fix_keys_and_numbers(&tx)?;
+        tx.commit()?;
+        Ok(dirty.len())
+    }
+}
+
+fn is_unique_violation(error: &rusqlite::Error) -> bool {
+    matches!(error, rusqlite::Error::SqliteFailure(e, _) if e.extended_code == rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE)
+}
+
+fn install_triggers(conn: &Connection) -> Result<(), CoreError> {
+    let clock = clock_sql();
+    for (table, keys) in TABLES {
+        let cols = columns(conn, table)?;
+        let new_row = row_expr("NEW", keys);
+        let old_row = row_expr("OLD", keys);
+        let value_of = |row: &str, col: &str, value: &str| {
+            format!(
+                "{CELL_COLUMNS} VALUES ('{table}', {row}, '{col}', {value}, {clock}, {DEVICE_SQL}, {SEQ_SQL}) {UPSERT};"
+            )
+        };
+        let mut on_insert: Vec<String> = cols.iter().map(|c| value_of(&new_row, c, &format!("NEW.\"{c}\""))).collect();
+        on_insert.push(value_of(&new_row, DELETED, "0"));
+        let on_update: Vec<String> = cols
+            .iter()
+            .map(|c| {
+                format!(
+                    "{CELL_COLUMNS} SELECT '{table}', {new_row}, '{c}', NEW.\"{c}\", {clock}, {DEVICE_SQL}, {SEQ_SQL} \
+                     WHERE OLD.\"{c}\" IS NOT NEW.\"{c}\" {UPSERT};"
+                )
+            })
+            .collect();
+        let on_delete = value_of(&old_row, DELETED, "1");
+        conn.execute_batch(&format!(
+            "DROP TRIGGER IF EXISTS sync_{table}_insert;
+             DROP TRIGGER IF EXISTS sync_{table}_update;
+             DROP TRIGGER IF EXISTS sync_{table}_delete;
+             CREATE TRIGGER sync_{table}_insert AFTER INSERT ON \"{table}\" WHEN {NOT_APPLYING} BEGIN {} END;
+             CREATE TRIGGER sync_{table}_update AFTER UPDATE ON \"{table}\" WHEN {NOT_APPLYING} BEGIN {} END;
+             CREATE TRIGGER sync_{table}_delete AFTER DELETE ON \"{table}\" WHEN {NOT_APPLYING} BEGIN {on_delete} END;",
+            on_insert.join(" "),
+            on_update.join(" "),
+        ))?;
+    }
+    Ok(())
+}
+
+/// Brings the recorded fields in line with the rows: the data that was there before sync was turned
+/// on (recorded at time zero, so any real edit elsewhere wins), and anything changed while it was off.
+fn reconcile(conn: &Connection) -> Result<(), CoreError> {
+    let clock = clock_sql();
+    for (table, keys) in TABLES {
+        let row = row_expr("T", keys);
+        let mut fields: Vec<(String, String)> =
+            columns(conn, table)?.into_iter().map(|c| (format!("T.\"{c}\""), c)).collect();
+        fields.push(("0".to_string(), DELETED.to_string()));
+        for (value, col) in &fields {
+            conn.execute_batch(&format!(
+                "UPDATE sync_cell SET
+                     value = (SELECT {value} FROM \"{table}\" AS T WHERE {row} = sync_cell.row_id),
+                     hlc = {clock}, device = {DEVICE_SQL}, seq = {SEQ_SQL}
+                 WHERE tbl = '{table}' AND col = '{col}'
+                   AND EXISTS (SELECT 1 FROM \"{table}\" AS T WHERE {row} = sync_cell.row_id AND {value} IS NOT sync_cell.value);
+                 INSERT OR IGNORE INTO sync_cell (tbl, row_id, col, value, hlc, device, seq)
+                     SELECT '{table}', {row}, '{col}', {value}, 0, {DEVICE_SQL}, {SEQ_SQL} FROM \"{table}\" AS T;"
+            ))?;
+        }
+        conn.execute_batch(&format!(
+            "{CELL_COLUMNS}
+                 SELECT DISTINCT '{table}', s.row_id, '{DELETED}', 1, {clock}, {DEVICE_SQL}, {SEQ_SQL} FROM sync_cell s
+                 WHERE s.tbl = '{table}'
+                   AND NOT EXISTS (SELECT 1 FROM \"{table}\" AS T WHERE {row} = s.row_id)
+                   AND NOT EXISTS (SELECT 1 FROM sync_cell d WHERE d.tbl = '{table}' AND d.row_id = s.row_id
+                                   AND d.col = '{DELETED}' AND d.value = 1)
+             {UPSERT};"
+        ))?;
+    }
+    Ok(())
+}
+
+/// Writes one row from its recorded fields: deletes it, updates it, or creates it.
+fn materialize(conn: &Connection, index: usize, row_id: &str, known: &HashSet<String>) -> rusqlite::Result<()> {
+    let (table, keys) = TABLES[index];
+    let ids: Vec<&str> = row_id.split(SEP).collect();
+    if ids.len() != keys.len() {
+        return Ok(());
+    }
+    let fields: Vec<(String, Value)> = conn
+        .prepare_cached("SELECT col, value FROM sync_cell WHERE tbl = ?1 AND row_id = ?2")?
+        .query_map(params![table, row_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    let deleted = fields.iter().any(|(col, value)| col == DELETED && *value == Value::Integer(1));
+    let match_keys = |first: usize| {
+        keys.iter().enumerate().map(|(i, k)| format!("\"{k}\" = ?{}", first + i)).collect::<Vec<_>>().join(" AND ")
+    };
+    if deleted {
+        conn.execute(&format!("DELETE FROM \"{table}\" WHERE {}", match_keys(1)), rusqlite::params_from_iter(&ids))?;
+        return Ok(());
+    }
+    let fields: Vec<(String, Value)> =
+        fields.into_iter().filter(|(col, _)| col != DELETED && known.contains(col)).collect();
+    let exists = conn
+        .query_row(
+            &format!("SELECT 1 FROM \"{table}\" WHERE {}", match_keys(1)),
+            rusqlite::params_from_iter(&ids),
+            |_| Ok(()),
+        )
+        .optional()?
+        .is_some();
+    if exists {
+        for (col, value) in &fields {
+            let mut values: Vec<Value> = vec![value.clone()];
+            values.extend(ids.iter().map(|id| Value::Text(id.to_string())));
+            conn.execute(
+                &format!("UPDATE \"{table}\" SET \"{col}\" = ?1 WHERE \"{col}\" IS NOT ?1 AND {}", match_keys(2)),
+                rusqlite::params_from_iter(values),
+            )?;
+        }
+    } else {
+        let names = fields.iter().map(|(col, _)| format!("\"{col}\"")).collect::<Vec<_>>().join(", ");
+        let marks = (1..=fields.len()).map(|i| format!("?{i}")).collect::<Vec<_>>().join(", ");
+        conn.execute(
+            &format!("INSERT INTO \"{table}\" ({names}) VALUES ({marks})"),
+            rusqlite::params_from_iter(fields.iter().map(|(_, value)| value)),
+        )?;
+    }
+    Ok(())
+}
+
+/// Records a local write of one field, as the triggers do.
+fn write_local(conn: &Connection, table: &str, row_id: &str, col: &str, value: Value) -> Result<(), CoreError> {
+    conn.execute(
+        &format!("{CELL_COLUMNS} VALUES (?1, ?2, ?3, ?4, {}, {DEVICE_SQL}, {SEQ_SQL}) {UPSERT}", clock_sql()),
+        params![table, row_id, col, value],
+    )?;
+    Ok(())
+}
+
+/// Both devices pinned the same item: the pin with the smaller id stays.
+fn resolve_pins(conn: &Connection, rows: &[String], known: &HashSet<String>) -> Result<(), CoreError> {
+    let index = TABLES.iter().position(|(t, _)| *t == "pin").unwrap_or(0);
+    for row_id in rows {
+        let item: Option<String> = conn
+            .query_row(
+                "SELECT coalesce(
+                    (SELECT value FROM sync_cell WHERE tbl = 'pin' AND row_id = ?1 AND col = 'task_id'),
+                    (SELECT value FROM sync_cell WHERE tbl = 'pin' AND row_id = ?1 AND col = 'cycle_id'),
+                    (SELECT value FROM sync_cell WHERE tbl = 'pin' AND row_id = ?1 AND col = 'module_id'))",
+                [row_id],
+                |row| row.get(0),
+            )
+            .optional()?
+            .flatten();
+        let Some(item) = item else { continue };
+        let existing: Option<String> = conn
+            .query_row("SELECT id FROM pin WHERE coalesce(task_id, cycle_id, module_id) = ?1", [&item], |row| {
+                row.get(0)
+            })
+            .optional()?;
+        match existing {
+            Some(existing) if row_id.as_str() < existing.as_str() => {
+                conn.execute("DELETE FROM pin WHERE id = ?1", [&existing])?;
+                conn.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('applying', 1)", [])?;
+                let result = materialize(conn, index, row_id, known);
+                conn.execute("DELETE FROM sync_meta WHERE key = 'applying'", [])?;
+                result?;
+            }
+            _ => write_local(conn, "pin", row_id, DELETED, Value::Integer(1))?,
+        }
+    }
+    Ok(())
+}
+
+/// Rows whose parent another device deleted go too, and the deletion is passed on.
+fn remove_orphans(conn: &Connection) -> Result<(), CoreError> {
+    for _ in 0..10 {
+        let orphans: Vec<(String, i64)> = conn
+            .prepare("PRAGMA foreign_key_check")?
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        if orphans.is_empty() {
+            break;
+        }
+        for (table, rowid) in orphans {
+            if TABLES.iter().any(|(t, _)| *t == table) || table == "task_change" {
+                conn.execute(&format!("DELETE FROM \"{table}\" WHERE rowid = ?1"), [rowid])?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Two devices that made a project or a task while apart can pick the same key or number. The one
+/// with the larger id gets a new one, the same on every device.
+fn fix_keys_and_numbers(conn: &Connection) -> Result<(), CoreError> {
+    let clashing_keys: Vec<(String, String)> = conn
+        .prepare(
+            "SELECT p.id, p.key FROM project p
+             WHERE EXISTS (SELECT 1 FROM project q WHERE q.key = p.key AND q.id < p.id) ORDER BY p.id",
+        )?
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    for (id, key) in clashing_keys {
+        let new_key = db::unique_key(conn, &key, &id)?;
+        conn.execute("UPDATE project SET key = ?2 WHERE id = ?1", params![id, new_key])?;
+    }
+    let clashing_numbers: Vec<(String, String)> = conn
+        .prepare(
+            "SELECT t.id, t.project_id FROM task t
+             WHERE EXISTS (SELECT 1 FROM task u WHERE u.project_id = t.project_id AND u.number = t.number AND u.id < t.id)
+             ORDER BY t.project_id, t.id",
+        )?
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    for (id, project_id) in clashing_numbers {
+        let number: i64 = conn.query_row(
+            "SELECT max(p.next_number, coalesce((SELECT max(number) FROM task WHERE project_id = p.id), 0) + 1)
+             FROM project p WHERE p.id = ?1",
+            [&project_id],
+            |row| row.get(0),
+        )?;
+        conn.execute("UPDATE task SET number = ?2 WHERE id = ?1", params![id, number])?;
+        conn.execute("UPDATE project SET next_number = ?2 WHERE id = ?1", params![project_id, number + 1])?;
+    }
+    conn.execute(
+        "UPDATE project SET next_number = (SELECT max(number) + 1 FROM task WHERE project_id = project.id)
+         WHERE next_number <= (SELECT coalesce(max(number), 0) FROM task WHERE project_id = project.id)",
+        [],
+    )?;
+    Ok(())
+}
+
+// MARK: - Wire
+
+/// An encrypted connection. Each message is a length and a sealed JSON body; a wrong key fails the
+/// first message.
+struct Channel {
+    stream: TcpStream,
+    send: ChaCha20Poly1305,
+    recv: ChaCha20Poly1305,
+    sent: u64,
+    received: u64,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+struct Hello {
+    device: String,
+    name: String,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+struct Want {
+    since: i64,
+}
+
+fn nonce(counter: u64) -> [u8; 12] {
+    let mut nonce = [0u8; 12];
+    nonce[4..].copy_from_slice(&counter.to_le_bytes());
+    nonce
+}
+
+fn io_error(message: impl Into<String>) -> std::io::Error {
+    std::io::Error::other(message.into())
+}
+
+impl Channel {
+    fn client(mut stream: TcpStream, key: &SyncKey) -> std::io::Result<Self> {
+        let mut mine = [0u8; 16];
+        getrandom::fill(&mut mine).map_err(|e| io_error(e.to_string()))?;
+        let mut hello = Vec::with_capacity(32);
+        hello.extend_from_slice(MAGIC);
+        hello.extend_from_slice(key.group().as_bytes());
+        hello.extend_from_slice(&mine);
+        stream.write_all(&hello)?;
+        let mut answer = [0u8; 24];
+        stream.read_exact(&mut answer)?;
+        if &answer[..8] != MAGIC {
+            return Err(io_error("not OpenBoard"));
+        }
+        let theirs = &answer[8..];
+        Ok(Self {
+            send: key.session_key(b"openboard c2s", &mine, theirs),
+            recv: key.session_key(b"openboard s2c", &mine, theirs),
+            stream,
+            sent: 0,
+            received: 0,
+        })
+    }
+
+    fn server(mut stream: TcpStream, key: &SyncKey) -> std::io::Result<Self> {
+        let mut hello = [0u8; 32];
+        stream.read_exact(&mut hello)?;
+        if &hello[..8] != MAGIC || hello[8..16] != *key.group().as_bytes() {
+            return Err(io_error("not in this sync group"));
+        }
+        let theirs = &hello[16..];
+        let mut mine = [0u8; 16];
+        getrandom::fill(&mut mine).map_err(|e| io_error(e.to_string()))?;
+        let mut answer = Vec::with_capacity(24);
+        answer.extend_from_slice(MAGIC);
+        answer.extend_from_slice(&mine);
+        stream.write_all(&answer)?;
+        Ok(Self {
+            send: key.session_key(b"openboard s2c", theirs, &mine),
+            recv: key.session_key(b"openboard c2s", theirs, &mine),
+            stream,
+            sent: 0,
+            received: 0,
+        })
+    }
+
+    fn write<T: Serialize>(&mut self, message: &T) -> std::io::Result<()> {
+        let body = serde_json::to_vec(message).map_err(|e| io_error(e.to_string()))?;
+        let sealed = self
+            .send
+            .encrypt(Nonce::from_slice(&nonce(self.sent)), body.as_slice())
+            .map_err(|_| io_error("could not encrypt"))?;
+        self.sent += 1;
+        self.stream.write_all(&(sealed.len() as u32).to_be_bytes())?;
+        self.stream.write_all(&sealed)?;
+        self.stream.flush()
+    }
+
+    fn read<T: DeserializeOwned>(&mut self) -> std::io::Result<T> {
+        let mut length = [0u8; 4];
+        self.stream.read_exact(&mut length)?;
+        let length = u32::from_be_bytes(length) as usize;
+        if length > MAX_FRAME {
+            return Err(io_error("message too large"));
+        }
+        let mut sealed = vec![0u8; length];
+        self.stream.read_exact(&mut sealed)?;
+        let body = self
+            .recv
+            .decrypt(Nonce::from_slice(&nonce(self.received)), sealed.as_slice())
+            .map_err(|_| io_error("the other device has a different sync key"))?;
+        self.received += 1;
+        serde_json::from_slice(&body).map_err(|e| io_error(e.to_string()))
+    }
+}
+
+enum Outcome {
+    Synced(Hello),
+    AlreadyDone,
+    Myself,
+}
+
+/// Syncs with the device at `address`: introduce, ask for what's new on both sides, swap, merge.
+fn sync_as_client(
+    engine: &Engine,
+    key: &SyncKey,
+    name: &str,
+    address: SocketAddr,
+    done: &HashSet<String>,
+) -> Result<Outcome, (Option<Hello>, String)> {
+    let failed = |e: std::io::Error| (None, e.to_string());
+    let stream = TcpStream::connect_timeout(&address, Duration::from_millis(1500)).map_err(failed)?;
+    stream.set_read_timeout(Some(Duration::from_secs(30))).map_err(failed)?;
+    stream.set_write_timeout(Some(Duration::from_secs(30))).map_err(failed)?;
+    let mut channel = Channel::client(stream, key).map_err(failed)?;
+    let me = Hello { device: engine.device().map_err(|e| (None, e.to_string()))?, name: name.to_string() };
+    channel.write(&me).map_err(failed)?;
+    let them: Hello = channel.read().map_err(failed)?;
+    if them.device == me.device {
+        return Ok(Outcome::Myself);
+    }
+    if done.contains(&them.device) {
+        return Ok(Outcome::AlreadyDone);
+    }
+    let fail = |e: String| (Some(them.clone()), e);
+    let want: Want = channel.read().map_err(|e| fail(e.to_string()))?;
+    let since = engine.watermark(&them.device).map_err(|e| fail(e.to_string()))?;
+    channel.write(&Want { since }).map_err(|e| fail(e.to_string()))?;
+    let batch = engine.export(want.since, &them.device).map_err(|e| fail(e.to_string()))?;
+    channel.write(&batch).map_err(|e| fail(e.to_string()))?;
+    let theirs: Batch = channel.read().map_err(|e| fail(e.to_string()))?;
+    engine.merge(theirs.cells).map_err(|e| fail(e.to_string()))?;
+    engine.set_watermark(&them.device, theirs.upto).map_err(|e| fail(e.to_string()))?;
+    Ok(Outcome::Synced(them))
+}
+
+/// Answers a device that connected to this one.
+fn sync_as_server(engine: &Engine, key: &SyncKey, name: &str, stream: TcpStream) -> Result<Option<Hello>, String> {
+    stream.set_read_timeout(Some(Duration::from_secs(30))).map_err(|e| e.to_string())?;
+    stream.set_write_timeout(Some(Duration::from_secs(30))).map_err(|e| e.to_string())?;
+    let mut channel = Channel::server(stream, key).map_err(|e| e.to_string())?;
+    let them: Hello = channel.read().map_err(|e| e.to_string())?;
+    let me = Hello { device: engine.device().map_err(|e| e.to_string())?, name: name.to_string() };
+    channel.write(&me).map_err(|e| e.to_string())?;
+    if them.device == me.device {
+        return Ok(None);
+    }
+    let since = engine.watermark(&them.device).map_err(|e| e.to_string())?;
+    channel.write(&Want { since }).map_err(|e| e.to_string())?;
+    let want: Want = channel.read().map_err(|e| e.to_string())?;
+    let theirs: Batch = channel.read().map_err(|e| e.to_string())?;
+    let batch = engine.export(want.since, &them.device).map_err(|e| e.to_string())?;
+    channel.write(&batch).map_err(|e| e.to_string())?;
+    engine.merge(theirs.cells).map_err(|e| e.to_string())?;
+    engine.set_watermark(&them.device, theirs.upto).map_err(|e| e.to_string())?;
+    Ok(Some(them))
+}
+
+// MARK: - Finding devices
+
+/// The devices on this person's tailnet that are online now.
+fn tailscale_peers() -> Option<Vec<(String, IpAddr)>> {
+    const PLACES: [&str; 5] = [
+        "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
+        "/opt/homebrew/bin/tailscale",
+        "/usr/local/bin/tailscale",
+        "/usr/bin/tailscale",
+        "/usr/sbin/tailscale",
+    ];
+    for place in PLACES {
+        if !std::path::Path::new(place).exists() {
+            continue;
+        }
+        let Ok(output) = std::process::Command::new(place).args(["status", "--json"]).output() else { continue };
+        if !output.status.success() {
+            continue;
+        }
+        let Ok(status) = serde_json::from_slice::<serde_json::Value>(&output.stdout) else { continue };
+        let peers = status["Peer"].as_object().map(|peers| {
+            peers
+                .values()
+                .filter(|peer| peer["Online"].as_bool() == Some(true))
+                .filter_map(|peer| {
+                    let name = peer["HostName"].as_str().unwrap_or("").to_string();
+                    let ip = peer["TailscaleIPs"]
+                        .as_array()?
+                        .iter()
+                        .filter_map(|ip| ip.as_str()?.parse::<IpAddr>().ok())
+                        .find(IpAddr::is_ipv4)?;
+                    Some((name, ip))
+                })
+                .collect()
+        });
+        return Some(peers.unwrap_or_default());
+    }
+    None
+}
+
+fn is_tailscale(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            let [a, b, ..] = v4.octets();
+            a == 100 && (64..128).contains(&b)
+        }
+        IpAddr::V6(v6) => v6.segments()[0] == 0xfd7a,
+    }
+}
+
+// MARK: - Service
+
+/// A device this one has synced with, for Settings.
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct SyncPeer {
+    pub name: String,
+    /// "Wi-Fi", "Tailscale", or "Other device".
+    pub via: String,
+    /// Seconds since 1970.
+    pub last_synced_at: Option<i64>,
+    pub error: Option<String>,
+}
+
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct SyncStatus {
+    /// The sync key, when sync is on.
+    pub key: Option<String>,
+    pub device_name: String,
+    pub listening: bool,
+    pub tailscale_found: bool,
+    /// Addresses typed in Settings, for devices neither Bonjour nor Tailscale finds.
+    pub other_devices: Vec<String>,
+    pub peers: Vec<SyncPeer>,
+}
+
+#[derive(Clone)]
+struct LanPeer {
+    group: String,
+    addresses: Vec<SocketAddr>,
+}
+
+#[derive(Default)]
+struct State {
+    lan: HashMap<String, LanPeer>,
+    peers: HashMap<String, SyncPeer>,
+    group: Option<String>,
+    listening: bool,
+    tailscale_found: bool,
+    wake: bool,
+}
+
+struct Shared {
+    path: String,
+    name: String,
+    stop: AtomicBool,
+    state: Mutex<State>,
+    signal: Condvar,
+}
+
+impl Shared {
+    fn record(&self, device: &str, name: &str, via: &str, error: Option<String>) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let entry = state.peers.entry(device.to_string()).or_insert_with(|| SyncPeer {
+            name: name.to_string(),
+            via: via.to_string(),
+            last_synced_at: None,
+            error: None,
+        });
+        entry.name = name.to_string();
+        entry.via = via.to_string();
+        if error.is_none() {
+            entry.last_synced_at = Some(now_secs());
+        }
+        entry.error = error;
+    }
+
+    fn stopped(&self) -> bool {
+        self.stop.load(Ordering::Relaxed)
+    }
+}
+
+/// Keeps this device in step with the person's other devices while the app runs.
+#[derive(uniffi::Object)]
+pub struct SyncService {
+    shared: Arc<Shared>,
+}
+
+#[uniffi::export]
+impl SyncService {
+    /// Starts listening, looking for other devices, and syncing whenever sync is on. `device_name` is
+    /// what other devices show for this one.
+    #[uniffi::constructor]
+    pub fn start(store_path: String, device_name: String) -> Result<Arc<Self>, CoreError> {
+        let engine = Engine::open(&store_path)?;
+        engine.refresh()?;
+        let shared = Arc::new(Shared {
+            path: store_path,
+            name: device_name,
+            stop: AtomicBool::new(false),
+            state: Mutex::new(State::default()),
+            signal: Condvar::new(),
+        });
+        let device = engine.device()?;
+        {
+            let shared = shared.clone();
+            std::thread::spawn(move || listen(&shared));
+        }
+        {
+            let shared = shared.clone();
+            let device = device.clone();
+            std::thread::spawn(move || discover(&shared, &device));
+        }
+        {
+            let shared = shared.clone();
+            std::thread::spawn(move || run_rounds(&shared, engine));
+        }
+        Ok(Arc::new(Self { shared }))
+    }
+
+    pub fn status(&self) -> SyncStatus {
+        let (key, other_devices) = Engine::open(&self.shared.path)
+            .and_then(|engine| Ok((engine.key()?.map(|k| k.display()), engine.other_devices()?)))
+            .unwrap_or((None, Vec::new()));
+        let state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut peers: Vec<SyncPeer> = state.peers.values().cloned().collect();
+        peers.sort_by(|a, b| a.name.cmp(&b.name));
+        SyncStatus {
+            key,
+            device_name: self.shared.name.clone(),
+            listening: state.listening,
+            tailscale_found: state.tailscale_found,
+            other_devices,
+            peers,
+        }
+    }
+
+    /// Turns sync on with a new key, for the first device. Returns the key to type on the others.
+    pub fn create_key(&self) -> Result<String, CoreError> {
+        let key = SyncKey::generate()?;
+        Engine::open(&self.shared.path)?.turn_on(&key)?;
+        self.sync_now();
+        Ok(key.display())
+    }
+
+    /// Turns sync on with the key from another device.
+    pub fn join(&self, key: String) -> Result<(), CoreError> {
+        let key = SyncKey::parse(&key)?;
+        Engine::open(&self.shared.path)?.turn_on(&key)?;
+        self.sync_now();
+        Ok(())
+    }
+
+    /// Stops syncing. This device keeps its data.
+    pub fn turn_off(&self) -> Result<(), CoreError> {
+        Engine::open(&self.shared.path)?.turn_off()?;
+        let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.peers.clear();
+        Ok(())
+    }
+
+    /// Host names or addresses to try besides the ones found on Wi-Fi and Tailscale.
+    pub fn set_other_devices(&self, addresses: Vec<String>) -> Result<(), CoreError> {
+        let joined = addresses.iter().map(|a| a.trim()).filter(|a| !a.is_empty()).collect::<Vec<_>>().join("\n");
+        Engine::open(&self.shared.path)?.set_meta("other_devices", (!joined.is_empty()).then_some(joined.as_str()))?;
+        self.sync_now();
+        Ok(())
+    }
+
+    pub fn sync_now(&self) {
+        let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.wake = true;
+        self.shared.signal.notify_all();
+    }
+
+    pub fn stop(&self) {
+        self.shared.stop.store(true, Ordering::Relaxed);
+        self.shared.signal.notify_all();
+    }
+}
+
+fn via_for(address: IpAddr) -> &'static str {
+    if is_tailscale(address) { "Tailscale" } else { "Wi-Fi" }
+}
+
+/// Answers other devices while sync is on.
+fn listen(shared: &Arc<Shared>) {
+    let mut listener: Option<TcpListener> = None;
+    while !shared.stopped() {
+        let on = shared.state.lock().map(|s| s.group.is_some()).unwrap_or(false);
+        if !on {
+            listener = None;
+            set_listening(shared, false);
+            std::thread::sleep(Duration::from_secs(1));
+            continue;
+        }
+        if listener.is_none() {
+            listener = TcpListener::bind(("0.0.0.0", PORT)).ok().inspect(|l| {
+                let _ = l.set_nonblocking(true);
+            });
+            set_listening(shared, listener.is_some());
+            if listener.is_none() {
+                // Another copy (the `openboard sync serve` command) has the port; try again later.
+                std::thread::sleep(Duration::from_secs(10));
+                continue;
+            }
+        }
+        let Some(open) = &listener else { continue };
+        match open.accept() {
+            Ok((stream, address)) => {
+                let _ = stream.set_nonblocking(false);
+                let shared = shared.clone();
+                std::thread::spawn(move || {
+                    let Ok(engine) = Engine::open(&shared.path) else { return };
+                    let Ok(Some(key)) = engine.key() else { return };
+                    let outcome = sync_as_server(&engine, &key, &shared.name, stream);
+                    log(|| format!("answered {address}: {outcome:?}"));
+                    if let Ok(Some(them)) = outcome {
+                        shared.record(&them.device, &them.name, via_for(address.ip()), None);
+                        // Pass what came in on to the other devices.
+                        shared.signal.notify_all();
+                    }
+                });
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                std::thread::sleep(Duration::from_millis(250));
+            }
+            Err(_) => std::thread::sleep(Duration::from_millis(250)),
+        }
+    }
+}
+
+fn set_listening(shared: &Shared, listening: bool) {
+    if let Ok(mut state) = shared.state.lock() {
+        state.listening = listening;
+    }
+}
+
+/// Announces this device on the local network and keeps a list of the others there.
+fn discover(shared: &Arc<Shared>, device: &str) {
+    let Ok(daemon) = mdns_sd::ServiceDaemon::new() else { return };
+    let Ok(events) = daemon.browse(SERVICE_TYPE) else { return };
+    let mut announced: Option<(String, String)> = None; // (group, full name)
+    while !shared.stopped() {
+        let group = shared.state.lock().ok().and_then(|s| s.group.clone());
+        if announced.as_ref().map(|(g, _)| g) != group.as_ref() {
+            if let Some((_, fullname)) = announced.take() {
+                let _ = daemon.unregister(&fullname);
+            }
+            if let Some(group) = group {
+                let host = format!("openboard-{}.local.", &device[..device.len().min(8)]);
+                let properties = [("g", group.as_str()), ("d", device), ("n", shared.name.as_str())];
+                if let Ok(info) = mdns_sd::ServiceInfo::new(SERVICE_TYPE, device, &host, (), PORT, &properties[..]) {
+                    let info = info.enable_addr_auto();
+                    let fullname = info.get_fullname().to_string();
+                    if daemon.register(info).is_ok() {
+                        announced = Some((group, fullname));
+                    }
+                }
+            }
+        }
+        match events.recv_timeout(Duration::from_secs(1)) {
+            Ok(mdns_sd::ServiceEvent::ServiceResolved(info)) => {
+                let peer_device = info.get_property_val_str("d").unwrap_or("").to_string();
+                if peer_device.is_empty() || peer_device == device {
+                    continue;
+                }
+                let port = info.get_port();
+                let peer = LanPeer {
+                    group: info.get_property_val_str("g").unwrap_or("").to_string(),
+                    addresses: info
+                        .get_addresses_v4()
+                        .into_iter()
+                        .map(|ip| SocketAddr::new(IpAddr::V4(ip), port))
+                        .collect(),
+                };
+                if let Ok(mut state) = shared.state.lock() {
+                    state.lan.insert(info.get_fullname().to_string(), peer);
+                    state.wake = true;
+                }
+                shared.signal.notify_all();
+            }
+            Ok(mdns_sd::ServiceEvent::ServiceRemoved(_, fullname)) => {
+                if let Ok(mut state) = shared.state.lock() {
+                    state.lan.remove(&fullname);
+                }
+            }
+            _ => {}
+        }
+    }
+    let _ = daemon.shutdown();
+}
+
+/// Syncs every so often, soon after a local change, and when asked.
+fn run_rounds(shared: &Arc<Shared>, engine: Engine) {
+    let mut seen_version = engine.data_version();
+    let mut changed_at: Option<Instant> = None;
+    let mut last_round: Option<Instant> = None;
+    let mut tailnet: (Option<Instant>, Vec<(String, IpAddr)>) = (None, Vec::new());
+    while !shared.stopped() {
+        let woken = {
+            let state = shared.state.lock().unwrap_or_else(|e| e.into_inner());
+            let (mut state, _) = shared
+                .signal
+                .wait_timeout_while(state, Duration::from_secs(2), |s| !s.wake && !shared.stopped())
+                .unwrap_or_else(|e| e.into_inner());
+            std::mem::take(&mut state.wake)
+        };
+        let key = engine.key().ok().flatten();
+        if let Ok(mut state) = shared.state.lock() {
+            state.group = key.as_ref().map(SyncKey::group);
+        }
+        let Some(key) = key else { continue };
+        let version = engine.data_version();
+        if version != seen_version {
+            seen_version = version;
+            changed_at.get_or_insert_with(Instant::now);
+        }
+        let due = woken
+            || last_round.is_none_or(|t| t.elapsed() >= ROUND_EVERY)
+            || changed_at.is_some_and(|t| t.elapsed() >= Duration::from_millis(800));
+        if !due {
+            continue;
+        }
+        if tailnet.0.is_none_or(|t| t.elapsed() >= Duration::from_secs(60)) {
+            let found = tailscale_peers();
+            if let Ok(mut state) = shared.state.lock() {
+                state.tailscale_found = found.is_some();
+            }
+            tailnet = (Some(Instant::now()), found.unwrap_or_default());
+        }
+        run_round(shared, &engine, &key, &tailnet.1);
+        last_round = Some(Instant::now());
+        changed_at = None;
+        seen_version = engine.data_version();
+    }
+}
+
+fn run_round(shared: &Shared, engine: &Engine, key: &SyncKey, tailnet: &[(String, IpAddr)]) {
+    let group = key.group();
+    let mut candidates: Vec<(SocketAddr, &str)> = Vec::new();
+    if let Ok(state) = shared.state.lock() {
+        for peer in state.lan.values().filter(|p| p.group == group) {
+            candidates.extend(peer.addresses.iter().map(|a| (*a, "Wi-Fi")));
+        }
+    }
+    candidates.extend(tailnet.iter().map(|(_, ip)| (SocketAddr::new(*ip, PORT), "Tailscale")));
+    for host in engine.other_devices().unwrap_or_default() {
+        let target = if host.contains(':') && !host.starts_with('[') && host.matches(':').count() == 1 {
+            host.clone()
+        } else {
+            format!("{host}:{PORT}")
+        };
+        if let Some(address) = target.to_socket_addrs().ok().and_then(|mut a| a.next()) {
+            candidates.push((address, "Other device"));
+        }
+    }
+    let mut done = HashSet::new();
+    for (address, via) in candidates {
+        if shared.stopped() {
+            return;
+        }
+        let outcome = sync_as_client(engine, key, &shared.name, address, &done);
+        log(|| match &outcome {
+            Ok(Outcome::Synced(them)) => format!("synced with {} at {address} ({via})", them.name),
+            Ok(_) => format!("skipped {address}"),
+            Err((_, error)) => format!("{address} ({via}): {error}"),
+        });
+        match outcome {
+            Ok(Outcome::Synced(them)) => {
+                shared.record(&them.device, &them.name, via, None);
+                done.insert(them.device);
+            }
+            Ok(Outcome::AlreadyDone | Outcome::Myself) => {}
+            Err((Some(them), error)) => shared.record(&them.device, &them.name, via, Some(error)),
+            // Nothing that speaks OpenBoard there, or not in this group.
+            Err((None, _)) => {}
+        }
+    }
+}
+
+// MARK: - Command
+
+/// `openboard sync …`, for a Mac without the app open or an always-on Linux box.
+pub(crate) fn run_command(store_path: &str, args: &[String]) -> i32 {
+    let fail = |message: String| {
+        eprintln!("openboard: {message}");
+        1
+    };
+    let engine = match Engine::open(store_path) {
+        Ok(engine) => engine,
+        Err(error) => return fail(error.to_string()),
+    };
+    let name = std::env::var("OPENBOARD_DEVICE_NAME")
+        .ok()
+        .or_else(|| std::fs::read_to_string("/etc/hostname").ok().map(|s| s.trim().to_string()))
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "OpenBoard server".to_string());
+    let result = match args.first().map(String::as_str) {
+        Some("new-key") => SyncKey::generate().and_then(|key| {
+            engine.turn_on(&key)?;
+            println!("{}", key.display());
+            Ok(())
+        }),
+        Some("join") if args.len() > 1 => SyncKey::parse(&args[1..].join("")).and_then(|key| {
+            engine.turn_on(&key)?;
+            println!("sync is on");
+            Ok(())
+        }),
+        Some("join") => Err(CoreError::invalid("Usage: openboard sync join <key>")),
+        Some("off") => engine.turn_off().map(|_| println!("sync is off")),
+        Some("devices") => {
+            let joined = args[1..].join("\n");
+            engine.set_meta("other_devices", (!joined.is_empty()).then_some(joined.as_str())).map(|_| ())
+        }
+        Some("status") => engine.key().and_then(|key| {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "on": key.is_some(),
+                    "key": key.map(|k| k.display()),
+                    "device": engine.device()?,
+                    "other_devices": engine.other_devices()?,
+                })
+            );
+            Ok(())
+        }),
+        Some("serve") => {
+            if engine.key().ok().flatten().is_none() {
+                return fail("Sync is off. Run `openboard sync join <key>` with the key from Settings › Sync.".into());
+            }
+            drop(engine);
+            match SyncService::start(store_path.to_string(), name) {
+                Ok(_service) => loop {
+                    std::thread::sleep(Duration::from_secs(3600));
+                },
+                Err(error) => Err(error),
+            }
+        }
+        _ => {
+            println!(
+                "openboard sync new-key          turn sync on with a new key\n\
+                 openboard sync join <key>       turn sync on with another device's key\n\
+                 openboard sync off              stop syncing (the data stays)\n\
+                 openboard sync devices <host>…  addresses to try besides Wi-Fi and Tailscale\n\
+                 openboard sync status\n\
+                 openboard sync serve            stay running and sync (for an always-on machine)"
+            );
+            Ok(())
+        }
+    };
+    match result {
+        Ok(()) => 0,
+        Err(error) => fail(error.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::Priority;
+    use crate::store::ProjectStore;
+
+    fn temp_store() -> Device {
+        let dir = std::env::temp_dir().join(format!("openboard-sync-{}", uuid::Uuid::new_v4()));
+        let path = dir.join("OpenBoard.sqlite").to_string_lossy().into_owned();
+        let store = ProjectStore::open(path.clone()).unwrap();
+        (path, store)
+    }
+
+    type Device = (String, Arc<ProjectStore>);
+
+    fn pair() -> (Device, Device, SyncKey) {
+        let key = SyncKey::generate().unwrap();
+        let a = temp_store();
+        let b = temp_store();
+        Engine::open(&a.0).unwrap().turn_on(&key).unwrap();
+        Engine::open(&b.0).unwrap().turn_on(&key).unwrap();
+        (a, b, key)
+    }
+
+    /// The same exchange the network does, without the network.
+    fn exchange(a: &str, b: &str) {
+        let a = Engine::open(a).unwrap();
+        let b = Engine::open(b).unwrap();
+        let (da, db_) = (a.device().unwrap(), b.device().unwrap());
+        let to_b = a.export(b.watermark(&da).unwrap(), &db_).unwrap();
+        let to_a = b.export(a.watermark(&db_).unwrap(), &da).unwrap();
+        b.merge(to_b.cells).unwrap();
+        b.set_watermark(&da, to_b.upto).unwrap();
+        a.merge(to_a.cells).unwrap();
+        a.set_watermark(&db_, to_a.upto).unwrap();
+    }
+
+    fn dump(path: &str) -> String {
+        let conn = Connection::open(path).unwrap();
+        let mut out = String::new();
+        for (table, keys) in TABLES {
+            let order = keys.join(", ");
+            let mut statement = conn.prepare(&format!("SELECT * FROM {table} ORDER BY {order}")).unwrap();
+            let count = statement.column_count();
+            let rows = statement
+                .query_map([], |row| (0..count).map(|i| row.get::<_, Value>(i)).collect::<Result<Vec<_>, _>>())
+                .unwrap();
+            for row in rows {
+                out.push_str(&format!("{table} {:?}\n", row.unwrap()));
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn keys_round_trip_and_forgive_typos() {
+        let key = SyncKey::generate().unwrap();
+        let shown = key.display();
+        assert_eq!(shown.len(), 39, "{shown}");
+        assert_eq!(SyncKey::parse(&shown).unwrap(), key);
+        assert_eq!(SyncKey::parse(&shown.to_lowercase().replace('-', " ")).unwrap(), key);
+        assert!(SyncKey::parse("ABCD").is_err());
+    }
+
+    #[test]
+    fn a_new_device_gets_everything() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        let lanes = a.lanes(project.id.clone()).unwrap();
+        let label = a.create_label(project.id.clone(), "Bug".into(), "red".into()).unwrap();
+        let task = a.create_task(lanes[0].id.clone(), "Fix header".into(), false).unwrap();
+        a.set_task_labels(task.id.clone(), vec![label.id.clone()]).unwrap();
+        exchange(&pa, &pb);
+        assert_eq!(dump(&pa), dump(&pb));
+        let tasks = b.tasks(project.id.clone()).unwrap();
+        assert_eq!(tasks.len(), 1);
+        assert_eq!(tasks[0].label_ids, vec![label.id]);
+    }
+
+    #[test]
+    fn data_from_before_sync_comes_along() {
+        let (pa, a) = temp_store();
+        let project = a.create_project("Old".into()).unwrap();
+        let (pb, b) = temp_store();
+        let key = SyncKey::generate().unwrap();
+        Engine::open(&pa).unwrap().turn_on(&key).unwrap();
+        Engine::open(&pb).unwrap().turn_on(&key).unwrap();
+        exchange(&pa, &pb);
+        assert_eq!(b.projects(false).unwrap()[0].id, project.id);
+        assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn edits_to_different_fields_both_survive() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        let lane = a.lanes(project.id.clone()).unwrap()[0].id.clone();
+        let task = a.create_task(lane, "Fix header".into(), false).unwrap();
+        exchange(&pa, &pb);
+
+        let mut on_a = a.tasks(project.id.clone()).unwrap()[0].clone();
+        on_a.title = "Fix the header".into();
+        a.update_task(on_a).unwrap();
+        let mut on_b = b.tasks(project.id.clone()).unwrap()[0].clone();
+        on_b.priority = Priority::High;
+        b.update_task(on_b).unwrap();
+        exchange(&pa, &pb);
+
+        for store in [&a, &b] {
+            let t = store.tasks(project.id.clone()).unwrap().into_iter().find(|t| t.id == task.id).unwrap();
+            assert_eq!(t.title, "Fix the header");
+            assert_eq!(t.priority, Priority::High);
+        }
+        assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn the_newer_edit_of_one_field_wins() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        let lane = a.lanes(project.id.clone()).unwrap()[0].id.clone();
+        a.create_task(lane, "Original".into(), false).unwrap();
+        exchange(&pa, &pb);
+        let mut first = a.tasks(project.id.clone()).unwrap()[0].clone();
+        first.title = "From A".into();
+        a.update_task(first).unwrap();
+        std::thread::sleep(Duration::from_millis(5));
+        let mut second = b.tasks(project.id.clone()).unwrap()[0].clone();
+        second.title = "From B".into();
+        b.update_task(second).unwrap();
+        exchange(&pa, &pb);
+        assert_eq!(a.tasks(project.id.clone()).unwrap()[0].title, "From B");
+        assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn a_deletion_beats_an_edit_made_meanwhile() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        let lane = a.lanes(project.id.clone()).unwrap()[0].id.clone();
+        let task = a.create_task(lane, "Doomed".into(), false).unwrap();
+        exchange(&pa, &pb);
+        a.delete_task(task.id.clone()).unwrap();
+        let mut edited = b.tasks(project.id.clone()).unwrap()[0].clone();
+        edited.title = "Still here?".into();
+        b.update_task(edited).unwrap();
+        exchange(&pa, &pb);
+        assert!(a.tasks(project.id.clone()).unwrap().is_empty());
+        assert!(b.tasks(project.id.clone()).unwrap().is_empty());
+        assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn a_task_added_to_a_project_deleted_elsewhere_goes_too() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        exchange(&pa, &pb);
+        a.delete_project(project.id.clone()).unwrap();
+        let lane = b.lanes(project.id.clone()).unwrap()[0].id.clone();
+        b.create_task(lane, "Orphan".into(), false).unwrap();
+        exchange(&pa, &pb);
+        exchange(&pa, &pb);
+        assert!(a.projects(true).unwrap().is_empty());
+        assert!(b.projects(true).unwrap().is_empty());
+        assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn labels_taken_off_and_put_back_stay_on() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        let lane = a.lanes(project.id.clone()).unwrap()[0].id.clone();
+        let label = a.create_label(project.id.clone(), "Bug".into(), "red".into()).unwrap();
+        let task = a.create_task(lane, "Fix".into(), false).unwrap();
+        a.set_task_labels(task.id.clone(), vec![label.id.clone()]).unwrap();
+        exchange(&pa, &pb);
+        a.set_task_labels(task.id.clone(), vec![]).unwrap();
+        exchange(&pa, &pb);
+        assert!(b.tasks(project.id.clone()).unwrap()[0].label_ids.is_empty());
+        a.set_task_labels(task.id.clone(), vec![label.id.clone()]).unwrap();
+        exchange(&pa, &pb);
+        assert_eq!(b.tasks(project.id.clone()).unwrap()[0].label_ids, vec![label.id]);
+        assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn tasks_made_apart_get_different_numbers() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        exchange(&pa, &pb);
+        let lane = a.lanes(project.id.clone()).unwrap()[0].id.clone();
+        a.create_task(lane.clone(), "On A".into(), false).unwrap();
+        b.create_task(lane.clone(), "On B".into(), false).unwrap();
+        exchange(&pa, &pb);
+        exchange(&pa, &pb);
+        let mut numbers: Vec<i64> = a.tasks(project.id.clone()).unwrap().iter().map(|t| t.number).collect();
+        numbers.sort();
+        assert_eq!(numbers, vec![1, 2]);
+        assert_eq!(dump(&pa), dump(&pb));
+        let next = b.create_task(lane, "Next".into(), false).unwrap();
+        assert_eq!(next.number, 3);
+    }
+
+    #[test]
+    fn projects_made_apart_get_different_keys() {
+        let ((pa, a), (pb, b), _) = pair();
+        a.create_project("Website".into()).unwrap();
+        b.create_project("Website".into()).unwrap();
+        exchange(&pa, &pb);
+        exchange(&pa, &pb);
+        let mut keys: Vec<String> = a.projects(false).unwrap().into_iter().map(|p| p.key).collect();
+        keys.sort();
+        keys.dedup();
+        assert_eq!(keys.len(), 2);
+        assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn three_devices_meet_through_the_middle_one() {
+        let key = SyncKey::generate().unwrap();
+        let (pa, a) = temp_store();
+        let (pb, _) = temp_store();
+        let (pc, c) = temp_store();
+        for path in [&pa, &pb, &pc] {
+            Engine::open(path).unwrap().turn_on(&key).unwrap();
+        }
+        let project = a.create_project("Relay".into()).unwrap();
+        exchange(&pa, &pb);
+        exchange(&pb, &pc);
+        assert_eq!(c.projects(false).unwrap()[0].id, project.id);
+        assert_eq!(dump(&pa), dump(&pc));
+    }
+
+    #[test]
+    fn devices_sync_over_tcp_and_a_wrong_key_gets_nothing() {
+        let ((pa, a), (pb, b), key) = pair();
+        let project = a.create_project("Over the wire".into()).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server_path = pa.clone();
+        let server_key = key.clone();
+        let server = std::thread::spawn(move || {
+            let engine = Engine::open(&server_path).unwrap();
+            for _ in 0..2 {
+                let (stream, _) = listener.accept().unwrap();
+                let _ = sync_as_server(&engine, &server_key, "A", stream);
+            }
+        });
+        let wrong = SyncKey::generate().unwrap();
+        let engine = Engine::open(&pb).unwrap();
+        assert!(sync_as_client(&engine, &wrong, "B", address, &HashSet::new()).is_err());
+        let outcome = sync_as_client(&engine, &key, "B", address, &HashSet::new());
+        assert!(matches!(outcome, Ok(Outcome::Synced(_))));
+        server.join().unwrap();
+        assert_eq!(b.projects(false).unwrap()[0].id, project.id);
+        assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn turning_off_and_on_again_catches_up() {
+        let ((pa, a), (pb, b), key) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        exchange(&pa, &pb);
+        Engine::open(&pa).unwrap().turn_off().unwrap();
+        a.rename_project(project.id.clone(), "Renamed offline".into()).unwrap();
+        Engine::open(&pa).unwrap().turn_on(&key).unwrap();
+        exchange(&pa, &pb);
+        assert_eq!(b.projects(false).unwrap()[0].name, "Renamed offline");
+    }
+}

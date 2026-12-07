@@ -1,0 +1,192 @@
+import AppKit
+import OpenBoardCore
+import SwiftUI
+
+/// Keeps this Mac in step with the person's other Macs. The work happens in the core (`core/src/sync.rs`):
+/// it listens, finds the other Macs on Wi-Fi and Tailscale, and syncs in the background.
+@Observable
+final class SyncController {
+    static let shared = SyncController()
+
+    private(set) var status: SyncStatus?
+    var message: String?
+    @ObservationIgnored private var service: SyncService?
+
+    var isAvailable: Bool { service != nil }
+    var isOn: Bool { status?.key != nil }
+
+    func start(storePath: String) {
+        guard service == nil else { return }
+        do {
+            service = try SyncService.start(storePath: storePath, deviceName: Host.current().localizedName ?? "Mac")
+        } catch {
+            message = error.userMessage
+            return
+        }
+        refresh()
+        Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3))
+                guard let self else { return }
+                self.refresh()
+            }
+        }
+    }
+
+    func refresh() {
+        status = service?.status()
+    }
+
+    func turnOn() {
+        perform { _ = try $0.createKey() }
+    }
+
+    func join(key: String) {
+        perform { try $0.join(key: key) }
+    }
+
+    func turnOff() {
+        perform { try $0.turnOff() }
+    }
+
+    func setOtherDevices(_ text: String) {
+        let addresses = text.split(whereSeparator: { $0 == "," || $0 == " " || $0.isNewline }).map(String.init)
+        perform { try $0.setOtherDevices(addresses: addresses) }
+    }
+
+    func syncNow() {
+        service?.syncNow()
+    }
+
+    private func perform(_ action: (SyncService) throws -> Void) {
+        guard let service else { return }
+        do {
+            try action(service)
+            message = nil
+        } catch {
+            message = error.userMessage
+        }
+        refresh()
+    }
+}
+
+struct SyncSettings: View {
+    private let sync = SyncController.shared
+    @ViewState private var joinKey = ""
+    @ViewState private var otherDevices = ""
+    @ViewState private var confirmingTurnOff = false
+
+    var body: some View {
+        Form {
+            if !sync.isAvailable {
+                Section {
+                    Text("Sync isn’t available for this data file.")
+                        .foregroundStyle(.secondary)
+                }
+            } else if let key = sync.status?.key {
+                syncing(key: key)
+            } else {
+                notSyncing
+            }
+            if let message = sync.message {
+                Section {
+                    Text(message).foregroundStyle(.red)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear {
+            sync.refresh()
+            otherDevices = (sync.status?.otherDevices ?? []).joined(separator: ", ")
+        }
+        .confirmationDialog("Turn off sync on this Mac?", isPresented: $confirmingTurnOff) {
+            Button("Turn Off Sync", role: .destructive) { sync.turnOff() }
+        } message: {
+            Text("This Mac keeps its projects but stops getting changes from your other Macs.")
+        }
+    }
+
+    @ViewBuilder private var notSyncing: some View {
+        Section {
+            Text("Keep your projects the same on all your Macs. They find each other on the same Wi-Fi or over Tailscale, with no account and no server.")
+                .foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button("Turn On Sync") { sync.turnOn() }
+            }
+        } header: {
+            Text("First Mac")
+        }
+        Section {
+            TextField("Sync key", text: $joinKey, prompt: Text("XXXX-XXXX-XXXX-…"))
+                .font(.body.monospaced())
+            HStack {
+                Spacer()
+                Button("Join") { sync.join(key: joinKey) }
+                    .disabled(joinKey.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        } header: {
+            Text("Another Mac already syncs")
+        } footer: {
+            Text("Copy the key from Settings › Sync on that Mac. Both Macs keep what they have, and from then on share every change.")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private func syncing(key: String) -> some View {
+        Section {
+            LabeledContent("Sync key") {
+                Text(key)
+                    .font(.body.monospaced())
+                    .textSelection(.enabled)
+            }
+            HStack {
+                Spacer()
+                Button("Copy Key") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(key, forType: .string)
+                }
+                Button("Sync Now") { sync.syncNow() }
+            }
+        } footer: {
+            Text("To add a Mac, open Settings › Sync on it and enter this key. Anyone with the key can read your projects.")
+                .foregroundStyle(.secondary)
+        }
+        Section("Devices") {
+            let peers = sync.status?.peers ?? []
+            if peers.isEmpty {
+                Text("Looking for your other Macs on this Wi-Fi and on Tailscale…")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(peers, id: \.name) { peer in
+                LabeledContent(peer.name) {
+                    Text(Self.detail(peer))
+                        .foregroundStyle(peer.error == nil ? Color.secondary : Color.red)
+                }
+            }
+        }
+        Section {
+            LabeledContent("This Mac", value: sync.status?.deviceName ?? "")
+            LabeledContent("Tailscale", value: sync.status?.tailscaleFound == true ? "Found" : "Not found")
+            LabeledContent("Listening", value: sync.status?.listening == true ? "Yes" : "No, another copy has the port")
+            TextField("Other devices", text: $otherDevices, prompt: Text("home-server, 100.64.0.7"))
+                .onSubmit { sync.setOtherDevices(otherDevices) }
+        } footer: {
+            Text("Names or addresses to try besides the Macs found on Wi-Fi and Tailscale, such as an always-on machine running `openboard sync serve`. Press Return to save.")
+                .foregroundStyle(.secondary)
+        }
+        Section {
+            HStack {
+                Spacer()
+                Button("Turn Off Sync…", role: .destructive) { confirmingTurnOff = true }
+            }
+        }
+    }
+
+    static func detail(_ peer: SyncPeer) -> String {
+        if let error = peer.error { return "\(peer.via): \(error)" }
+        guard let at = peer.lastSyncedAt else { return peer.via }
+        let date = Date(timeIntervalSince1970: TimeInterval(at))
+        return "\(peer.via) · synced \(date.formatted(.relative(presentation: .named)))"
+    }
+}
