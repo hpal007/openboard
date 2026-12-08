@@ -34,6 +34,10 @@ const SERVICE_TYPE: &str = "_openboard._tcp.local.";
 const SEP: &str = "\u{1f}";
 const DELETED: &str = "_del";
 const MAGIC: &[u8; 8] = b"OBSYNC1\n";
+/// The version of the exchange after the handshake (the messages and what they mean). Devices on
+/// different versions don't sync; each shows the other's name with "update OpenBoard". Bump it when
+/// a message changes shape or meaning. `Hello` must keep its fields so the check can always run.
+const PROTOCOL: u32 = 1;
 const MAX_FRAME: usize = 256 << 20;
 /// How often devices check in with each other when nothing changes.
 const ROUND_EVERY: Duration = Duration::from_secs(20);
@@ -361,8 +365,9 @@ impl Engine {
     }
 
     /// Takes in another device's fields, keeping the newer write of each, and updates the rows.
-    /// Returns how many rows changed.
-    fn merge(&self, cells: Vec<Cell>) -> Result<usize, CoreError> {
+    /// Returns how many rows changed, and whether every field was taken in: a device with a newer
+    /// app can send fields this one has no column for yet.
+    fn merge(&self, cells: Vec<Cell>) -> Result<Merged, CoreError> {
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
         let known: Vec<HashSet<String>> = TABLES
             .iter()
@@ -373,14 +378,19 @@ impl Engine {
         )?;
         let mut seq: i64 = tx.query_row("SELECT coalesce(max(seq), 0) FROM sync_cell", [], |row| row.get(0))?;
         let mut dirty: BTreeSet<(usize, String)> = BTreeSet::new();
+        let mut unknown = 0;
         {
             let mut current =
                 tx.prepare("SELECT hlc, device FROM sync_cell WHERE tbl = ?1 AND row_id = ?2 AND col = ?3")?;
             let mut write = tx.prepare(&format!("{CELL_COLUMNS} VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) {UPSERT}"))?;
             for cell in cells {
                 // Names from another device go into SQL, so only known tables and columns get through.
-                let Some(index) = TABLES.iter().position(|(table, _)| *table == cell.t) else { continue };
+                let Some(index) = TABLES.iter().position(|(table, _)| *table == cell.t) else {
+                    unknown += 1;
+                    continue;
+                };
                 if !known[index].contains(&cell.c) {
+                    unknown += 1;
                     continue;
                 }
                 let have: Option<(i64, String)> = current
@@ -414,8 +424,27 @@ impl Engine {
         remove_orphans(&tx)?;
         fix_keys_and_numbers(&tx)?;
         tx.commit()?;
-        Ok(dirty.len())
+        if unknown > 0 {
+            log(|| format!("{unknown} fields from a newer app are kept back until this one is updated"));
+        }
+        Ok(Merged { rows: dirty.len(), complete: unknown == 0 })
     }
+
+    /// Merges a batch and moves the watermark past it, unless some fields couldn't be taken in: then
+    /// the peer sends them again (with the rest, which merging skips) until this app is updated and
+    /// has the columns, so nothing a newer app wrote is lost.
+    fn take_in(&self, from: &str, batch: Batch) -> Result<usize, CoreError> {
+        let merged = self.merge(batch.cells)?;
+        if merged.complete {
+            self.set_watermark(from, batch.upto)?;
+        }
+        Ok(merged.rows)
+    }
+}
+
+struct Merged {
+    rows: usize,
+    complete: bool,
 }
 
 fn is_unique_violation(error: &rusqlite::Error) -> bool {
@@ -660,6 +689,30 @@ struct Channel {
 struct Hello {
     device: String,
     name: String,
+    /// Missing in builds from before the field, which spoke version 1.
+    #[serde(default = "first_protocol")]
+    protocol: u32,
+}
+
+fn first_protocol() -> u32 {
+    1
+}
+
+impl Hello {
+    fn mine(engine: &Engine, name: &str) -> Result<Self, CoreError> {
+        Ok(Self { device: engine.device()?, name: name.to_string(), protocol: PROTOCOL })
+    }
+
+    /// An error to show when the two devices speak different versions.
+    fn mismatch(&self) -> Option<String> {
+        (self.protocol != PROTOCOL).then(|| {
+            let newer = if self.protocol > PROTOCOL { "this device" } else { &self.name };
+            format!(
+                "{} uses sync version {}, this device {PROTOCOL}. Update OpenBoard on {newer}.",
+                self.name, self.protocol
+            )
+        })
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -742,8 +795,12 @@ impl Channel {
         if length > MAX_FRAME {
             return Err(io_error("message too large"));
         }
-        let mut sealed = vec![0u8; length];
-        self.stream.read_exact(&mut sealed)?;
+        // Grow with what arrives rather than trusting the length: anyone on the network can send one.
+        let mut sealed = Vec::new();
+        (&mut self.stream).take(length as u64).read_to_end(&mut sealed)?;
+        if sealed.len() != length {
+            return Err(io_error("connection closed mid-message"));
+        }
         let body = self
             .recv
             .decrypt(Nonce::from_slice(&nonce(self.received)), sealed.as_slice())
@@ -772,11 +829,14 @@ fn sync_as_client(
     stream.set_read_timeout(Some(Duration::from_secs(30))).map_err(failed)?;
     stream.set_write_timeout(Some(Duration::from_secs(30))).map_err(failed)?;
     let mut channel = Channel::client(stream, key).map_err(failed)?;
-    let me = Hello { device: engine.device().map_err(|e| (None, e.to_string()))?, name: name.to_string() };
+    let me = Hello::mine(engine, name).map_err(|e| (None, e.to_string()))?;
     channel.write(&me).map_err(failed)?;
     let them: Hello = channel.read().map_err(failed)?;
     if them.device == me.device {
         return Ok(Outcome::Myself);
+    }
+    if let Some(error) = them.mismatch() {
+        return Err((Some(them), error));
     }
     if done.contains(&them.device) {
         return Ok(Outcome::AlreadyDone);
@@ -788,30 +848,40 @@ fn sync_as_client(
     let batch = engine.export(want.since, &them.device).map_err(|e| fail(e.to_string()))?;
     channel.write(&batch).map_err(|e| fail(e.to_string()))?;
     let theirs: Batch = channel.read().map_err(|e| fail(e.to_string()))?;
-    engine.merge(theirs.cells).map_err(|e| fail(e.to_string()))?;
-    engine.set_watermark(&them.device, theirs.upto).map_err(|e| fail(e.to_string()))?;
+    engine.take_in(&them.device, theirs).map_err(|e| fail(e.to_string()))?;
     Ok(Outcome::Synced(them))
 }
 
 /// Answers a device that connected to this one.
-fn sync_as_server(engine: &Engine, key: &SyncKey, name: &str, stream: TcpStream) -> Result<Option<Hello>, String> {
-    stream.set_read_timeout(Some(Duration::from_secs(30))).map_err(|e| e.to_string())?;
-    stream.set_write_timeout(Some(Duration::from_secs(30))).map_err(|e| e.to_string())?;
-    let mut channel = Channel::server(stream, key).map_err(|e| e.to_string())?;
-    let them: Hello = channel.read().map_err(|e| e.to_string())?;
-    let me = Hello { device: engine.device().map_err(|e| e.to_string())?, name: name.to_string() };
-    channel.write(&me).map_err(|e| e.to_string())?;
+/// Answers a device that connected to this one. The error carries the other device's hello once
+/// it has arrived, so Settings can show what went wrong beside its name.
+fn sync_as_server(
+    engine: &Engine,
+    key: &SyncKey,
+    name: &str,
+    stream: TcpStream,
+) -> Result<Option<Hello>, (Option<Hello>, String)> {
+    let failed = |e: std::io::Error| (None, e.to_string());
+    stream.set_read_timeout(Some(Duration::from_secs(30))).map_err(failed)?;
+    stream.set_write_timeout(Some(Duration::from_secs(30))).map_err(failed)?;
+    let mut channel = Channel::server(stream, key).map_err(failed)?;
+    let them: Hello = channel.read().map_err(failed)?;
+    let me = Hello::mine(engine, name).map_err(|e| (None, e.to_string()))?;
+    channel.write(&me).map_err(failed)?;
     if them.device == me.device {
         return Ok(None);
     }
-    let since = engine.watermark(&them.device).map_err(|e| e.to_string())?;
-    channel.write(&Want { since }).map_err(|e| e.to_string())?;
-    let want: Want = channel.read().map_err(|e| e.to_string())?;
-    let theirs: Batch = channel.read().map_err(|e| e.to_string())?;
-    let batch = engine.export(want.since, &them.device).map_err(|e| e.to_string())?;
-    channel.write(&batch).map_err(|e| e.to_string())?;
-    engine.merge(theirs.cells).map_err(|e| e.to_string())?;
-    engine.set_watermark(&them.device, theirs.upto).map_err(|e| e.to_string())?;
+    if let Some(error) = them.mismatch() {
+        return Err((Some(them), error));
+    }
+    let fail = |e: String| (Some(them.clone()), e);
+    let since = engine.watermark(&them.device).map_err(|e| fail(e.to_string()))?;
+    channel.write(&Want { since }).map_err(|e| fail(e.to_string()))?;
+    let want: Want = channel.read().map_err(|e| fail(e.to_string()))?;
+    let theirs: Batch = channel.read().map_err(|e| fail(e.to_string()))?;
+    let batch = engine.export(want.since, &them.device).map_err(|e| fail(e.to_string()))?;
+    channel.write(&batch).map_err(|e| fail(e.to_string()))?;
+    engine.take_in(&them.device, theirs).map_err(|e| fail(e.to_string()))?;
     Ok(Some(them))
 }
 
@@ -819,6 +889,10 @@ fn sync_as_server(engine: &Engine, key: &SyncKey, name: &str, stream: TcpStream)
 
 /// The devices on this person's tailnet that are online now.
 fn tailscale_peers() -> Option<Vec<(String, IpAddr)>> {
+    #[cfg(windows)]
+    const PLACES: [&str; 2] =
+        [r"C:\Program Files\Tailscale\tailscale.exe", r"C:\Program Files (x86)\Tailscale\tailscale.exe"];
+    #[cfg(not(windows))]
     const PLACES: [&str; 5] = [
         "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
         "/opt/homebrew/bin/tailscale",
@@ -1071,10 +1145,16 @@ fn listen(shared: &Arc<Shared>) {
                     let Ok(Some(key)) = engine.key() else { return };
                     let outcome = sync_as_server(&engine, &key, &shared.name, stream);
                     log(|| format!("answered {address}: {outcome:?}"));
-                    if let Ok(Some(them)) = outcome {
-                        shared.record(&them.device, &them.name, via_for(address.ip()), None);
-                        // Pass what came in on to the other devices.
-                        shared.signal.notify_all();
+                    match outcome {
+                        Ok(Some(them)) => {
+                            shared.record(&them.device, &them.name, via_for(address.ip()), None);
+                            // Pass what came in on to the other devices.
+                            shared.signal.notify_all();
+                        }
+                        Err((Some(them), error)) => {
+                            shared.record(&them.device, &them.name, via_for(address.ip()), Some(error))
+                        }
+                        _ => {}
                     }
                 });
             }
@@ -1237,7 +1317,8 @@ fn run_round(shared: &Shared, engine: &Engine, key: &SyncKey, tailnet: &[(String
 
 // MARK: - Command
 
-/// `openboard sync …`, for a Mac without the app open or an always-on Linux box.
+/// `openboard sync …`, for a Mac without the app open, a Windows PC (whose app has no Sync tab yet),
+/// or an always-on Linux box.
 pub(crate) fn run_command(store_path: &str, args: &[String]) -> i32 {
     let fail = |message: String| {
         eprintln!("openboard: {message}");
@@ -1249,6 +1330,7 @@ pub(crate) fn run_command(store_path: &str, args: &[String]) -> i32 {
     };
     let name = std::env::var("OPENBOARD_DEVICE_NAME")
         .ok()
+        .or_else(|| std::env::var("COMPUTERNAME").ok())
         .or_else(|| std::fs::read_to_string("/etc/hostname").ok().map(|s| s.trim().to_string()))
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "OpenBoard server".to_string());
@@ -1342,10 +1424,8 @@ mod tests {
         let (da, db_) = (a.device().unwrap(), b.device().unwrap());
         let to_b = a.export(b.watermark(&da).unwrap(), &db_).unwrap();
         let to_a = b.export(a.watermark(&db_).unwrap(), &da).unwrap();
-        b.merge(to_b.cells).unwrap();
-        b.set_watermark(&da, to_b.upto).unwrap();
-        a.merge(to_a.cells).unwrap();
-        a.set_watermark(&db_, to_a.upto).unwrap();
+        b.take_in(&da, to_b).unwrap();
+        a.take_in(&db_, to_a).unwrap();
     }
 
     fn dump(path: &str) -> String {
@@ -1567,6 +1647,60 @@ mod tests {
         server.join().unwrap();
         assert_eq!(b.projects(false).unwrap()[0].id, project.id);
         assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn a_field_from_a_newer_app_waits_until_this_one_has_it() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        exchange(&pa, &pb);
+        // A's app is newer: its project table has a column B's doesn't have yet.
+        let newer = Engine::open(&pa).unwrap();
+        newer.conn.execute_batch("ALTER TABLE project ADD COLUMN motto TEXT").unwrap();
+        newer.refresh().unwrap();
+        newer.conn.execute("UPDATE project SET motto = 'Ship it' WHERE id = ?1", [&project.id]).unwrap();
+        a.rename_project(project.id.clone(), "Site".into()).unwrap();
+        exchange(&pa, &pb);
+        assert_eq!(b.projects(false).unwrap()[0].name, "Site", "known fields still arrive");
+        // B updates; the field it skipped comes over at the next sync.
+        let updated = Engine::open(&pb).unwrap();
+        updated.conn.execute_batch("ALTER TABLE project ADD COLUMN motto TEXT").unwrap();
+        updated.refresh().unwrap();
+        exchange(&pa, &pb);
+        let motto: Option<String> =
+            updated.conn.query_row("SELECT motto FROM project WHERE id = ?1", [&project.id], |r| r.get(0)).unwrap();
+        assert_eq!(motto.as_deref(), Some("Ship it"));
+        assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn devices_on_different_sync_versions_say_so_and_swap_nothing() {
+        let ((pa, a), (pb, b), key) = pair();
+        a.create_project("Not yet".into()).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            let mut channel = Channel::server(stream, &key).unwrap();
+            let _: Hello = channel.read().unwrap();
+            let engine = Engine::open(&pa).unwrap();
+            let future = Hello { protocol: PROTOCOL + 1, ..Hello::mine(&engine, "Future Mac").unwrap() };
+            channel.write(&future).unwrap();
+        });
+        let engine = Engine::open(&pb).unwrap();
+        let outcome = sync_as_client(&engine, &engine.key().unwrap().unwrap(), "B", address, &HashSet::new());
+        server.join().unwrap();
+        let Err((Some(them), error)) = outcome else { panic!("expected a version error") };
+        assert_eq!(them.name, "Future Mac");
+        assert!(error.contains("Update OpenBoard on this device"), "{error}");
+        assert!(b.projects(false).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_hello_from_before_versions_reads_as_version_one() {
+        let hello: Hello = serde_json::from_str(r#"{"device":"d","name":"Old Mac"}"#).unwrap();
+        assert_eq!(hello.protocol, 1);
+        assert!(hello.mismatch().is_none());
     }
 
     #[test]
