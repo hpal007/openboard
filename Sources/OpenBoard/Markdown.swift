@@ -11,6 +11,8 @@ import SwiftUI
 struct MarkdownEditor: NSViewRepresentable {
     @Binding var text: String
     var placeholder = ""
+    /// The tallest the editor grows; longer text scrolls inside it. Without one it is always as tall as its text.
+    var maxHeight: CGFloat?
     /// Called when the editor gains (true) or loses (false) the keyboard.
     var onFocusChange: (Bool) -> Void = { _ in }
 
@@ -47,7 +49,7 @@ struct MarkdownEditor: NSViewRepresentable {
         let scroll = NSScrollView()
         scroll.documentView = view
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = false
+        scroll.hasVerticalScroller = maxHeight != nil
         scroll.hasHorizontalScroller = false
         scroll.autohidesScrollers = true
         context.coordinator.view = view
@@ -55,7 +57,8 @@ struct MarkdownEditor: NSViewRepresentable {
         return scroll
     }
 
-    /// As tall as its text, so a note grows instead of scrolling inside its box (a `frame` can still cap it).
+    /// As tall as its text, so a note grows instead of scrolling inside its box, up to `maxHeight`.
+    /// A `frame(maxHeight:)` can't cap it: SwiftUI doesn't clip, so a taller editor draws over its neighbours.
     func sizeThatFits(_ proposal: ProposedViewSize, nsView scroll: NSScrollView, context: Context) -> CGSize? {
         guard let view = scroll.documentView as? NSTextView, let layout = view.layoutManager, let container = view.textContainer,
               let width = proposal.width, width > 0
@@ -63,7 +66,7 @@ struct MarkdownEditor: NSViewRepresentable {
         container.size = NSSize(width: width - view.textContainerInset.width * 2, height: .greatestFiniteMagnitude)
         layout.ensureLayout(for: container)
         let height = layout.usedRect(for: container).height + view.textContainerInset.height * 2 + 6
-        return CGSize(width: width, height: ceil(height))
+        return CGSize(width: width, height: min(ceil(height), maxHeight ?? .greatestFiniteMagnitude))
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {

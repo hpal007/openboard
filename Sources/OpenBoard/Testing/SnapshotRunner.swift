@@ -243,6 +243,7 @@ enum SnapshotRunner {
             try? await Task.sleep(for: .milliseconds(500))
             capture(sheet, to: output.appending(path: "edit-work-item-\(mode).png"))
         }
+        await checkLongNotesFit(sheet: sheet, output: output)
         NSApp.appearance = NSAppearance(named: .aqua)
         func key(_ characters: String, code: UInt16 = 0) {
             for type in [NSEvent.EventType.keyDown, .keyUp] {
@@ -261,6 +262,36 @@ enum SnapshotRunner {
         let saved = model.tasks.first { $0.id == task.id }?.title ?? ""
         log("EDIT ⌘O, typed, Return -> title '\(saved)', sheet open \(window.attachedSheet != nil)")
         model.selectedTaskID = nil
+        try? await Task.sleep(for: .milliseconds(400))
+    }
+
+    /// Notes longer than the sheet's notes box scroll inside it instead of drawing over the title and
+    /// the property buttons. Logs a `NOTESFIT` line and saves `edit-work-item-long-light/dark.png`;
+    /// the notes are put back before the sheet is saved.
+    private static func checkLongNotesFit(sheet: NSWindow, output: URL) async {
+        func editors(in view: NSView) -> [MarkdownTextView] {
+            (view as? MarkdownTextView).map { [$0] } ?? view.subviews.flatMap(editors(in:))
+        }
+        guard let content = sheet.contentView, let notes = editors(in: content).first,
+              let box = notes.enclosingScrollView
+        else {
+            log("NOTESFIT no notes editor")
+            return
+        }
+        let original = notes.string
+        notes.string = (1...60).map { "- Line \($0) of a long note" }.joined(separator: "\n")
+        notes.didChangeText()
+        try? await Task.sleep(for: .milliseconds(700))
+        for (mode, appearance) in modes {
+            NSApp.appearance = NSAppearance(named: appearance)
+            try? await Task.sleep(for: .milliseconds(500))
+            capture(sheet, to: output.appending(path: "edit-work-item-long-\(mode).png"))
+        }
+        let frame = box.convert(box.bounds, to: content)
+        let inside = content.bounds.contains(frame)
+        log("NOTESFIT 60 lines -> notes box \(Int(frame.height)) tall, inside the sheet \(inside), scrolls \(notes.frame.height > box.contentSize.height)")
+        notes.string = original
+        notes.didChangeText()
         try? await Task.sleep(for: .milliseconds(400))
     }
 
