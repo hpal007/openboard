@@ -1,0 +1,221 @@
+import SwiftUI
+
+extension SettingsTab {
+    var title: String {
+        switch self {
+        case .general: "General"
+        case .appearance: "Appearance"
+        case .sidebar: "Sidebar"
+        case .board: "Board"
+        case .data: "Data"
+        case .sync: "Sync"
+        case .icon: "Icon"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: "gearshape"
+        case .appearance: "paintpalette"
+        case .sidebar: "sidebar.left"
+        case .board: "rectangle.split.3x1"
+        case .data: "externaldrive"
+        case .sync: "arrow.triangle.2.circlepath"
+        case .icon: "app.dashed"
+        }
+    }
+}
+
+/// A control in the Settings window as search sees it. ⌘K lists the matches under Settings and opens
+/// the pane with the control highlighted (`AppModel.revealedSetting`, `settingAnchor`). The window
+/// takes its labels from here, so a result reads the same as the control it points to.
+struct SettingEntry: Identifiable {
+    let id: String
+    let pane: SettingsTab
+    let title: String
+    var section: String?
+    /// Words people search for that the title lacks: synonyms and the control's option names.
+    var keywords = ""
+
+    var isPane: Bool { id == Self.paneID(pane) }
+
+    static func paneID(_ pane: SettingsTab) -> String { "pane-\(pane.rawValue)" }
+
+    /// Where the control lives, as the result shows it: "Appearance › Page frame".
+    var location: String {
+        [pane.title, section].compactMap(\.self).joined(separator: " › ")
+    }
+
+    /// The settings matching `query`: every word must start a word of the title, section, or keywords.
+    /// Matches in the title come first. There are about 30 entries, so a scan per keystroke is enough.
+    static func matching(_ query: String) -> [SettingEntry] {
+        let words = Self.words(in: query)
+        guard !words.isEmpty else { return [] }
+        let found = all.filter { matches(words, in: $0.title + " " + ($0.section ?? "") + " " + $0.keywords) }
+        let inTitle = found.filter { matches(words, in: $0.title) }
+        return inTitle + found.filter { entry in !inTitle.contains { $0.id == entry.id } }
+    }
+
+    private static func matches(_ words: [String], in text: String) -> Bool {
+        let haystack = Self.words(in: text)
+        return words.allSatisfy { word in haystack.contains { $0.hasPrefix(word) } }
+    }
+
+    private static func words(in text: String) -> [String] {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+            .map(String.init)
+    }
+}
+
+extension SettingEntry {
+    static let pageFrameSection = "Page frame"
+    static let showOnCardsSection = "Show on cards"
+    static let appIconSection = "App icon"
+
+    private static func options<Option: CaseIterable>(_ type: Option.Type, _ title: (Option) -> String) -> String {
+        type.allCases.map(title).joined(separator: " ")
+    }
+
+    // General
+    static let launchPage = SettingEntry(
+        id: SettingKey.launchPage, pane: .general, title: "Open at launch",
+        keywords: "start startup open " + options(LaunchPage.self, \.title))
+    static let newTaskPosition = SettingEntry(
+        id: SettingKey.newTaskPosition, pane: .general, title: "Add new tasks to the",
+        keywords: "new work item task position order " + options(NewTaskPosition.self, \.title))
+    static let confirmDeletes = SettingEntry(
+        id: SettingKey.confirmDeletes, pane: .general, title: "Ask before deleting tasks",
+        keywords: "confirm delete warning alert")
+
+    // Appearance
+    static let appearance = SettingEntry(
+        id: SettingKey.appearance, pane: .appearance, title: "Theme",
+        keywords: "appearance mode dark light night system")
+    static let accent = SettingEntry(
+        id: SettingKey.accent, pane: .appearance, title: "Accent color",
+        keywords: "colour tint highlight " + options(AccentChoice.self, \.title))
+    static let density = SettingEntry(
+        id: SettingKey.density, pane: .appearance, title: "Card density",
+        keywords: "spacing size " + options(CardDensity.self, \.title))
+    static let pageFrame = SettingEntry(
+        id: SettingKey.pageFrame, pane: .appearance, title: "Frame around the page", section: pageFrameSection,
+        keywords: "border inset window show hide")
+    static let pageFrameWidth = SettingEntry(
+        id: SettingKey.pageFrameWidth, pane: .appearance, title: "Frame width", section: pageFrameSection,
+        keywords: "border margin inset size")
+    static let pageCornerRadius = SettingEntry(
+        id: SettingKey.pageCornerRadius, pane: .appearance, title: "Page corners", section: pageFrameSection,
+        keywords: "corner radius rounded round")
+    static let pageFrameInFullScreen = SettingEntry(
+        id: SettingKey.pageFrameInFullScreen, pane: .appearance, title: "In full screen", section: pageFrameSection,
+        keywords: "fullscreen " + options(FullScreenFrame.self, \.title))
+
+    // Sidebar
+    static let sidebarAutoHides = SettingEntry(
+        id: SettingKey.sidebarAutoHides, pane: .sidebar, title: "Show the hidden sidebar when pointing at the left edge",
+        keywords: "peek hover auto hide reveal mouse")
+    static let themeTint = SettingEntry(
+        id: SettingKey.themeTint, pane: .sidebar, title: "Project theme",
+        keywords: "color colour tint gradient " + options(ThemeTint.self, \.title))
+    static let swipeBetweenProjects = SettingEntry(
+        id: SettingKey.swipeBetweenProjects, pane: .sidebar, title: "Switch projects with a two-finger swipe",
+        keywords: "trackpad gesture space")
+    static let sidebarShowsPlanning = SettingEntry(
+        id: SettingKey.sidebarShowsPlanning, pane: .sidebar, title: "Show modules and labels",
+        keywords: "planning hide")
+
+    // Board
+    static let cardStyle = SettingEntry(
+        id: SettingKey.cardStyle, pane: .board, title: "Cards",
+        keywords: "card style glass solid transparent " + options(CardStyle.self, \.title))
+    static let showTaskID = SettingEntry(
+        id: SettingKey.showTaskID, pane: .board, title: "Type and ID", section: showOnCardsSection,
+        keywords: "card identifier kind")
+    static let showPriority = SettingEntry(
+        id: SettingKey.showPriority, pane: .board, title: "Priority", section: showOnCardsSection, keywords: "card")
+    static let showLabels = SettingEntry(
+        id: SettingKey.showLabels, pane: .board, title: "Labels", section: showOnCardsSection, keywords: "card tags")
+    static let showDueDate = SettingEntry(
+        id: SettingKey.showDueDate, pane: .board, title: "Due date", section: showOnCardsSection,
+        keywords: "card deadline")
+    static let showModule = SettingEntry(
+        id: SettingKey.showModule, pane: .board, title: "Module", section: showOnCardsSection, keywords: "card")
+    static let showBacklogColumn = SettingEntry(
+        id: SettingKey.showBacklogColumn, pane: .board, title: "Show the Backlog as the first Kanban column",
+        keywords: "lane hide")
+    static let doneWindow = SettingEntry(
+        id: SettingKey.doneWindow, pane: .board, title: "Done lanes show",
+        keywords: "finished completed hide old " + options(DoneWindow.self, \.title))
+
+    // Data
+    static let dataFile = SettingEntry(
+        id: "dataFile", pane: .data, title: "Data file",
+        keywords: "location path folder sqlite database storage show in finder")
+    static let automaticBackups = SettingEntry(
+        id: SettingKey.automaticBackups, pane: .data, title: "Back up automatically every day",
+        keywords: "backup daily")
+    static let lastBackup = SettingEntry(
+        id: SettingKey.lastBackupAt, pane: .data, title: "Last backup",
+        keywords: "back up now backups show restore")
+    static let transfer = SettingEntry(
+        id: "transfer", pane: .data, title: "Import and export",
+        keywords: "json move copy another mac migrate")
+
+    // Icon
+    static let appIconLook = SettingEntry(
+        id: SettingKey.appIconLook, pane: .icon, title: "Look", section: appIconSection,
+        keywords: "dock icon " + options(AppIconLook.self, \.title))
+    static let appIcon = SettingEntry(
+        id: SettingKey.appIcon, pane: .icon, title: "App icon", section: appIconSection,
+        keywords: "dock style " + options(AppIconStyle.self, \.title))
+
+    /// Every pane, then every control, in window order.
+    static let all: [SettingEntry] = SettingsTab.allCases.map { pane in
+        SettingEntry(id: paneID(pane), pane: pane, title: "\(pane.title) Settings", keywords: "preferences")
+    } + [
+        launchPage, newTaskPosition, confirmDeletes,
+        appearance, accent, density, pageFrame, pageFrameWidth, pageCornerRadius, pageFrameInFullScreen,
+        sidebarAutoHides, themeTint, swipeBetweenProjects, sidebarShowsPlanning,
+        cardStyle, showTaskID, showPriority, showLabels, showDueDate, showModule, showBacklogColumn, doneWindow,
+        dataFile, automaticBackups, lastBackup, transfer,
+        appIconLook, appIcon,
+    ]
+}
+
+private struct RevealedSettingKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
+extension EnvironmentValues {
+    /// The setting the Settings window is pointing out, from `AppModel.revealedSetting`.
+    var revealedSetting: String? {
+        get { self[RevealedSettingKey.self] }
+        set { self[RevealedSettingKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Marks the row of `entry`, so search can scroll to it and point it out with a short highlight.
+    func settingAnchor(_ entry: SettingEntry) -> some View {
+        modifier(SettingAnchor(id: entry.id))
+            .id(entry.id)
+    }
+}
+
+private struct SettingAnchor: ViewModifier {
+    let id: String
+    @Environment(\.revealedSetting) private var revealed
+
+    func body(content: Content) -> some View {
+        content.background {
+            if revealed == id {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(.tint.opacity(0.2))
+                    .padding(.horizontal, -6)
+                    .padding(.vertical, -4)
+                    .transition(.opacity)
+            }
+        }
+    }
+}

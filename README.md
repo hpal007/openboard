@@ -41,7 +41,7 @@ then CPU and memory a minute after launch with the window open.
 - **Home** (⌘0): what's overdue, due this week, and in progress across every project. Each
   project's Overview, Modules, and Labels show how much is done.
 - **⌘K** searches every project (titles, ids, notes, labels, modules; words in any order, any
-  language) and runs commands.
+  language), finds settings, and runs commands.
 - **Window**: ⌘S hides the sidebar and the window buttons with it, and it peeks in from the left
   edge; the sidebar resizes by its edge; the page sits in a frame on the theme (⌥⌘F). Liquid Glass
   on macOS 26, with glass or solid cards.

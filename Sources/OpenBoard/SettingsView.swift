@@ -5,36 +5,125 @@ enum SettingsTab: String, CaseIterable {
     case general, appearance, sidebar, board, data, sync, icon
 }
 
+/// The Settings window, laid out like System Settings: the panes in a sidebar with a search field
+/// above them, the chosen pane on the right. Typing lists the matching settings (`SettingEntry`) by
+/// pane; picking one, or Return for the first, opens its pane, scrolls to the row, and highlights it.
+/// ⌘K hands over a setting the same way through `model.revealedSetting`.
 struct SettingsView: View {
     let model: AppModel?
     @AppStorage(SettingKey.settingsTab) private var tab: SettingsTab = .general
+    @ViewState private var query = ""
+    /// The sidebar row: a pane's entry, or a search result's.
+    @ViewState private var selection: String?
+    /// The row being pointed out; it clears itself after a moment.
+    @ViewState private var revealed: String?
+    @FocusState private var isSearchFocused: Bool
 
     var body: some View {
-        TabView(selection: $tab) {
-            GeneralSettings()
-                .tabItem { Label("General", systemImage: "gearshape") }
-                .tag(SettingsTab.general)
-            AppearanceSettings()
-                .tabItem { Label("Appearance", systemImage: "paintpalette") }
-                .tag(SettingsTab.appearance)
-            SidebarSettings()
-                .tabItem { Label("Sidebar", systemImage: "sidebar.left") }
-                .tag(SettingsTab.sidebar)
-            BoardSettings()
-                .tabItem { Label("Board", systemImage: "rectangle.split.3x1") }
-                .tag(SettingsTab.board)
-            DataSettings(model: model)
-                .tabItem { Label("Data", systemImage: "externaldrive") }
-                .tag(SettingsTab.data)
-            SyncSettings()
-                .tabItem { Label("Sync", systemImage: "arrow.triangle.2.circlepath") }
-                .tag(SettingsTab.sync)
-            IconSettings()
-                .tabItem { Label("Icon", systemImage: "app.dashed") }
-                .tag(SettingsTab.icon)
+        NavigationSplitView {
+            sidebar
+                .toolbar(removing: .sidebarToggle)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 200, max: 200)
+        } detail: {
+            ScrollViewReader { proxy in
+                pane
+                    .navigationTitle(tab.title)
+                    // One surface under the title, like System Settings: no separate toolbar strip.
+                    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                    .task(id: revealed) { await point(to: revealed, with: proxy) }
+            }
         }
-        .frame(width: 520)
-        .fixedSize(horizontal: false, vertical: true)
+        .background(FixedSidebar())
+        .searchable(text: $query, placement: .sidebar, prompt: "Search")
+        .searchFocused($isSearchFocused)
+        .onSubmit(of: .search) { selection = results.first?.id }
+        .background {
+            Button("Search Settings") { isSearchFocused = true }
+                .keyboardShortcut("f")
+                .opacity(0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .frame(width: 720)
+        .frame(minHeight: 380)
+        .environment(\.revealedSetting, revealed)
+        .onAppear { selection = SettingEntry.paneID(tab) }
+        .onChange(of: selection) { open(selection) }
+        .onChange(of: tab) { if query.isEmpty { selection = SettingEntry.paneID(tab) } }
+        .onChange(of: query) { selection = query.isEmpty ? SettingEntry.paneID(tab) : nil }
+        .onChange(of: model?.revealedSetting, initial: true) {
+            guard let id = model?.revealedSetting else { return }
+            query = ""
+            selection = SettingEntry.paneID(SettingEntry.all.first { $0.id == id }?.pane ?? tab)
+            open(id)
+        }
+    }
+
+    private var results: [SettingEntry] {
+        SettingEntry.matching(query).filter { !$0.isPane }
+    }
+
+    private var sidebar: some View {
+        List(selection: $selection) {
+            if query.isEmpty {
+                ForEach(SettingsTab.allCases, id: \.self) { pane in
+                    Label(pane.title, systemImage: pane.symbol)
+                        .tag(SettingEntry.paneID(pane))
+                }
+            } else {
+                let matches = results
+                ForEach(SettingsTab.allCases, id: \.self) { pane in
+                    let found = matches.filter { $0.pane == pane }
+                    if !found.isEmpty {
+                        Section(pane.title) {
+                            ForEach(found) { entry in
+                                Text(entry.title)
+                                    .tag(entry.id)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .overlay {
+            if !query.isEmpty && results.isEmpty {
+                ContentUnavailableView.search(text: query)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var pane: some View {
+        switch tab {
+        case .general: GeneralSettings()
+        case .appearance: AppearanceSettings()
+        case .sidebar: SidebarSettings()
+        case .board: BoardSettings()
+        case .data: DataSettings(model: model)
+        case .sync: SyncSettings()
+        case .icon: IconSettings()
+        }
+    }
+
+    /// Shows the pane of the entry `id`, and points out its row unless it is the pane itself.
+    private func open(_ id: String?) {
+        guard let id, let entry = SettingEntry.all.first(where: { $0.id == id }) else { return }
+        tab = entry.pane
+        if !entry.isPane { revealed = entry.id }
+    }
+
+    private func point(to id: String?, with proxy: ScrollViewProxy) async {
+        guard let id else { return }
+        do {
+            // A pane chosen with the row appears in this same update; let it lay out first.
+            try await Task.sleep(for: .milliseconds(80))
+            withAnimation { proxy.scrollTo(id, anchor: .center) }
+            try await Task.sleep(for: .seconds(1.6))
+        } catch {
+            return
+        }
+        withAnimation(.easeOut(duration: 0.4)) { revealed = nil }
+        model?.revealedSetting = nil
     }
 }
 
@@ -45,13 +134,16 @@ private struct GeneralSettings: View {
 
     var body: some View {
         Form {
-            Picker("Open at launch", selection: $launchPage) {
+            Picker(SettingEntry.launchPage.title, selection: $launchPage) {
                 ForEach(LaunchPage.allCases) { Text($0.title).tag($0) }
             }
-            Picker("Add new tasks to the", selection: $newTaskPosition) {
+            .settingAnchor(.launchPage)
+            Picker(SettingEntry.newTaskPosition.title, selection: $newTaskPosition) {
                 ForEach(NewTaskPosition.allCases) { Text($0.title).tag($0) }
             }
-            Toggle("Ask before deleting tasks", isOn: $confirmDeletes)
+            .settingAnchor(.newTaskPosition)
+            Toggle(SettingEntry.confirmDeletes.title, isOn: $confirmDeletes)
+                .settingAnchor(.confirmDeletes)
         }
         .formStyle(.grouped)
     }
@@ -66,12 +158,16 @@ private struct SidebarSettings: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Show the hidden sidebar when pointing at the left edge", isOn: $autoHides)
-                Picker("Project theme", selection: $tint) {
+                Toggle(SettingEntry.sidebarAutoHides.title, isOn: $autoHides)
+                    .settingAnchor(.sidebarAutoHides)
+                Picker(SettingEntry.themeTint.title, selection: $tint) {
                     ForEach(ThemeTint.allCases) { Text($0.title).tag($0) }
                 }
-                Toggle("Switch projects with a two-finger swipe", isOn: $swipes)
-                Toggle("Show modules and labels", isOn: $showsPlanning)
+                .settingAnchor(.themeTint)
+                Toggle(SettingEntry.swipeBetweenProjects.title, isOn: $swipes)
+                    .settingAnchor(.swipeBetweenProjects)
+                Toggle(SettingEntry.sidebarShowsPlanning.title, isOn: $showsPlanning)
+                    .settingAnchor(.sidebarShowsPlanning)
             } footer: {
                 Text("Each project has its own color, gradient, intensity, and grain in Project Settings. Pin tasks and modules to a project's page from their menus, and click a section title to fold it. Click a project's dot at the bottom of the sidebar, press ⌥⌘← or ⌥⌘→, or ⌃1 to ⌃9 to switch.")
                     .font(.caption)
@@ -91,11 +187,12 @@ private struct AppearanceSettings: View {
 
     var body: some View {
         Form {
-            Picker("Theme", selection: $appearance) {
+            Picker(SettingEntry.appearance.title, selection: $appearance) {
                 ForEach(AppAppearance.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
-            LabeledContent("Accent color") {
+            .settingAnchor(.appearance)
+            LabeledContent(SettingEntry.accent.title) {
                 HStack(spacing: 8) {
                     ForEach(AccentChoice.allCases) { choice in
                         Button {
@@ -120,10 +217,12 @@ private struct AppearanceSettings: View {
                     }
                 }
             }
-            Picker("Card density", selection: $density) {
+            .settingAnchor(.accent)
+            Picker(SettingEntry.density.title, selection: $density) {
                 ForEach(CardDensity.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
+            .settingAnchor(.density)
             PageFrameSection()
         }
         .formStyle(.grouped)
@@ -139,8 +238,9 @@ private struct PageFrameSection: View {
 
     var body: some View {
         Section {
-            Toggle("Frame around the page", isOn: $showsFrame)
-            LabeledContent("Frame width") {
+            Toggle(SettingEntry.pageFrame.title, isOn: $showsFrame)
+                .settingAnchor(.pageFrame)
+            LabeledContent(SettingEntry.pageFrameWidth.title) {
                 HStack {
                     Slider(value: $frameWidth, in: PageFrame.widths, step: 1)
                         .frame(width: 160)
@@ -151,7 +251,8 @@ private struct PageFrameSection: View {
                 }
             }
             .disabled(!showsFrame)
-            LabeledContent("Page corners") {
+            .settingAnchor(.pageFrameWidth)
+            LabeledContent(SettingEntry.pageCornerRadius.title) {
                 HStack {
                     Slider(value: $cornerRadius, in: PageFrame.cornerRadii, step: 1)
                         .frame(width: 160)
@@ -162,12 +263,14 @@ private struct PageFrameSection: View {
                 }
             }
             .disabled(!showsFrame)
-            Picker("In full screen", selection: $inFullScreen) {
+            .settingAnchor(.pageCornerRadius)
+            Picker(SettingEntry.pageFrameInFullScreen.title, selection: $inFullScreen) {
                 ForEach(FullScreenFrame.allCases) { Text($0.title).tag($0) }
             }
             .disabled(!showsFrame)
+            .settingAnchor(.pageFrameInFullScreen)
         } header: {
-            Text("Page frame")
+            Text(SettingEntry.pageFrameSection)
         } footer: {
             Text("The page sits on a rounded card with the project’s theme around it. ⌥⌘F turns the frame on or off.")
                 .font(.caption)
@@ -184,13 +287,15 @@ private struct IconSettings: View {
     var body: some View {
         Form {
             Section {
-                Picker("Look", selection: $look) {
+                Picker(SettingEntry.appIconLook.title, selection: $look) {
                     ForEach(AppIconLook.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .settingAnchor(.appIconLook)
                 AppIconPicker(look: look)
+                    .settingAnchor(.appIcon)
             } header: {
-                Text("App icon")
+                Text(SettingEntry.appIconSection)
             } footer: {
                 Text("The Dock icon changes right away and keeps its look in light and dark mode. Finder picks it up on the next build.")
                     .font(.caption)
@@ -246,11 +351,16 @@ struct CardPropertyToggles: View {
     @AppStorage(SettingKey.showModule) private var showsModule = true
 
     var body: some View {
-        Toggle("Type and ID", isOn: $showsID)
-        Toggle("Priority", isOn: $showsPriority)
-        Toggle("Labels", isOn: $showsLabels)
-        Toggle("Due date", isOn: $showsDueDate)
-        Toggle("Module", isOn: $showsModule)
+        Toggle(SettingEntry.showTaskID.title, isOn: $showsID)
+            .settingAnchor(.showTaskID)
+        Toggle(SettingEntry.showPriority.title, isOn: $showsPriority)
+            .settingAnchor(.showPriority)
+        Toggle(SettingEntry.showLabels.title, isOn: $showsLabels)
+            .settingAnchor(.showLabels)
+        Toggle(SettingEntry.showDueDate.title, isOn: $showsDueDate)
+            .settingAnchor(.showDueDate)
+        Toggle(SettingEntry.showModule.title, isOn: $showsModule)
+            .settingAnchor(.showModule)
     }
 }
 
@@ -262,10 +372,11 @@ private struct BoardSettings: View {
     var body: some View {
         Form {
             Section {
-                Picker("Cards", selection: $cardStyle) {
+                Picker(SettingEntry.cardStyle.title, selection: $cardStyle) {
                     ForEach(CardStyle.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .settingAnchor(.cardStyle)
             } footer: {
                 Text("Liquid Glass cards let the project's theme show through the board.")
                     .font(.caption)
@@ -273,16 +384,18 @@ private struct BoardSettings: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .foregroundStyle(.secondary)
             }
-            Section("Show on cards") {
+            Section(SettingEntry.showOnCardsSection) {
                 CardPropertyToggles()
             }
             Section {
-                Toggle("Show the Backlog as the first Kanban column", isOn: $showsBacklog)
+                Toggle(SettingEntry.showBacklogColumn.title, isOn: $showsBacklog)
+                    .settingAnchor(.showBacklogColumn)
             }
             Section {
-                Picker("Done lanes show", selection: $doneWindow) {
+                Picker(SettingEntry.doneWindow.title, selection: $doneWindow) {
                     ForEach(DoneWindow.allCases) { Text($0.title).tag($0) }
                 }
+                .settingAnchor(.doneWindow)
             } footer: {
                 Text("Older finished tasks stay in your data and in exports; they are only hidden from the board.")
                     .foregroundStyle(.secondary)
@@ -301,13 +414,14 @@ private struct DataSettings: View {
         Form {
             if let model {
                 Section {
-                    LabeledContent("Data file") {
+                    LabeledContent(SettingEntry.dataFile.title) {
                         Text(model.storePath)
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .textSelection(.enabled)
                             .foregroundStyle(.secondary)
                     }
+                    .settingAnchor(.dataFile)
                     HStack {
                         Spacer()
                         Button("Show in Finder") {
@@ -316,8 +430,10 @@ private struct DataSettings: View {
                     }
                 }
                 Section {
-                    Toggle("Back up automatically every day", isOn: $automaticBackups)
-                    LabeledContent("Last backup", value: lastBackupText)
+                    Toggle(SettingEntry.automaticBackups.title, isOn: $automaticBackups)
+                        .settingAnchor(.automaticBackups)
+                    LabeledContent(SettingEntry.lastBackup.title, value: lastBackupText)
+                        .settingAnchor(.lastBackup)
                     HStack {
                         Spacer()
                         Button("Show Backups") {
@@ -339,6 +455,7 @@ private struct DataSettings: View {
                         Button("Import…") { DataTransfer.importFile(into: model) }
                         Button("Export…") { DataTransfer.exportFile(from: model) }
                     }
+                    .settingAnchor(.transfer)
                 }
             } else {
                 Text("Your data could not be opened.")

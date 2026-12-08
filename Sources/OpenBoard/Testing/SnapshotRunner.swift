@@ -90,6 +90,7 @@ enum SnapshotRunner {
             } name: { "project-settings-\($0)" }
         }
 
+        await checkSettingsSearch(model: model, window: window, output: output)
         let settingsItem = NSApp.mainMenu?.items.first?.submenu?.items.first { $0.keyEquivalent == "," }
         if let settingsItem, let action = settingsItem.action {
             NSApp.sendAction(action, to: settingsItem.target, from: settingsItem)
@@ -104,6 +105,7 @@ enum SnapshotRunner {
                     capture(settings, to: output.appending(path: "settings-\(tab.rawValue)-\(mode).png"))
                 }
             }
+            await checkSettingsWindowSearch(model: model, settings: settings, output: output)
         } else {
             log("SNAPSHOT no settings window")
         }
@@ -294,6 +296,85 @@ enum SnapshotRunner {
         try? await Task.sleep(for: .milliseconds(400))
     }
 
+    /// Finds a setting with ⌘K and presses Return: the Settings window opens on its pane with the row
+    /// highlighted. Logs `SETTINGS` lines and saves `settings-reveal.png`.
+    private static func checkSettingsSearch(model: AppModel, window: NSWindow, output: URL) async {
+        NSApp.appearance = NSAppearance(named: .aqua)
+        model.defaults.set(SettingsTab.general.rawValue, forKey: SettingKey.settingsTab)
+        press("k", [.command])
+        try? await Task.sleep(for: .milliseconds(600))
+        model.searchQuery = "frame width"
+        try? await Task.sleep(for: .milliseconds(400))
+        (window.firstResponder as? NSTextView)?.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        try? await Task.sleep(for: .milliseconds(900))
+        let settings = NSApp.windows.first { $0 !== window && $0.isVisible && $0.canBecomeKey }
+        log("SETTINGS ⌘K 'frame width', Return -> search open \(model.isSearching), settings window \(settings != nil), pane \(model.defaults.string(forKey: SettingKey.settingsTab) ?? "-"), revealed \(model.revealedSetting ?? "-")")
+        if let settings { capture(settings, to: output.appending(path: "settings-reveal.png")) }
+        try? await Task.sleep(for: .milliseconds(1500))
+        log("SETTINGS highlight after 2.4 s -> revealed \(model.revealedSetting ?? "-")")
+    }
+
+    /// ⌘F in the Settings window, then typing and Return: the first match's pane opens, scrolled to its
+    /// row. The window is made short first, so the Board pane has to scroll. Logs `SETTINGS` lines and
+    /// saves `settings-search-light/dark.png` and `settings-search-reveal.png`.
+    private static func checkSettingsWindowSearch(model: AppModel, settings: NSWindow, output: URL) async {
+        let size = settings.contentRect(forFrameRect: settings.frame).size
+        log("SETTINGS window \(Int(size.width)) x \(Int(size.height))")
+        if let split = views(in: settings.contentView, of: NSSplitView.self).first, let sidebar = split.arrangedSubviews.first {
+            let before = Int(sidebar.frame.width)
+            split.setPosition(320, ofDividerAt: 0)
+            try? await Task.sleep(for: .milliseconds(200))
+            let wider = Int(sidebar.frame.width)
+            split.setPosition(0, ofDividerAt: 0)
+            try? await Task.sleep(for: .milliseconds(200))
+            log("SETTINGS sidebar \(before) pt, dragged to 320 -> \(wider) pt, to 0 -> \(Int(sidebar.frame.width)) pt, collapsed \(split.isSubviewCollapsed(sidebar))")
+        }
+        settings.setContentSize(NSSize(width: size.width, height: 400))
+        settings.makeKeyAndOrderFront(nil)
+        model.defaults.set(SettingsTab.general.rawValue, forKey: SettingKey.settingsTab)
+        NSApp.appearance = NSAppearance(named: .aqua)
+        try? await Task.sleep(for: .milliseconds(500))
+        if let event = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: settings.windowNumber, context: nil, characters: "f", charactersIgnoringModifiers: "f",
+            isARepeat: false, keyCode: 3
+        ) {
+            NSApp.sendEvent(event)
+        }
+        try? await Task.sleep(for: .milliseconds(400))
+        let searchField = views(in: settings.contentView, of: NSSearchField.self).first
+        let focused = (settings.firstResponder as? NSTextView)?.delegate === searchField
+        log("SETTINGS ⌘F in Settings -> search field \(searchField != nil), focused \(focused)")
+        if !focused, let searchField { settings.makeFirstResponder(searchField) }
+        guard let editor = settings.firstResponder as? NSTextView else {
+            log("SETTINGS no search field editor")
+            return
+        }
+        editor.insertText("done lanes", replacementRange: editor.selectedRange())
+        try? await Task.sleep(for: .milliseconds(500))
+        for (mode, appearance) in modes {
+            NSApp.appearance = NSAppearance(named: appearance)
+            try? await Task.sleep(for: .milliseconds(400))
+            capture(settings, to: output.appending(path: "settings-search-\(mode).png"))
+        }
+        NSApp.appearance = NSAppearance(named: .aqua)
+        editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        try? await Task.sleep(for: .milliseconds(700))
+        let form = views(in: settings.contentView, of: NSScrollView.self)
+            .filter { !($0.documentView is NSTableView) }
+            .max { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) }
+        let offset = form.map { Int($0.contentView.bounds.minY) } ?? -1
+        let room = form.map { Int(($0.documentView?.frame.height ?? 0) - $0.contentView.bounds.height) } ?? -1
+        log("SETTINGS typed 'done lanes', Return -> pane \(model.defaults.string(forKey: SettingKey.settingsTab) ?? "-"), scrolled \(offset) of \(room) pt")
+        capture(settings, to: output.appending(path: "settings-search-reveal.png"))
+        settings.setContentSize(size)
+    }
+
+    private static func views<View: NSView>(in root: NSView?, of type: View.Type) -> [View] {
+        guard let root else { return [] }
+        return ((root as? View).map { [$0] } ?? []) + root.subviews.flatMap { views(in: $0, of: type) }
+    }
+
     /// Opens ⌘K the way the menu does, logs what holds the keyboard, then searches a few queries.
     private static func checkSearch(model: AppModel, window: NSWindow, output: URL) async {
         NSApp.appearance = NSAppearance(named: .aqua)
@@ -309,6 +390,12 @@ enum SnapshotRunner {
             log("SEARCH '\(query)': projects \(found.projects.map(\.name)), tasks \(found.tasks.map { "\(model.identifier(of: $0)) \($0.title)" }), modules \(found.modules.map(\.name))")
             capture(window, to: output.appending(path: "search-\(index)-light.png"))
         }
+        for query in ["dark mode", "backup", "compact", "frame wid", "settings", "accént"] {
+            log("SETTINGS '\(query)' -> \(SettingEntry.matching(query).prefix(5).map(\.title))")
+        }
+        model.searchQuery = "frame"
+        try? await Task.sleep(for: .milliseconds(400))
+        capture(window, to: output.appending(path: "search-settings-light.png"))
         NSApp.appearance = NSAppearance(named: .darkAqua)
         model.searchQuery = "page"
         try? await Task.sleep(for: .milliseconds(500))

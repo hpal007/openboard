@@ -131,6 +131,9 @@ final class AppModel {
         }
     }
     var searchQuery = ""
+    /// The setting ⌘K opened the Settings window at (a `SettingEntry` id). The window shows its pane,
+    /// highlights the row, and clears this after a moment.
+    var revealedSetting: String?
     var taskDraft: TaskDraft? {
         didSet { if taskDraft != nil { opened(.newTask) } }
     }

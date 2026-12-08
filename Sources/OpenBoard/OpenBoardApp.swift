@@ -37,6 +37,7 @@ struct OpenBoardApp: App {
                 .modifier(Themed())
                 .defaultAppStorage(Launch.defaults)
         }
+        .defaultSize(width: 720, height: 560)
     }
 }
 

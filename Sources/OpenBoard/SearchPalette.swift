@@ -4,9 +4,11 @@ import SwiftUI
 /// ⌘K: searches every active project for projects, work items, and modules (ranking lives in
 /// Rust, `search.rs`), and runs commands like Arc's Command Bar (`PaletteCommand`): "move", "new",
 /// "hide sidebar", "set priority"... Up and Down move, Return opens or runs, Escape closes. With nothing
-/// typed it lists the projects, so ⌘K also works as a project switcher.
+/// typed it lists the projects, so ⌘K also works as a project switcher. It also finds settings
+/// (`SettingEntry`) and opens the Settings window at the one picked.
 struct SearchPalette: View {
     @Bindable var model: AppModel
+    @Environment(\.openSettings) private var openSettings
     @ViewState private var results: [SearchItem] = []
     @ViewState private var highlighted: String?
     @ViewState private var actionsFirst = false
@@ -94,7 +96,7 @@ struct SearchPalette: View {
             Label("Open", systemImage: "return")
             Label("Close", systemImage: "escape")
             Spacer()
-            Text("Searches all projects · runs commands")
+            Text("Searches all projects and settings · runs commands")
         }
         .font(.caption)
         .foregroundStyle(.tertiary)
@@ -119,6 +121,7 @@ struct SearchPalette: View {
             ? commands.filter { $0.id == "new-task" || $0.id == "new-project" }
             : Array(commands.filter { $0.matches(words) }.prefix(8))
         results += matching.map(SearchItem.command)
+        results += SettingEntry.matching(query).prefix(5).map(SearchItem.setting)
         // A query that starts like a command ("move", "new", "hide") lists the actions first.
         actionsFirst = !words.isEmpty && matching.contains { command in
             command.title.lowercased().split(separator: " ").first?.hasPrefix(words[0]) == true
@@ -160,6 +163,9 @@ struct SearchPalette: View {
             model.showWorkItems(module: module)
         case .command(let command):
             command.run(model)
+        case .setting(let entry):
+            model.revealedSetting = entry.id
+            openSettings()
         }
     }
 
@@ -173,9 +179,10 @@ enum SearchItem: Identifiable {
     case task(TaskItem)
     case module(Module)
     case command(PaletteCommand)
+    case setting(SettingEntry)
 
     enum Section: Int, CaseIterable {
-        case projects, tasks, modules, actions
+        case projects, tasks, modules, actions, settings
 
         var title: String {
             switch self {
@@ -183,6 +190,7 @@ enum SearchItem: Identifiable {
             case .tasks: "Work items"
             case .modules: "Modules"
             case .actions: "Actions"
+            case .settings: "Settings"
             }
         }
     }
@@ -193,6 +201,7 @@ enum SearchItem: Identifiable {
         case .task(let task): "t-\(task.id)"
         case .module(let module): "m-\(module.id)"
         case .command(let command): "a-\(command.id)"
+        case .setting(let entry): "s-\(entry.id)"
         }
     }
 
@@ -202,6 +211,7 @@ enum SearchItem: Identifiable {
         case .task: .tasks
         case .module: .modules
         case .command: .actions
+        case .setting: .settings
         }
     }
 }
@@ -252,6 +262,18 @@ private struct SearchRow: View {
                         .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
                 }
+            case .setting(let entry):
+                Image(systemName: entry.pane.symbol)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 18)
+                Text(entry.title)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Text(entry.location)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
             }
         }
         .padding(.horizontal, 10)
