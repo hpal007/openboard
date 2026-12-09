@@ -1179,3 +1179,15 @@ fn two_machines_with_one_device_id_are_told_so() {
     assert!(message.contains("sync reset"), "{message}");
     let _ = server.join().unwrap();
 }
+
+#[test]
+fn devices_that_answered_last_time_are_called_first() {
+    let address = |port: u16| SocketAddr::from(([192, 168, 1, 2], port));
+    let mut candidates =
+        vec![(address(1), "Wi-Fi", None::<String>), (address(2), "Wi-Fi", None), (address(3), "Tailscale", None)];
+    let now = Instant::now();
+    let answered = HashMap::from([(address(3), now), (address(2), now - Duration::from_secs(60))]);
+    answered_first(&mut candidates, &answered);
+    let order: Vec<u16> = candidates.iter().map(|(a, _, _)| a.port()).collect();
+    assert_eq!(order, vec![3, 2, 1], "the newest answer first, then the rest as found");
+}

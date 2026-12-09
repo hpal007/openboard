@@ -117,6 +117,8 @@ pub(super) struct State {
     pub(super) listening: bool,
     pub(super) tailscale_found: bool,
     pub(super) wake: bool,
+    /// Addresses that finished an exchange, and when; a round calls them first.
+    pub(super) answered: HashMap<SocketAddr, Instant>,
 }
 
 pub(super) struct Shared {
@@ -565,6 +567,9 @@ pub(super) fn run_round(shared: &Shared, engine: &Engine, key: &SyncKey, tailnet
             None => shared.record(&format!("address:{host}"), &host, "Other device", Some("Not found.".into())),
         }
     }
+    if let Ok(state) = shared.state.lock() {
+        answered_first(&mut candidates, &state.answered);
+    }
     let mut done = HashSet::new();
     let mut tried = HashSet::new();
     let started = Instant::now();
@@ -595,12 +600,22 @@ pub(super) fn run_round(shared: &Shared, engine: &Engine, key: &SyncKey, tailnet
         match outcome {
             Ok(Outcome::Synced(them)) => {
                 shared.record(&them.device, &them.name, via, None);
+                shared.state.lock().unwrap_or_else(|e| e.into_inner()).answered.insert(address, Instant::now());
                 done.insert(them.device);
             }
             Ok(Outcome::AlreadyDone | Outcome::Myself) => {}
             Err((Some(them), error)) => shared.record(&them.device, &them.name, via, Some(error)),
             // Nothing that speaks OpenBoard there, or not in this group.
-            Err((None, _)) => {}
+            Err((None, _)) => {
+                shared.state.lock().unwrap_or_else(|e| e.into_inner()).answered.remove(&address);
+            }
         }
     }
+}
+
+/// Puts the addresses that last finished an exchange first, the most recent first, and leaves the
+/// rest in the order they were found. A round has `ROUND_BUDGET`; entries that accept and then stall
+/// (a fake announcement) can then only use what's left after the devices known to answer.
+pub(super) fn answered_first<T, U>(candidates: &mut [(SocketAddr, T, U)], answered: &HashMap<SocketAddr, Instant>) {
+    candidates.sort_by_key(|(address, _, _)| std::cmp::Reverse(answered.get(address).copied()));
 }
