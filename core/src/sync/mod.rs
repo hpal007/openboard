@@ -47,15 +47,17 @@ const MAGIC: &[u8; 8] = b"OBSYNC1\n";
 /// The version of the exchange after the handshake (the messages and what they mean). Devices on
 /// different versions don't sync; each shows the other's name with "update OpenBoard". Bump it when
 /// a message changes shape or meaning. `Hello` must keep its fields so the check can always run.
-const PROTOCOL: u32 = 2;
+const PROTOCOL: u32 = 3;
 /// The largest message before the other device has proven it has the key (its hello).
 const HELLO_FRAME: usize = 4 << 10;
-/// The largest message after that. Batches go in parts of about `CHUNK_BYTES`.
+/// The largest message after that. Batches go in pieces of `CHUNK_BYTES`, up to `MAX_BATCH` in all.
 const MAX_FRAME: usize = 16 << 20;
 const CHUNK_BYTES: usize = 4 << 20;
-/// How long the other device has to prove it has the key, and then to finish the exchange.
+const MAX_BATCH: usize = 256 << 20;
+/// How long the other device has to prove it has the key; after that, how long each message may
+/// take, so a big catch-up over a slow link finishes as long as it keeps moving.
 const HANDSHAKE: Duration = Duration::from_secs(10);
-const SESSION: Duration = Duration::from_secs(300);
+const MESSAGE_TIME: Duration = Duration::from_secs(60);
 /// How many devices may be talking to this one at once, in all and from one address.
 const MAX_SESSIONS: usize = 8;
 const MAX_SESSIONS_PER_ADDRESS: usize = 2;
@@ -368,12 +370,12 @@ struct Batch {
     upto: i64,
 }
 
-/// One part of a batch on the wire; the last part has `more: false`.
+/// Goes before a batch on the wire: the batch follows as `pieces` raw sealed frames, `bytes` in all,
+/// so no single value has to fit in one message.
 #[derive(Serialize, Deserialize, Debug)]
-struct Part {
-    cells: Vec<Cell>,
-    upto: i64,
-    more: bool,
+struct Pieces {
+    bytes: usize,
+    pieces: usize,
 }
 
 fn columns(conn: &Connection, table: &str) -> Result<Vec<String>, CoreError> {

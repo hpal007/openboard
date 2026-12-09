@@ -656,6 +656,29 @@ fn a_big_batch_goes_in_parts() {
 }
 
 #[test]
+fn a_value_bigger_than_a_message_still_goes_over() {
+    let ((pa, a), (pb, b), key) = pair();
+    let project = a.create_project("Huge".into()).unwrap();
+    let lane = a.lanes(project.id.clone()).unwrap()[1].id.clone();
+    let mut task = a.create_task(lane, "A pasted image".into(), false).unwrap();
+    task.notes = "A".repeat(MAX_FRAME + (1 << 20));
+    a.update_task(task.clone()).unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let server_key = key.clone();
+    let server = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let me = Hello::mine(&Engine::open(&pa).unwrap(), "A").unwrap();
+        sync_as_server(|| Engine::open(&pa), &server_key, &me, stream).map(|_| ()).map_err(|(_, e)| e)
+    });
+    let engine = Engine::open(&pb).unwrap();
+    let outcome = sync_as_client(&engine, &key, "B", address, &HashSet::new());
+    assert!(matches!(outcome, Ok(Outcome::Synced(_))), "{:?}", outcome.err());
+    server.join().unwrap().unwrap();
+    assert_eq!(task_on(&b, &project.id, &task.id).unwrap().notes.len(), task.notes.len());
+}
+
+#[test]
 fn only_a_few_devices_are_answered_at_once() {
     let shared = Arc::new(Shared {
         path: String::new(),

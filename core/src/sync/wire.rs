@@ -2,10 +2,10 @@
 
 use super::*;
 
-/// An encrypted connection. Each message is a length and a sealed JSON body; a wrong key fails the
+/// An encrypted connection. Each message is a length and a sealed body; a wrong key fails the
 /// first message. Until the other side's first message proves it has the key, messages are small
-/// and the whole handshake must finish within `HANDSHAKE`; after that the exchange has `SESSION`.
-/// Every read and write counts against that deadline, so a peer that trickles bytes is cut off.
+/// and the whole handshake must finish within `HANDSHAKE`, so a stranger that trickles bytes is cut
+/// off; after that each message has `MESSAGE_TIME`.
 pub(super) struct Channel {
     pub(super) stream: TcpStream,
     pub(super) send: ChaCha20Poly1305,
@@ -14,6 +14,8 @@ pub(super) struct Channel {
     pub(super) received: u64,
     pub(super) deadline: Instant,
     pub(super) limit: usize,
+    /// Once trusted, the time each message gets.
+    pub(super) per_message: Option<Duration>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -126,6 +128,7 @@ impl Channel {
             received: 0,
             deadline,
             limit: HELLO_FRAME,
+            per_message: None,
         })
     }
 
@@ -155,22 +158,32 @@ impl Channel {
             received: 0,
             deadline,
             limit: HELLO_FRAME,
+            per_message: None,
         })
     }
 
-    /// The other device's hello decrypted, so it has the key: allow full-size messages and give the
-    /// exchange its own time.
+    /// The other device's hello decrypted, so it has the key: allow full-size messages and give
+    /// each one its own time.
     pub(super) fn trusted(&mut self) {
         self.limit = MAX_FRAME;
-        self.deadline = Instant::now() + SESSION;
+        self.per_message = Some(MESSAGE_TIME);
+    }
+
+    fn start_message(&mut self) {
+        if let Some(time) = self.per_message {
+            self.deadline = Instant::now() + time;
+        }
     }
 
     pub(super) fn write<T: Serialize>(&mut self, message: &T) -> std::io::Result<()> {
         let body = serde_json::to_vec(message).map_err(|e| io_error(e.to_string()))?;
-        let sealed = self
-            .send
-            .encrypt(Nonce::from_slice(&nonce(self.sent)), body.as_slice())
-            .map_err(|_| io_error("could not encrypt"))?;
+        self.write_raw(&body)
+    }
+
+    fn write_raw(&mut self, body: &[u8]) -> std::io::Result<()> {
+        self.start_message();
+        let sealed =
+            self.send.encrypt(Nonce::from_slice(&nonce(self.sent)), body).map_err(|_| io_error("could not encrypt"))?;
         self.sent += 1;
         let mut frame = Vec::with_capacity(4 + sealed.len());
         frame.extend_from_slice(&(sealed.len() as u32).to_be_bytes());
@@ -180,6 +193,12 @@ impl Channel {
     }
 
     pub(super) fn read<T: DeserializeOwned>(&mut self) -> std::io::Result<T> {
+        let body = self.read_raw()?;
+        serde_json::from_slice(&body).map_err(|e| io_error(e.to_string()))
+    }
+
+    fn read_raw(&mut self) -> std::io::Result<Vec<u8>> {
+        self.start_message();
         let mut length = [0u8; 4];
         read_by(&mut self.stream, &mut length, self.deadline)?;
         let length = u32::from_be_bytes(length) as usize;
@@ -193,43 +212,34 @@ impl Channel {
             .decrypt(Nonce::from_slice(&nonce(self.received)), sealed.as_slice())
             .map_err(|_| io_error("the other device has a different sync key"))?;
         self.received += 1;
-        serde_json::from_slice(&body).map_err(|e| io_error(e.to_string()))
+        Ok(body)
     }
 
-    /// Sends a batch in parts of about `CHUNK_BYTES`, so a big catch-up never needs one huge message.
+    /// Sends a batch as raw pieces of `CHUNK_BYTES` after a header, so neither a big catch-up nor
+    /// one big value (a long note) needs a message larger than a piece.
     pub(super) fn write_batch(&mut self, batch: Batch) -> std::io::Result<()> {
-        let mut part = Vec::new();
-        let mut size = 0;
-        for cell in batch.cells {
-            let cell_size = 64
-                + cell.t.len()
-                + cell.r.len()
-                + cell.c.len()
-                + cell.d.len()
-                + match &cell.v {
-                    Val::S(text) => text.len() * 2,
-                    Val::B(bytes) => bytes.len() * 4,
-                    _ => 24,
-                };
-            if size + cell_size > CHUNK_BYTES && !part.is_empty() {
-                self.write(&Part { cells: std::mem::take(&mut part), upto: batch.upto, more: true })?;
-                size = 0;
-            }
-            size += cell_size;
-            part.push(cell);
+        let body = serde_json::to_vec(&batch).map_err(|e| io_error(e.to_string()))?;
+        if body.len() > MAX_BATCH {
+            return Err(io_error("too much to send at once"));
         }
-        self.write(&Part { cells: part, upto: batch.upto, more: false })
+        let pieces: Vec<&[u8]> = body.chunks(CHUNK_BYTES).collect();
+        self.write(&Pieces { bytes: body.len(), pieces: pieces.len() })?;
+        pieces.into_iter().try_for_each(|piece| self.write_raw(piece))
     }
 
     pub(super) fn read_batch(&mut self) -> std::io::Result<Batch> {
-        let mut cells = Vec::new();
-        loop {
-            let part: Part = self.read()?;
-            cells.extend(part.cells);
-            if !part.more {
-                return Ok(Batch { cells, upto: part.upto });
+        let header: Pieces = self.read()?;
+        if header.bytes > MAX_BATCH || header.pieces > header.bytes.div_ceil(CHUNK_BYTES).max(1) {
+            return Err(io_error("too much at once"));
+        }
+        let mut body = Vec::with_capacity(header.bytes);
+        for _ in 0..header.pieces {
+            body.extend(self.read_raw()?);
+            if body.len() > header.bytes {
+                return Err(io_error("more than announced"));
             }
         }
+        serde_json::from_slice(&body).map_err(|e| io_error(e.to_string()))
     }
 }
 
