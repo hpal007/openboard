@@ -919,7 +919,9 @@ fn install_triggers(conn: &Connection) -> Result<(), CoreError> {
 }
 
 /// Brings the recorded fields in line with the rows: the data that was there before sync was turned
-/// on (recorded at time zero, so any real edit elsewhere wins), and anything changed while it was off.
+/// on (recorded at time zero, so any real edit elsewhere wins), and anything changed while it was off,
+/// stamped now. A row marked deleted that is here again was made again while sync was off, so its
+/// fields are stamped now too (fields first, the mark last, while it still says deleted).
 /// Each column's values go into a keyed temporary table first, so matching them to recorded fields
 /// is a lookup, not a scan (a label's key is two ids joined, which no index covers).
 fn reconcile(conn: &Connection) -> Result<(), CoreError> {
@@ -939,7 +941,10 @@ fn reconcile(conn: &Connection) -> Result<(), CoreError> {
                      WHERE sync_cell.tbl = '{table}' AND sync_cell.col = '{col}' AND sync_cell.row_id = r.row_id
                        AND r.value IS NOT sync_cell.value;
                  INSERT OR IGNORE INTO sync_cell (tbl, row_id, col, value, hlc, device, seq)
-                     SELECT '{table}', r.row_id, '{col}', r.value, 0, {DEVICE_SQL}, {SEQ_SQL} FROM temp.sync_rows AS r;"
+                     SELECT '{table}', r.row_id, '{col}', r.value,
+                            CASE WHEN EXISTS (SELECT 1 FROM sync_cell d WHERE d.tbl = '{table}' AND d.row_id = r.row_id
+                                              AND d.col = '{DELETED}' AND d.value = 1) THEN {HLC_SQL} ELSE 0 END,
+                            {DEVICE_SQL}, {SEQ_SQL} FROM temp.sync_rows AS r;"
             ))?;
         }
         // `temp.sync_rows` now holds every row of the table: the recorded ones not there were deleted.

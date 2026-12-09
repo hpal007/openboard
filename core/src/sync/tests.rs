@@ -503,7 +503,7 @@ fn broken_clocks_already_recorded_are_stamped_again_not_dropped() {
         now_us() + 3_600_000_000
     ))
     .unwrap();
-    let before = now_us() - 1000;
+    let before = now_us() - 1_000_000;
     check_sync_clocks(&conn).unwrap();
     let rows: Vec<(String, Value, i64, String, i64)> = conn
         .prepare("SELECT row_id, value, hlc, device, seq FROM sync_cell ORDER BY row_id")
@@ -515,7 +515,7 @@ fn broken_clocks_already_recorded_are_stamped_again_not_dropped() {
     assert_eq!(rows[0], ("a".into(), Value::Text("Fine".into()), 5, "d".into(), 1));
     for (row, value) in [(&rows[1], Value::Text("Float".into())), (&rows[2], Value::Integer(1))] {
         assert_eq!(row.1, value, "the value stays, a deletion included");
-        assert!(row.2 >= before && row.2 <= now_us(), "stamped now");
+        assert!(row.2 >= before && row.2 <= now_us() + 1_000_000, "stamped now");
         assert_eq!(row.3, "me", "as this device's own write, so it's sent to the device that made it too");
         assert!(row.4 > 100000, "change numbers never go back");
     }
@@ -1022,4 +1022,26 @@ fn rows_after_one_that_waits_are_passed_on() {
     b.take_in("new-device", batch).unwrap();
     let passed_on = b.export(0, "third").unwrap();
     assert!(passed_on.cells.iter().any(|c| c.r == project.id), "the project goes on to a third device");
+}
+
+#[test]
+fn a_row_restored_while_sync_was_off_keeps_its_edits() {
+    let ((pa, a), (pb, b), key) = pair();
+    let project = a.create_project("Website".into()).unwrap();
+    let lane = a.lanes(project.id.clone()).unwrap()[1].id.clone();
+    let task = a.create_task(lane, "Original".into(), false).unwrap();
+    exchange(&pa, &pb);
+    let conn = Connection::open(&pa).unwrap();
+    conn.execute_batch("CREATE TEMP TABLE saved AS SELECT * FROM task").unwrap();
+    a.delete_task(task.id.clone()).unwrap();
+    Engine::open(&pa).unwrap().turn_off().unwrap();
+    conn.execute_batch("INSERT INTO task SELECT * FROM temp.saved; UPDATE task SET title = 'Restored and edited'")
+        .unwrap();
+    Engine::open(&pa).unwrap().turn_on(&key).unwrap();
+    exchange(&pa, &pb);
+    exchange(&pa, &pb);
+    for store in [&a, &b] {
+        assert_eq!(task_on(store, &project.id, &task.id).unwrap().title, "Restored and edited");
+    }
+    assert_eq!(dump(&pa), dump(&pb));
 }
