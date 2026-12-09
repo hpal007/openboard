@@ -39,6 +39,11 @@ const MAGIC: &[u8; 8] = b"OBSYNC1\n";
 /// a message changes shape or meaning. `Hello` must keep its fields so the check can always run.
 const PROTOCOL: u32 = 1;
 const MAX_FRAME: usize = 256 << 20;
+/// How far ahead of this device's clock another device's write may be. Later ones wait (the
+/// watermark holds) until this clock catches up, so a wrong date can't win every edit for good.
+const MAX_AHEAD_US: i64 = 10 * 60 * 1_000_000;
+/// Clocks are microseconds; this keeps `+ 1` far from overflowing (the year 148,000 or so).
+const MAX_HLC: i64 = 1 << 62;
 /// How often devices check in with each other when nothing changes.
 const ROUND_EVERY: Duration = Duration::from_secs(20);
 
@@ -90,6 +95,40 @@ pub(crate) fn add_sync_tables(conn: &Connection) -> Result<(), CoreError> {
         ",
     )?;
     Ok(())
+}
+
+/// Clocks must be whole numbers in range: one huge value overflowed the next local clock into a
+/// floating-point number, after which nothing could be exported. Rebuilds `sync_cell` with a check,
+/// drops fields whose clock is broken or far ahead, and records the rows' current values again.
+pub(crate) fn check_sync_clocks(conn: &Connection) -> Result<(), CoreError> {
+    drop_triggers(conn)?;
+    conn.execute_batch(&format!(
+        "CREATE TABLE sync_cell_checked (
+            tbl     TEXT NOT NULL,
+            row_id  TEXT NOT NULL,
+            col     TEXT NOT NULL,
+            value,
+            hlc     INTEGER NOT NULL CHECK (typeof(hlc) = 'integer' AND hlc >= 0 AND hlc < {MAX_HLC}),
+            device  TEXT NOT NULL,
+            seq     INTEGER NOT NULL,
+            PRIMARY KEY (tbl, row_id, col)
+        ) WITHOUT ROWID;
+        INSERT INTO sync_cell_checked SELECT * FROM sync_cell
+            WHERE typeof(hlc) = 'integer' AND hlc >= 0 AND hlc <= {NOW_US} + {MAX_AHEAD_US};
+        DROP TABLE sync_cell;
+        ALTER TABLE sync_cell_checked RENAME TO sync_cell;
+        CREATE INDEX sync_cell_by_seq ON sync_cell (seq);
+        CREATE INDEX sync_cell_by_hlc ON sync_cell (hlc);"
+    ))?;
+    if conn.query_row("SELECT 1 FROM sync_meta WHERE key = 'key'", [], |_| Ok(())).optional()?.is_some() {
+        install_triggers(conn)?;
+        reconcile(conn)?;
+    }
+    Ok(())
+}
+
+fn now_us() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_micros() as i64).unwrap_or(0)
 }
 
 fn now_secs() -> i64 {
@@ -326,12 +365,22 @@ impl Engine {
 
     fn turn_off(&self) -> Result<(), CoreError> {
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
-        for (table, _) in TABLES {
-            for event in ["insert", "update", "delete"] {
-                tx.execute_batch(&format!("DROP TRIGGER IF EXISTS sync_{table}_{event};"))?;
-            }
-        }
+        drop_triggers(&tx)?;
         tx.execute("DELETE FROM sync_meta WHERE key = 'key' OR key LIKE 'peer:%'", [])?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Forgets every recorded field and what each device was sent, and records this device's data
+    /// again as if sync had just been turned on. For a store whose sync record went wrong; the data
+    /// itself stays.
+    fn reset(&self) -> Result<(), CoreError> {
+        let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        tx.execute_batch("DELETE FROM sync_cell; DELETE FROM sync_meta WHERE key LIKE 'peer:%';")?;
+        if tx.query_row("SELECT 1 FROM sync_meta WHERE key = 'key'", [], |_| Ok(())).optional()?.is_some() {
+            install_triggers(&tx)?;
+            reconcile(&tx)?;
+        }
         tx.commit()?;
         Ok(())
     }
@@ -386,6 +435,8 @@ impl Engine {
             .map(|(table, _)| columns(&tx, table).map(|cols| cols.into_iter().chain([DELETED.to_string()]).collect()))
             .collect::<Result<_, _>>()?;
         let mut unknown = 0;
+        let mut ahead = 0;
+        let latest = now_us() + MAX_AHEAD_US;
         // The newer fields of each row, by row.
         let mut incoming: BTreeMap<(usize, String), Vec<Cell>> = BTreeMap::new();
         {
@@ -399,6 +450,10 @@ impl Engine {
                 };
                 if !known[index].contains(&cell.c) {
                     unknown += 1;
+                    continue;
+                }
+                if cell.h < 0 || cell.h > latest {
+                    ahead += 1;
                     continue;
                 }
                 let have: Option<(i64, String)> = current
@@ -474,28 +529,52 @@ impl Engine {
         if unknown > 0 {
             log(|| format!("{unknown} fields from a newer app are kept back until this one is updated"));
         }
-        Ok(Merged { rows, complete: unknown == 0 && failed == 0 })
+        if ahead > 0 {
+            log(|| format!("{ahead} fields with a clock ahead of this one wait until it catches up"));
+        }
+        Ok(Merged { rows, ahead, complete: unknown == 0 && failed == 0 && ahead == 0 })
     }
 
     /// Merges a batch and moves the watermark past it, unless some fields couldn't be taken in (a
     /// column this app doesn't have yet, a row that can't be written yet): then the peer sends them
     /// again (with the rest, which merging skips) until they can be, so nothing is lost.
-    fn take_in(&self, from: &str, batch: Batch) -> Result<usize, CoreError> {
+    fn take_in(&self, from: &str, batch: Batch) -> Result<Taken, CoreError> {
         let merged = self.merge(batch.cells)?;
+        log(|| format!("took in {} rows from {from}", merged.rows));
         if merged.complete {
             self.set_watermark(from, batch.upto)?;
         }
-        Ok(merged.rows)
+        let problem = (merged.ahead > 0).then(|| {
+            "Its clock is ahead of this device's, so some of its changes wait. Check the date and time on both."
+                .to_string()
+        });
+        Ok(Taken { problem })
     }
 }
 
 struct Merged {
     rows: usize,
+    /// Fields turned away because their clock is broken or too far ahead of this device's.
+    ahead: usize,
     complete: bool,
+}
+
+/// What came of taking in a batch: what to show beside the other device's name.
+struct Taken {
+    problem: Option<String>,
 }
 
 fn is_unique_violation(error: &rusqlite::Error) -> bool {
     matches!(error, rusqlite::Error::SqliteFailure(e, _) if e.extended_code == rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE)
+}
+
+fn drop_triggers(conn: &Connection) -> Result<(), CoreError> {
+    for (table, _) in TABLES {
+        for event in ["insert", "update", "delete"] {
+            conn.execute_batch(&format!("DROP TRIGGER IF EXISTS sync_{table}_{event};"))?;
+        }
+    }
+    Ok(())
 }
 
 fn install_triggers(conn: &Connection) -> Result<(), CoreError> {
@@ -968,7 +1047,10 @@ fn sync_as_client(
     let batch = engine.export(want.since, &them.device).map_err(|e| fail(e.to_string()))?;
     channel.write(&batch).map_err(|e| fail(e.to_string()))?;
     let theirs: Batch = channel.read().map_err(|e| fail(e.to_string()))?;
-    engine.take_in(&them.device, theirs).map_err(|e| fail(e.to_string()))?;
+    let taken = engine.take_in(&them.device, theirs).map_err(|e| fail(e.to_string()))?;
+    if let Some(problem) = taken.problem {
+        return Err(fail(problem));
+    }
     Ok(Outcome::Synced(them))
 }
 
@@ -1001,7 +1083,10 @@ fn sync_as_server(
     let theirs: Batch = channel.read().map_err(|e| fail(e.to_string()))?;
     let batch = engine.export(want.since, &them.device).map_err(|e| fail(e.to_string()))?;
     channel.write(&batch).map_err(|e| fail(e.to_string()))?;
-    engine.take_in(&them.device, theirs).map_err(|e| fail(e.to_string()))?;
+    let taken = engine.take_in(&them.device, theirs).map_err(|e| fail(e.to_string()))?;
+    if let Some(problem) = taken.problem {
+        return Err(fail(problem));
+    }
     Ok(Some(them))
 }
 
@@ -1467,6 +1552,7 @@ pub(crate) fn run_command(store_path: &str, args: &[String]) -> i32 {
         }),
         Some("join") => Err(CoreError::invalid("Usage: openboard sync join <key>")),
         Some("off") => engine.turn_off().map(|_| println!("sync is off")),
+        Some("reset") => engine.reset().map(|_| println!("sync record rebuilt from this device's data")),
         Some("devices") => {
             let joined = args[1..].join("\n");
             engine.set_meta("other_devices", (!joined.is_empty()).then_some(joined.as_str())).map(|_| ())
@@ -1500,6 +1586,7 @@ pub(crate) fn run_command(store_path: &str, args: &[String]) -> i32 {
                 "openboard sync new-key          turn sync on with a new key\n\
                  openboard sync join <key>       turn sync on with another device's key\n\
                  openboard sync off              stop syncing (the data stays)\n\
+                 openboard sync reset            rebuild this device's sync record from its data\n\
                  openboard sync devices <host>…  addresses to try besides Wi-Fi and Tailscale\n\
                  openboard sync status\n\
                  openboard sync serve            stay running and sync (for an always-on machine)"
@@ -1949,10 +2036,6 @@ mod tests {
         Cell { t: t.into(), r: r.into(), c: c.into(), v, h, d: d.into() }
     }
 
-    fn now_us() -> i64 {
-        SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_micros() as i64
-    }
-
     #[test]
     fn a_row_that_cant_be_written_is_neither_kept_nor_deleted() {
         let ((pa, a), _, _) = pair();
@@ -1990,6 +2073,59 @@ mod tests {
             assert_eq!(t.lane_id, review.id);
             assert_eq!((t.status, t.completed_at), (crate::model::TaskStatus::Todo, None));
         }
+        assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn a_field_with_a_clock_far_ahead_is_turned_away() {
+        let ((pa, a), _, _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        let engine = Engine::open(&pa).unwrap();
+        for h in [i64::MAX, now_us() + 3_600_000_000, -1] {
+            let poisoned = vec![cell("project", &project.id, "name", Val::S("Poisoned".into()), h, "peer")];
+            let taken = engine.take_in("peer", Batch { cells: poisoned, upto: 9 }).unwrap();
+            assert!(taken.problem.is_some());
+        }
+        assert_eq!(engine.watermark("peer").unwrap(), 0, "the peer sends them again later");
+        a.rename_project(project.id.clone(), "Still works".into()).unwrap();
+        let batch = engine.export(0, "peer").unwrap();
+        assert!(batch.cells.iter().all(|c| c.h < now_us() + MAX_AHEAD_US));
+        assert_eq!(a.projects(false).unwrap()[0].name, "Still works");
+    }
+
+    #[test]
+    fn broken_clocks_already_recorded_are_dropped_and_recorded_again() {
+        let conn = Connection::open_in_memory().unwrap();
+        add_sync_tables(&conn).unwrap();
+        conn.execute_batch(&format!(
+            "INSERT INTO sync_cell VALUES ('project', 'a', 'name', 'Fine', 5, 'd', 1);
+             INSERT INTO sync_cell VALUES ('project', 'b', 'name', 'Float', 9.3e18, 'd', 2);
+             INSERT INTO sync_cell VALUES ('project', 'c', 'name', 'Ahead', {}, 'd', 3);",
+            now_us() + 3_600_000_000
+        ))
+        .unwrap();
+        check_sync_clocks(&conn).unwrap();
+        let rows: Vec<String> = conn
+            .prepare("SELECT row_id FROM sync_cell")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect();
+        assert_eq!(rows, vec!["a"]);
+        assert!(conn.execute("INSERT INTO sync_cell VALUES ('project', 'd', 'name', 'x', 1.5, 'd', 4)", []).is_err());
+    }
+
+    #[test]
+    fn reset_records_the_data_again() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        exchange(&pa, &pb);
+        Engine::open(&pb).unwrap().reset().unwrap();
+        assert_eq!(Engine::open(&pb).unwrap().watermark(&Engine::open(&pa).unwrap().device().unwrap()).unwrap(), 0);
+        a.rename_project(project.id.clone(), "After reset".into()).unwrap();
+        exchange(&pa, &pb);
+        assert_eq!(b.projects(false).unwrap()[0].name, "After reset");
         assert_eq!(dump(&pa), dump(&pb));
     }
 
