@@ -105,6 +105,7 @@ enum SnapshotRunner {
                     capture(settings, to: output.appending(path: "settings-\(tab.rawValue)-\(mode).png"))
                 }
             }
+            await captureSyncOn(model: model, settings: settings, output: output)
             await checkSettingsWindowSearch(model: model, settings: settings, output: output)
         } else {
             log("SNAPSHOT no settings window")
@@ -343,6 +344,25 @@ enum SnapshotRunner {
         if let settings { capture(settings, to: output.appending(path: "settings-reveal.png")) }
         try? await Task.sleep(for: .milliseconds(1500))
         log("SETTINGS highlight after 2.4 s -> revealed \(model.revealedSetting ?? "-")")
+    }
+
+    /// The Sync pane with sync on (a fresh key on the test store, turned off again after): the key as
+    /// dots, its buttons, and the devices. Saves `settings-sync-on-light/dark.png` and logs a `SYNC` line.
+    private static func captureSyncOn(model: AppModel, settings: NSWindow, output: URL) async {
+        let sync = SyncController.shared
+        sync.start(storePath: model.storePath)
+        sync.turnOn()
+        sync.refresh()
+        model.defaults.set(SettingsTab.sync.rawValue, forKey: SettingKey.settingsTab)
+        for (mode, appearance) in modes {
+            NSApp.appearance = NSAppearance(named: appearance)
+            try? await Task.sleep(for: .milliseconds(700))
+            capture(settings, to: output.appending(path: "settings-sync-on-\(mode).png"))
+        }
+        log("SYNC on -> key \(sync.status?.key != nil), search 'sync key' -> \(SettingEntry.matching("sync key").first?.id ?? "-")")
+        sync.turnOff()
+        sync.stop()
+        NSApp.appearance = NSAppearance(named: .aqua)
     }
 
     /// ⌘F in the Settings window, then typing and Return: the first match's pane opens, scrolled to its

@@ -1580,6 +1580,9 @@ fn is_tailscale(ip: IpAddr) -> bool {
 /// A device this one has synced with, for Settings.
 #[derive(uniffi::Record, Clone, Debug)]
 pub struct SyncPeer {
+    /// The device's id, or `address:<host>` for an address under Other devices that didn't answer.
+    /// Two Macs can share a name, never an id.
+    pub device_id: String,
     pub name: String,
     /// "Wi-Fi", "Tailscale", or "Other device".
     pub via: String,
@@ -1597,6 +1600,9 @@ pub struct SyncStatus {
     pub tailscale_found: bool,
     /// Addresses typed in Settings, for devices neither Bonjour nor Tailscale finds.
     pub other_devices: Vec<String>,
+    /// OpenBoard devices on this network that sync with a different key: most likely one of this
+    /// person's own Macs with the key mistyped.
+    pub other_keys_nearby: u32,
     pub peers: Vec<SyncPeer>,
 }
 
@@ -1637,6 +1643,7 @@ impl Shared {
     fn record(&self, device: &str, name: &str, via: &str, error: Option<String>) {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let entry = state.peers.entry(device.to_string()).or_insert_with(|| SyncPeer {
+            device_id: device.to_string(),
             name: name.to_string(),
             via: via.to_string(),
             last_synced_at: None,
@@ -1720,13 +1727,15 @@ impl SyncService {
         // From memory only: Settings asks every few seconds while the Sync pane is open.
         let state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
         let mut peers: Vec<SyncPeer> = state.peers.values().cloned().collect();
-        peers.sort_by(|a, b| a.name.cmp(&b.name));
+        peers.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.device_id.cmp(&b.device_id)));
+        let other_keys_nearby = state.lan.values().filter(|peer| Some(&peer.group) != state.group.as_ref()).count();
         SyncStatus {
             key: state.key.as_ref().map(SyncKey::display),
             device_name: self.shared.name.clone(),
             listening: state.listening,
             tailscale_found: state.tailscale_found,
             other_devices: state.other_devices.clone(),
+            other_keys_nearby: other_keys_nearby as u32,
             peers,
         }
     }
@@ -2006,6 +2015,9 @@ fn run_rounds(shared: &Arc<Shared>, engine: Engine) {
                 .unwrap_or_else(|e| e.into_inner());
             std::mem::take(&mut state.wake)
         };
+        if shared.stopped() {
+            break;
+        }
         // The command can turn sync on or off while the app runs.
         shared.load(&engine);
         let key = shared.state.lock().unwrap_or_else(|e| e.into_inner()).key.clone();
@@ -2043,27 +2055,29 @@ fn run_rounds(shared: &Arc<Shared>, engine: Engine) {
 
 fn run_round(shared: &Shared, engine: &Engine, key: &SyncKey, tailnet: &[(String, IpAddr)]) {
     let group = key.group();
-    let mut candidates: Vec<(SocketAddr, &str)> = Vec::new();
+    // Where to call, how it was found, and for a typed address, the address as typed.
+    let mut candidates: Vec<(SocketAddr, &str, Option<String>)> = Vec::new();
     if let Ok(state) = shared.state.lock() {
         for peer in state.lan.values().filter(|p| p.group == group) {
-            candidates.extend(peer.addresses.iter().map(|a| (*a, "Wi-Fi")));
+            candidates.extend(peer.addresses.iter().map(|a| (*a, "Wi-Fi", None)));
         }
     }
-    candidates.extend(tailnet.iter().map(|(_, ip)| (SocketAddr::new(*ip, PORT), "Tailscale")));
+    candidates.extend(tailnet.iter().map(|(_, ip)| (SocketAddr::new(*ip, PORT), "Tailscale", None)));
     for host in engine.other_devices().unwrap_or_default() {
         let target = if host.contains(':') && !host.starts_with('[') && host.matches(':').count() == 1 {
             host.clone()
         } else {
             format!("{host}:{PORT}")
         };
-        if let Some(address) = target.to_socket_addrs().ok().and_then(|mut a| a.next()) {
-            candidates.push((address, "Other device"));
+        match target.to_socket_addrs().ok().and_then(|mut a| a.next()) {
+            Some(address) => candidates.push((address, "Other device", Some(host))),
+            None => shared.record(&format!("address:{host}"), &host, "Other device", Some("Not found.".into())),
         }
     }
     let mut done = HashSet::new();
     let mut tried = HashSet::new();
     let started = Instant::now();
-    for (address, via) in candidates {
+    for (address, via, typed) in candidates {
         if shared.stopped() || started.elapsed() > ROUND_BUDGET {
             return;
         }
@@ -2076,6 +2090,17 @@ fn run_round(shared: &Shared, engine: &Engine, key: &SyncKey, tailnet: &[(String
             Ok(_) => format!("skipped {address}"),
             Err((_, error)) => format!("{address} ({via}): {error}"),
         });
+        if let Some(host) = &typed {
+            // A typed address shows only while it doesn't answer; once it does, the device shows.
+            let quiet = matches!(outcome, Err((None, _)));
+            let mut state = shared.state.lock().unwrap_or_else(|e| e.into_inner());
+            state.peers.remove(&format!("address:{host}"));
+            drop(state);
+            if quiet {
+                let problem = "No answer, or it syncs with a different key.".to_string();
+                shared.record(&format!("address:{host}"), host, via, Some(problem));
+            }
+        }
         match outcome {
             Ok(Outcome::Synced(them)) => {
                 shared.record(&them.device, &them.name, via, None);
@@ -2090,6 +2115,18 @@ fn run_round(shared: &Shared, engine: &Engine, key: &SyncKey, tailnet: &[(String
 }
 
 // MARK: - Command
+
+/// The `openboard sync` commands, as `openboard sync` and `openboard help` list them.
+pub(crate) const HELP: &str = "\
+Sync with your other devices (the same as Settings › Sync in the app):
+
+openboard sync new-key              turn sync on with a new key (while on: change the key)
+openboard sync join                 turn sync on with another device's key, read from stdin
+openboard sync off                  stop syncing (the data stays)
+openboard sync reset                rebuild this device's sync record from its data
+openboard sync devices <host>…      addresses to try besides Wi-Fi and Tailscale
+openboard sync status [--show-key]  on or off, this device's id, the addresses
+openboard sync serve                stay running and sync (for an always-on machine)";
 
 /// Reads a sync key from the first line of `input`.
 fn read_key(input: &mut dyn std::io::BufRead) -> Result<SyncKey, CoreError> {
@@ -2171,15 +2208,7 @@ pub(crate) fn run_command(store_path: &str, args: &[String]) -> i32 {
             }
         }
         _ => {
-            println!(
-                "openboard sync new-key          turn sync on with a new key\n\
-                 openboard sync join             turn sync on with another device's key (read from stdin)\n\
-                 openboard sync off              stop syncing (the data stays)\n\
-                 openboard sync reset            rebuild this device's sync record from its data\n\
-                 openboard sync devices <host>…  addresses to try besides Wi-Fi and Tailscale\n\
-                 openboard sync status [--show-key]\n\
-                 openboard sync serve            stay running and sync (for an always-on machine)"
-            );
+            println!("{HELP}");
             Ok(())
         }
     };
@@ -3101,6 +3130,25 @@ mod tests {
         assert!(eb.take_in_under(Some(&key), &ea.device().unwrap(), batch).is_err());
         assert!(eb.export_under(&key, 0, &ea.device().unwrap()).is_err());
         assert!(b.projects(false).unwrap().is_empty());
+    }
+
+    #[test]
+    fn status_tells_devices_apart_and_counts_other_keys_nearby() {
+        let (path, _) = temp_store();
+        let service = SyncService::start(path, "A".into()).unwrap();
+        service.stop();
+        {
+            let mut state = service.shared.state.lock().unwrap();
+            state.group = Some("mine".into());
+            state.lan.insert("x".into(), LanPeer { group: "mine".into(), addresses: Vec::new() });
+            state.lan.insert("y".into(), LanPeer { group: "other".into(), addresses: Vec::new() });
+        }
+        service.shared.record("device-1", "MacBook", "Wi-Fi", None);
+        service.shared.record("device-2", "MacBook", "Wi-Fi", None);
+        let status = service.status();
+        let ids: Vec<&str> = status.peers.iter().map(|p| p.device_id.as_str()).collect();
+        assert_eq!(ids, vec!["device-1", "device-2"]);
+        assert_eq!(status.other_keys_nearby, 1);
     }
 
     #[test]

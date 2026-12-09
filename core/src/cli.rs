@@ -26,7 +26,8 @@ pub fn run(mut args: Vec<String>) -> i32 {
     };
     match command {
         Command::Help => {
-            println!("{}", agent::guide());
+            // The guide is what agents get over MCP too; sync is for people, so it's only here.
+            println!("{}\n\n{}", agent::guide(), crate::sync::HELP);
             return 0;
         }
         Command::Refused(message) => return fail(&message),

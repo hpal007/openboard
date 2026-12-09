@@ -162,6 +162,19 @@ extension SettingEntry {
         id: "transfer", pane: .data, title: "Import and export",
         keywords: "json move copy another mac migrate")
 
+    // Sync
+    static let syncKey = SettingEntry(
+        id: "syncKey", pane: .sync, title: "Sync key",
+        keywords: "turn on join pair share copy change show hide password macs devices first another")
+    static let syncDevices = SettingEntry(
+        id: "syncDevices", pane: .sync, title: "Devices",
+        keywords: "macs peers synced tailscale wifi wi-fi nearby")
+    static let otherDevices = SettingEntry(
+        id: "otherDevices", pane: .sync, title: "Other devices",
+        keywords: "address host server serve always on tailscale ip")
+    static let turnOffSync = SettingEntry(
+        id: "turnOffSync", pane: .sync, title: "Turn off sync", keywords: "stop disable")
+
     // Icon
     static let appIconLook = SettingEntry(
         id: SettingKey.appIconLook, pane: .icon, title: "Look", section: appIconSection,
@@ -179,6 +192,7 @@ extension SettingEntry {
         sidebarAutoHides, themeTint, swipeBetweenProjects, sidebarShowsPlanning,
         cardStyle, showTaskID, showPriority, showLabels, showDueDate, showModule, showBacklogColumn, doneWindow,
         dataFile, automaticBackups, lastBackup, transfer,
+        syncKey, syncDevices, otherDevices, turnOffSync,
         appIconLook, appIcon,
     ]
 }

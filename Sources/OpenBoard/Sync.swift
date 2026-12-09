@@ -27,6 +27,13 @@ final class SyncController {
         refresh()
     }
 
+    /// Stops the background work; the snapshot run uses it after it starts sync on its test store.
+    func stop() {
+        service?.stop()
+        service = nil
+        status = nil
+    }
+
     /// Keeps `status` current while the Sync pane is open; the status comes from memory, not the store.
     func watch() async {
         while !Task.isCancelled {
@@ -144,8 +151,9 @@ struct SyncSettings: View {
             Text("First Mac")
         }
         Section {
-            TextField("Sync key", text: $joinKey, prompt: Text("XXXX-XXXX-XXXX-…"))
+            TextField(SettingEntry.syncKey.title, text: $joinKey, prompt: Text("XXXX-XXXX-XXXX-…"))
                 .font(.body.monospaced())
+                .settingAnchor(.syncKey)
             HStack {
                 Spacer()
                 Button("Join") { sync.join(key: joinKey) }
@@ -161,7 +169,7 @@ struct SyncSettings: View {
 
     @ViewBuilder private func syncing(key: String) -> some View {
         Section {
-            LabeledContent("Sync key") {
+            LabeledContent(SettingEntry.syncKey.title) {
                 if showingKey {
                     Text(key)
                         .font(.body.monospaced())
@@ -172,6 +180,7 @@ struct SyncSettings: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .settingAnchor(.syncKey)
             HStack {
                 Button("Change Key…") { confirmingNewKey = true }
                 Spacer()
@@ -180,16 +189,23 @@ struct SyncSettings: View {
                 Button("Sync Now") { sync.syncNow() }
             }
         } footer: {
-            Text("To add a Mac, open Settings › Sync on it and enter this key. Anyone with the key can read your projects.")
+            Text("To add a Mac, open Settings › Sync on it and enter this key. Anyone with the key can read your projects. A task’s History stays on the Mac where the change was made.")
                 .foregroundStyle(.secondary)
         }
-        Section("Devices") {
+        Section(SettingEntry.syncDevices.title) {
             let peers = sync.status?.peers ?? []
             if peers.isEmpty {
                 Text("Looking for your other Macs on this Wi-Fi and on Tailscale…")
                     .foregroundStyle(.secondary)
+                    .settingAnchor(.syncDevices)
             }
-            ForEach(peers, id: \.name) { peer in
+            if let nearby = sync.status?.otherKeysNearby, nearby > 0 {
+                Text(nearby == 1
+                    ? "A Mac on this network syncs with a different key. If it’s yours, check the key on it."
+                    : "\(nearby) Macs on this network sync with a different key. If they’re yours, check the key on them.")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(peers, id: \.deviceId) { peer in
                 LabeledContent(peer.name) {
                     Text(Self.detail(peer))
                         .foregroundStyle(peer.error == nil ? Color.secondary : Color.red)
@@ -200,8 +216,9 @@ struct SyncSettings: View {
             LabeledContent("This Mac", value: sync.status?.deviceName ?? "")
             LabeledContent("Tailscale", value: sync.status?.tailscaleFound == true ? "Found" : "Not found")
             LabeledContent("Listening", value: sync.status?.listening == true ? "Yes" : "No, another copy has the port")
-            TextField("Other devices", text: $otherDevices, prompt: Text("home-server, 100.64.0.7"))
+            TextField(SettingEntry.otherDevices.title, text: $otherDevices, prompt: Text("home-server, 100.64.0.7"))
                 .onSubmit { sync.setOtherDevices(otherDevices) }
+                .settingAnchor(.otherDevices)
         } footer: {
             Text("Names or addresses to try besides the Macs found on Wi-Fi and Tailscale, such as an always-on machine running `openboard sync serve`. Press Return to save.")
                 .foregroundStyle(.secondary)
@@ -211,6 +228,7 @@ struct SyncSettings: View {
                 Spacer()
                 Button("Turn Off Sync…", role: .destructive) { confirmingTurnOff = true }
             }
+            .settingAnchor(.turnOffSync)
         }
     }
 
