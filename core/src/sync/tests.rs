@@ -444,8 +444,11 @@ fn a_row_that_cant_be_written_is_neither_kept_nor_deleted() {
         cell("project", "p1", "id", Val::S("p1".into()), h, "peer"),
         cell("project", "p1", DELETED, Val::I(0), h, "peer"),
     ];
+    engine.take_in("peer", Batch { cells: partial.clone(), upto: 5 }).unwrap();
+    assert_eq!(engine.watermark("peer").unwrap(), 5, "it can never be written, so it isn't asked for again");
+    let version = engine.data_version();
     engine.take_in("peer", Batch { cells: partial, upto: 5 }).unwrap();
-    assert_eq!(engine.watermark("peer").unwrap(), 0, "the peer sends it again");
+    assert_eq!(engine.data_version(), version, "sent again, it commits nothing");
     engine.refresh().unwrap();
     let recorded: i64 =
         engine.conn.query_row("SELECT count(*) FROM sync_cell WHERE row_id = 'p1'", [], |row| row.get(0)).unwrap();
@@ -1069,4 +1072,25 @@ fn a_clock_that_ran_ahead_comes_back() {
     exchange(&pa, &pb);
     assert_eq!(b.projects(false).unwrap()[0].name, "After reset");
     assert_eq!(dump(&pa), dump(&pb));
+}
+
+#[test]
+fn values_from_a_newer_app_wait_and_dont_break_loading() {
+    let ((pa, a), _, _) = pair();
+    let project = a.create_project("Website".into()).unwrap();
+    let lane = a.lanes(project.id.clone()).unwrap()[1].id.clone();
+    let task = a.create_task(lane, "Plain".into(), false).unwrap();
+    let engine = Engine::open(&pa).unwrap();
+    let h = now_us();
+    let newer = vec![
+        cell("task", &task.id, "priority", Val::S("critical".into()), h, "peer"),
+        cell("project", &project.id, "theme_mode", Val::S("sepia".into()), h, "peer"),
+    ];
+    let version = engine.data_version();
+    let taken = engine.take_in("peer", Batch { cells: newer, upto: 7 }).unwrap();
+    assert!(taken.problem.unwrap().contains("Update"));
+    assert_eq!(engine.watermark("peer").unwrap(), 0, "sent again once this app knows them");
+    assert_eq!(engine.data_version(), version, "nothing written");
+    assert_eq!(a.tasks(project.id.clone()).unwrap().len(), 1);
+    assert_eq!(a.projects(false).unwrap().len(), 1);
 }

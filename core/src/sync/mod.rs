@@ -616,7 +616,8 @@ impl Engine {
             TABLES.iter().map(|(table, _)| parent_keys(&tx, table)).collect::<Result<_, _>>()?;
         let mut unknown = 0;
         let mut ahead = 0;
-        // Rows with a field from too far ahead wait whole, so they aren't half written.
+        // Rows with a field from too far ahead, or a value from a newer app, wait whole, so they
+        // aren't half written.
         let mut held: HashSet<(usize, String)> = HashSet::new();
         let mut malformed = 0;
         let latest = now_us() + MAX_AHEAD_US;
@@ -644,6 +645,11 @@ impl Engine {
                 }
                 if !shapes[index].fits(&cell) {
                     malformed += 1;
+                    continue;
+                }
+                if !known_value(index, &cell) {
+                    unknown += 1;
+                    held.insert((index, cell.r.clone()));
                     continue;
                 }
                 let have: Option<(i64, String)> = current
@@ -681,9 +687,9 @@ impl Engine {
             // each other (and the app) with commits that change nothing.
             if unknown == 0 && ahead == 0 && upto > watermark_in(&tx, from)? {
                 advance_watermark(&tx, from, upto)?;
+                tx.commit()?;
             }
-            tx.commit()?;
-            return Ok(Merged { rows: 0, ahead, malformed });
+            return Ok(Merged { rows: 0, unknown, ahead, malformed });
         }
 
         tx.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('applying', 1)", [])?;
@@ -701,6 +707,8 @@ impl Engine {
         }
         let mut rows = 0;
         let mut failed = 0;
+        // Rows turned away for good: their children are turned away too, rather than wait for them.
+        let mut dropped: HashSet<(String, String)> = HashSet::new();
         let mut pin_conflicts = Vec::new();
         {
             let mut write = tx.prepare(&format!("{CELL_COLUMNS} VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) {UPSERT}"))?;
@@ -720,20 +728,50 @@ impl Engine {
                 let written = written
                     .and_then(|()| materialize(&tx, index, &row_id, &known[index]))
                     .and_then(|()| parents_here(&tx, index, &row_id, &parents[index]));
+                let table = TABLES[index].0;
                 match written {
-                    Ok(()) => rows += 1,
-                    Err(error) if is_unique_violation(&error) && TABLES[index].0 == "pin" => {
+                    Ok(None) => rows += 1,
+                    Err(error) if is_unique_violation(&error) && table == "pin" => {
                         rows += 1;
                         pin_conflicts.push(row_id)
                     }
+                    // The parent isn't here yet: wait for it, unless it was turned away.
+                    Ok(Some(parent)) if !dropped.contains(&parent) => {
+                        log(|| format!("{table} {row_id} waits for its {}", parent.0));
+                        tx.execute_batch("ROLLBACK TO sync_row")?;
+                        failed += 1;
+                    }
+                    Ok(Some(_)) => {
+                        tx.execute_batch("ROLLBACK TO sync_row")?;
+                        malformed += 1;
+                        dropped.insert((table.to_string(), row_id));
+                    }
+                    // A rule of the schema says no (a required field missing, a check): sending it
+                    // again won't change that, so it's turned away and the watermark may pass it.
+                    Err(error) if is_constraint(&error) => {
+                        log(|| format!("{table} {row_id} turned away: {error}"));
+                        tx.execute_batch("ROLLBACK TO sync_row")?;
+                        malformed += 1;
+                        dropped.insert((table.to_string(), row_id));
+                    }
                     Err(error) => {
-                        log(|| format!("{} {row_id} waits: {error}", TABLES[index].0));
+                        log(|| format!("{table} {row_id} waits: {error}"));
                         tx.execute_batch("ROLLBACK TO sync_row")?;
                         failed += 1;
                     }
                 }
                 tx.execute_batch("RELEASE sync_row")?;
             }
+        }
+        let complete = unknown == 0 && failed == 0 && ahead == 0;
+        if rows == 0 {
+            // Nothing could be written: commit nothing, so a peer that keeps sending a row that
+            // waits doesn't wake this device's app every round.
+            drop(tx);
+            if complete && upto > watermark_in(&self.conn, from)? {
+                advance_watermark(&self.conn, from, upto)?;
+            }
+            return Ok(Merged { rows, unknown, ahead, malformed });
         }
         tx.execute("DELETE FROM sync_meta WHERE key = 'applying'", [])?;
         // The next local write comes after everything taken in, by clock and by number.
@@ -743,7 +781,6 @@ impl Engine {
         repair_references(&tx)?;
         status_follows_lane(&tx)?;
         fix_keys_and_numbers(&tx)?;
-        let complete = unknown == 0 && failed == 0 && ahead == 0;
         if complete {
             advance_watermark(&tx, from, upto)?;
         }
@@ -757,7 +794,7 @@ impl Engine {
         if malformed > 0 {
             log(|| format!("{malformed} fields that don't fit their column were turned away"));
         }
-        Ok(Merged { rows, ahead, malformed })
+        Ok(Merged { rows, unknown, ahead, malformed })
     }
 
     /// Merges a batch and moves the watermark past it, unless some fields couldn't be taken in (a
@@ -775,6 +812,8 @@ impl Engine {
         log(|| format!("took in {} rows from {from}", merged.rows));
         let problem = if merged.ahead > 0 {
             Some("Its clock is ahead of this device's, so some of its changes wait. Check the date and time on both.")
+        } else if merged.unknown > 0 {
+            Some("It has a newer OpenBoard, so some of its changes wait. Update OpenBoard on this device.")
         } else if merged.malformed > 0 {
             Some("It sent changes this device can't use. Update OpenBoard on both.")
         } else {
@@ -822,6 +861,9 @@ fn advance_watermark(conn: &Connection, device: &str, upto: i64) -> Result<(), C
 
 struct Merged {
     rows: usize,
+    /// Fields this app can't take in yet (a table, a column, or a value from a newer app). They're
+    /// asked for again until it's updated.
+    unknown: usize,
     /// Fields turned away because their clock is broken or too far ahead of this device's.
     ahead: usize,
     /// Fields turned away because their value doesn't fit the column (a wrong type, a missing value
@@ -877,6 +919,24 @@ impl Shape {
 struct Taken {
     rows: usize,
     problem: Option<String>,
+}
+
+fn is_constraint(error: &rusqlite::Error) -> bool {
+    matches!(error, rusqlite::Error::SqliteFailure(e, _) if e.code == rusqlite::ErrorCode::ConstraintViolation)
+}
+
+/// Whether a field's value is one this app knows, for the columns that hold one of a few words. A
+/// newer app may add a priority or a theme; written here, the row couldn't be read back.
+fn known_value(index: usize, cell: &Cell) -> bool {
+    use crate::model::{Priority, TaskKind, TaskStatus, ThemeMode};
+    let Val::S(text) = &cell.v else { return true };
+    match (TABLES[index].0, cell.c.as_str()) {
+        ("task", "priority") => Priority::parse(text).is_some(),
+        ("task", "kind") => TaskKind::parse(text).is_some(),
+        ("task" | "lane", "status") => TaskStatus::parse(text).is_some(),
+        ("project", "theme_mode") => ThemeMode::parse(text).is_some(),
+        _ => true,
+    }
 }
 
 fn is_unique_violation(error: &rusqlite::Error) -> bool {
@@ -1071,14 +1131,14 @@ fn parent_deleted(conn: &Connection, parent: &str, id: &Value) -> rusqlite::Resu
         .is_some())
 }
 
-/// Fails (so the row waits) when the row just written points at a parent that isn't here and wasn't
+/// The parent (table and id) that the row just written points at, when it isn't here and wasn't
 /// deleted.
 fn parents_here(
     conn: &Connection,
     index: usize,
     row_id: &str,
     parents: &[(String, String, String)],
-) -> rusqlite::Result<()> {
+) -> rusqlite::Result<Option<(String, String)>> {
     let (table, keys) = TABLES[index];
     let ids: Vec<&str> = row_id.split(SEP).collect();
     let matching =
@@ -1103,13 +1163,14 @@ fn parents_here(
             .optional()?
             .is_some();
         if !here && !parent_deleted(conn, parent, &id)? {
-            return Err(rusqlite::Error::SqliteFailure(
-                rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CONSTRAINT_FOREIGNKEY),
-                Some(format!("its {parent} isn't here yet")),
-            ));
+            let id = match id {
+                Value::Text(text) => text,
+                other => format!("{other:?}"),
+            };
+            return Ok(Some((parent.clone(), id)));
         }
     }
-    Ok(())
+    Ok(None)
 }
 
 /// Records a local write of one field, as the triggers do.
