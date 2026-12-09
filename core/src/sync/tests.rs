@@ -970,3 +970,31 @@ fn the_children_of_a_held_parent_wait_with_it() {
     assert!(b.projects(true).unwrap().is_empty());
     foreign_keys_hold(&pb);
 }
+
+#[test]
+fn the_backlog_repair_doesnt_beat_a_newer_move() {
+    let ((pa, a), (pb, b), key) = pair();
+    let (pc, c) = temp_store();
+    Engine::open(&pc).unwrap().turn_on(&key).unwrap();
+    let project = a.create_project("Website".into()).unwrap();
+    let lanes = a.lanes(project.id.clone()).unwrap();
+    let (todo, doing, done) = (lanes[1].id.clone(), lanes[2].id.clone(), lanes[3].id.clone());
+    let task = a.create_task(todo.clone(), "Moved".into(), false).unwrap();
+    exchange(&pa, &pb);
+    exchange(&pa, &pc);
+    a.delete_lane(doing.clone(), todo.clone()).unwrap();
+    b.move_task(task.id.clone(), doing.clone(), 0).unwrap();
+    std::thread::sleep(Duration::from_millis(5));
+    c.move_task(task.id.clone(), done.clone(), 0).unwrap();
+    std::thread::sleep(Duration::from_millis(5));
+    for _ in 0..2 {
+        exchange(&pa, &pb);
+        exchange(&pa, &pc);
+    }
+    exchange(&pb, &pc);
+    for store in [&a, &b, &c] {
+        assert_eq!(task_on(store, &project.id, &task.id).unwrap().lane_id, done);
+    }
+    assert_eq!(dump(&pa), dump(&pb));
+    assert_eq!(dump(&pa), dump(&pc));
+}

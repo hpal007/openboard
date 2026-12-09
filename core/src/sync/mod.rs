@@ -1170,9 +1170,10 @@ fn repair_references(conn: &Connection) -> Result<(), CoreError> {
                     .optional()?;
                 match backlog {
                     Some(lane) => {
+                        settle(conn, &table, rowid, "lane_id", Value::Text(lane))?;
                         conn.execute(
-                            "UPDATE task SET lane_id = ?2, status = 'backlog', completed_at = NULL WHERE rowid = ?1",
-                            params![rowid, lane],
+                            "UPDATE task SET status = 'backlog', completed_at = NULL WHERE rowid = ?1",
+                            [rowid],
                         )?;
                     }
                     None => delete = true,
@@ -1183,10 +1184,45 @@ fn repair_references(conn: &Connection) -> Result<(), CoreError> {
                 continue;
             }
             for column in clear {
-                conn.execute(&format!("UPDATE \"{table}\" SET \"{column}\" = NULL WHERE rowid = ?1"), [rowid])?;
+                settle(conn, &table, rowid, &column, Value::Null)?;
             }
         }
     }
+    Ok(())
+}
+
+/// Sets a reference that points at a deleted parent, recorded just after the write that set it
+/// rather than now: the fix must beat that write, but not a later valid one made elsewhere (a move
+/// to another lane) that this device hasn't seen yet.
+fn settle(conn: &Connection, table: &str, rowid: i64, column: &str, value: Value) -> Result<(), CoreError> {
+    let Some((_, keys)) = TABLES.iter().find(|(t, _)| *t == table) else {
+        conn.execute(&format!("UPDATE \"{table}\" SET \"{column}\" = ?2 WHERE rowid = ?1"), params![rowid, value])?;
+        return Ok(());
+    };
+    let row_id: String = conn.query_row(
+        &format!("SELECT {} FROM \"{table}\" AS T WHERE rowid = ?1", row_expr("T", keys)),
+        [rowid],
+        |row| row.get(0),
+    )?;
+    let set: Option<i64> = conn
+        .query_row(
+            "SELECT hlc FROM sync_cell WHERE tbl = ?1 AND row_id = ?2 AND col = ?3",
+            params![table, row_id, column],
+            |row| row.get(0),
+        )
+        .optional()?;
+    conn.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('applying', 1)", [])?;
+    let updated =
+        conn.execute(&format!("UPDATE \"{table}\" SET \"{column}\" = ?2 WHERE rowid = ?1"), params![rowid, value]);
+    conn.execute("DELETE FROM sync_meta WHERE key = 'applying'", [])?;
+    updated?;
+    conn.execute_batch(TICK)?;
+    conn.execute(
+        &format!(
+            "{CELL_COLUMNS} VALUES (?1, ?2, ?3, ?4, coalesce(?5 + 1, {HLC_SQL}), {DEVICE_SQL}, {SEQ_SQL}) {UPSERT}"
+        ),
+        params![table, row_id, column, value, set],
+    )?;
     Ok(())
 }
 
