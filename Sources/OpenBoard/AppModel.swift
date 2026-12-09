@@ -77,6 +77,7 @@ final class AppModel {
     /// Tasks of the selected project, or of every active project on Home.
     private(set) var tasks: [TaskItem] = []
     private var tasksByLane: [String: [TaskItem]] = [:]
+    @ObservationIgnored private(set) var taskRevision: UInt64 = 0
     /// Sidebar pins of every active project.
     private(set) var pinsByProject: [String: [Pin]] = [:]
 
@@ -110,6 +111,7 @@ final class AppModel {
     /// The task that was just dropped; its card skips the move animation for a moment.
     var settlingTaskID: String?
     @ObservationIgnored let boardDrag = BoardDrag()
+    @ObservationIgnored lazy var boardMoveWriter = BoardMoveWriter(store: store)
     @ObservationIgnored let pager = SpacePager()
     /// The project the sidebar showed last, kept while Home is open.
     private var lastSpaceID: String?
@@ -211,8 +213,9 @@ final class AppModel {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self else { return }
-                guard let version = try? self.store.dataVersion(), version != self.seenDataVersion else { continue }
+                // Do not wait on the store mutex while a drop is animating/persisting.
                 guard self.dragging == nil, self.renamingTaskID == nil, self.projectDraft == nil else { continue }
+                guard let version = try? self.store.dataVersion(), version != self.seenDataVersion else { continue }
                 self.seenDataVersion = version
                 self.reload()
             }
@@ -360,6 +363,7 @@ final class AppModel {
     }
 
     func reloadTasks() {
+        taskRevision &+= 1
         switch destination {
         case .project(let id):
             lanes = attempt { try store.lanes(projectId: id) } ?? []
@@ -445,7 +449,30 @@ final class AppModel {
 
     /// Takes a saved task back from the store.
     func replaceLocally(_ task: TaskItem, at index: Int) {
+        taskRevision &+= 1
         tasks[index] = task
+        tasksByLane = Dictionary(grouping: tasks, by: \.laneId)
+    }
+
+    /// Publish only the fields owned by a move. Preserve any title/label edits made while the
+    /// write was in flight, and leave a different project's currently loaded board alone.
+    func acceptBoardMove(_ result: BoardMoveResult, ifUnchangedSince revision: UInt64) {
+        // A concurrent edit or navigation may have changed ordering after this write began.
+        // Only that exceptional path needs an authoritative reload, after the worker has finished.
+        guard taskRevision == revision, let destination = result.destination else { reloadTasks(); return }
+        let saved = result.task
+        guard let taskIndex = tasks.firstIndex(where: { $0.id == saved.id }) else { return }
+        taskRevision &+= 1
+        var moved = tasks[taskIndex]
+        moved.laneId = saved.laneId
+        moved.status = saved.status
+        moved.completedAt = saved.completedAt
+        let ranks = Dictionary(uniqueKeysWithValues: destination.map { ($0.id, $0.sortOrder) })
+        tasks[taskIndex] = moved
+        for i in tasks.indices {
+            if let rank = ranks[tasks[i].id] { tasks[i].sortOrder = rank }
+        }
+        tasks.sort { $0.sortOrder < $1.sortOrder }
         tasksByLane = Dictionary(grouping: tasks, by: \.laneId)
     }
 

@@ -35,5 +35,6 @@ let package = Package(
                 .unsafeFlags([releaseOptimization], .when(configuration: .release)),
             ]
         ),
+        .testTarget(name: "OpenBoardTests", dependencies: ["OpenBoard"]),
     ]
 )

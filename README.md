@@ -127,7 +127,7 @@ Settings › General › “Add openboard to PATH” makes it available in every
 ## Build from source
 
 Requirements: macOS 15 or later, the Xcode Command Line Tools (`xcode-select --install`), and
-Rust (`brew install rustup && rustup default stable`). Xcode itself isn't needed.
+Rust 1.91 or later (`brew install rustup && rustup default stable`). Xcode itself isn't needed.
 
 ```bash
 git clone https://github.com/igorsyrbu/openboard

@@ -5,8 +5,9 @@ struct BoardView: View {
     let model: AppModel
     @AppStorage(SettingKey.showBacklogColumn) private var showsBacklog = true
     @ViewState private var scrollPosition = ScrollPosition(edge: .leading)
-    @ViewState private var scrollGeometry: ScrollGeometry?
+    @ViewState private var scrollMetrics = BoardScrollMetrics()
     @ViewState private var viewportWidth: CGFloat = 0
+    @GestureState private var isDragging = false
 
     private var drag: BoardDrag {
         model.boardDrag
@@ -36,16 +37,39 @@ struct BoardView: View {
             .frame(maxHeight: .infinity, alignment: .top)
         }
         .scrollPosition($scrollPosition)
-        .onScrollGeometryChange(for: ScrollGeometry.self, of: { $0 }) { _, geometry in scrollGeometry = geometry }
+        .onScrollGeometryChange(for: ScrollGeometry.self, of: { $0 }) { _, geometry in
+            scrollMetrics.geometry = geometry
+            drag.scrolled(model: model)
+        }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
             drag.viewportWidth = $0
             viewportWidth = $0
         }
         .coordinateSpace(.named(Board.space))
+        #if TEST_TOOLS
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+            drag.testBoardFrame = $0
+        }
+        #endif
         .overlay(alignment: .topLeading) { LiftedCard(model: model, pointer: drag.pointer) }
         .onAppear { drag.scrollBy = scrollHorizontally(by:) }
+        .onDisappear { drag.detach(model: model) }
         .contentShape(Rectangle())
         .onTapGesture { model.selectedTaskID = nil }
+        // Lazy rows may disappear while edge scrolling. The persistent board must own
+        // pointer updates and release, including after the original card is recycled.
+        .gesture(
+            DragGesture(minimumDistance: 4, coordinateSpace: .named(Board.space))
+                .updating($isDragging) { _, active, _ in active = true }
+                .onChanged { drag.update(location: $0.location, start: $0.startLocation, model: model) }
+                .onEnded { _ in
+                    if let task = drag.pointer.task { drag.end(task, model: model) }
+                }
+        )
+        .onChange(of: isDragging) {
+            guard !isDragging, let task = drag.pointer.task else { return }
+            Task { drag.abandon(task, model: model) }
+        }
         .focusable()
         .focusEffectDisabled()
         .onDeleteCommand {
@@ -54,11 +78,13 @@ struct BoardView: View {
         .onExitCommand { model.selectedTaskID = nil }
     }
 
-    private func scrollHorizontally(by step: CGFloat) {
-        guard let scrollGeometry else { return }
+    private func scrollHorizontally(by step: CGFloat) -> Bool {
+        guard let scrollGeometry = scrollMetrics.geometry else { return false }
         let limit = max(scrollGeometry.contentSize.width - scrollGeometry.containerSize.width, 0)
         let x = min(max(scrollGeometry.contentOffset.x + step, 0), limit)
-        if x != scrollGeometry.contentOffset.x { scrollPosition.scrollTo(x: x) }
+        guard x != scrollGeometry.contentOffset.x else { return false }
+        scrollPosition.scrollTo(x: x)
+        return true
     }
 }
 
@@ -70,6 +96,8 @@ private struct LaneColumn: View {
     @AppStorage(SettingKey.newTaskPosition) private var newTaskPosition: NewTaskPosition = .bottom
     @AppStorage(SettingKey.density) private var density: CardDensity = .comfortable
     @ViewState private var viewportHeight: CGFloat = 0
+    @ViewState private var scrollPosition = ScrollPosition(edge: .top)
+    @ViewState private var scrollMetrics = BoardScrollMetrics()
     @Namespace private var placeholderSpace
     @Environment(\.laneWidth) private var laneWidth
 
@@ -83,21 +111,14 @@ private struct LaneColumn: View {
         model.visibleTasks(in: lane, doneCutoff: doneWindow.cutoffMillis)
     }
 
-    /// The lane's cards without the one being dragged: the cards a drop slot is counted among.
-    private var others: [TaskItem] {
-        tasks.filter { $0.id != model.dragging?.taskID }
-    }
-
-    private var hiddenDoneCount: Int {
-        guard lane.status == .done else { return 0 }
-        return model.tasks(in: lane).filter(model.matchesFilters).count - tasks.count
-    }
-
     private var isAdding: Bool {
         model.addingTaskInLaneID == lane.id
     }
 
     var body: some View {
+        let tasks = tasks
+        let hiddenDoneCount = lane.status == .done
+            ? model.tasks(in: lane).filter(model.matchesFilters).count - tasks.count : 0
         VStack(alignment: .leading, spacing: 0) {
             LaneHeader(model: model, lane: lane, count: tasks.count)
                 .padding(.horizontal, 12)
@@ -105,16 +126,22 @@ private struct LaneColumn: View {
                 .padding(.bottom, 8)
 
             ScrollView(.vertical) {
-                content
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Board.space)) } action: {
-                        drag.geometry.laneContents[lane.id] = $0
-                    }
+                content(tasks: tasks, hiddenDoneCount: hiddenDoneCount)
                     .padding(.horizontal, 8)
                     .padding(.bottom, 4)
                     .frame(minHeight: viewportHeight, alignment: .top)
             }
             .scrollIndicators(.never)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
+            .scrollPosition($scrollPosition)
+            .onScrollGeometryChange(for: ScrollGeometry.self, of: { $0 }) { _, geometry in
+                scrollMetrics.geometry = geometry
+                drag.scrolled(model: model)
+            }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Board.space)) } action: {
+                viewportHeight = $0.height
+                drag.geometry.viewports[lane.id] = $0
+            }
+            .onAppear { drag.scrollLaneBy[lane.id] = scrollVertically(by:) }
         }
         .frame(width: laneWidth)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -125,32 +152,41 @@ private struct LaneColumn: View {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Board.space)) } action: {
             drag.geometry.lanes[lane.id] = $0
         }
+        .onChange(of: tasks, initial: true) { _, tasks in
+            drag.geometry.orders[lane.id, default: BoardDropLayout()].update(tasks.map(\.id))
+        }
         .onDisappear {
+            drag.scrollLaneBy[lane.id] = nil
+            drag.geometry.orders[lane.id] = nil
+            drag.geometry.viewports[lane.id] = nil
+            drag.geometry.placeholders[lane.id] = nil
             drag.geometry.lanes[lane.id] = nil
-            drag.geometry.laneContents[lane.id] = nil
         }
     }
 
     /// Each item carries its own gap below it instead of using stack spacing, so a dragged card that
     /// collapses to nothing leaves no gap. Stack spacing would keep one, and the cards under it would
     /// jump by that gap when the card lands.
-    private var content: some View {
-        // Lazy: a lane builds only the cards in view, so switching projects doesn't build every card
-        // at once. (Drag math uses a card's measured height, or a typical one for cards not built.)
-        LazyVStack(spacing: 0) {
+    private func content(tasks: [TaskItem], hiddenDoneCount: Int) -> some View {
+        let draggedIndex = tasks.firstIndex { $0.id == model.dragging?.taskID }
+        let otherCount = tasks.count - (draggedIndex == nil ? 0 : 1)
+        return LazyVStack(spacing: 0) {
             if isAdding && newTaskPosition == .top {
                 spaced(NewTaskField(model: model, lane: lane))
             }
-            ForEach(tasks, id: \.id) { task in
-                if let dropSlot, others.firstIndex(where: { $0.id == task.id }) == dropSlot {
-                    spaced(placeholder)
+            ForEach(Array(tasks.enumerated()), id: \.element.id) { index, task in
+                let slot = index - ((draggedIndex.map { $0 < index } ?? false) ? 1 : 0)
+                VStack(spacing: 0) {
+                    if let dropSlot, index != draggedIndex, slot == dropSlot {
+                        spaced(placeholder(slot: dropSlot))
+                    }
+                    let isCollapsed = dropSlot != nil && model.dragging?.taskID == task.id
+                    BoardCard(model: model, task: task, drag: drag, isCollapsed: isCollapsed)
+                        .padding(.bottom, isCollapsed ? 0 : density.spacing)
                 }
-                let isCollapsed = dropSlot != nil && model.dragging?.taskID == task.id
-                BoardCard(model: model, task: task, drag: drag, isCollapsed: isCollapsed)
-                    .padding(.bottom, isCollapsed ? 0 : density.spacing)
             }
-            if let dropSlot, dropSlot >= others.count {
-                spaced(placeholder)
+            if let dropSlot, dropSlot >= otherCount {
+                spaced(placeholder(slot: dropSlot))
             }
             if isAdding && newTaskPosition == .bottom {
                 spaced(NewTaskField(model: model, lane: lane))
@@ -201,12 +237,27 @@ private struct LaneColumn: View {
         .foregroundStyle(.secondary)
     }
 
-    private var placeholder: some View {
+    private func scrollVertically(by step: CGFloat) -> Bool {
+        guard let geometry = scrollMetrics.geometry else { return false }
+        let limit = max(geometry.contentSize.height - geometry.containerSize.height, 0)
+        let y = min(max(geometry.contentOffset.y + step, 0), limit)
+        guard y != geometry.contentOffset.y else { return false }
+        scrollPosition.scrollTo(y: y)
+        return true
+    }
+
+    private func placeholder(slot: Int) -> some View {
         DropPlaceholder(height: model.dragging?.height)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Board.space)) } action: {
-                drag.geometry.placeholders[lane.id] = $0
+                drag.measuredPlaceholder($0, laneID: lane.id, slot: slot, model: model)
+            }
+            .onDisappear {
+                if drag.geometry.placeholders[lane.id]?.slot == slot {
+                    drag.geometry.placeholders[lane.id] = nil
+                }
             }
             .matchedGeometryEffect(id: "placeholder", in: placeholderSpace)
+            .id(slot)
     }
 }
 
@@ -217,7 +268,7 @@ private struct BoardCard: View {
     let task: TaskItem
     let drag: BoardDrag
     let isCollapsed: Bool
-    @GestureState private var isPressed = false
+    @ViewState private var measurementID = UUID()
 
     private var isDragged: Bool {
         model.dragging?.taskID == task.id
@@ -237,8 +288,10 @@ private struct BoardCard: View {
             }
         )
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Board.space)) } action: {
-            drag.geometry.cards[task.id] = $0
+            drag.geometry.measureCard(task.id, owner: measurementID, frame: $0)
+            drag.scrolled(model: model)
         }
+        .onDisappear { drag.geometry.removeCard(task.id, owner: measurementID) }
         .opacity(isDragged ? 0 : 1)
         .overlay {
             if isDragged && !isCollapsed && model.dragging?.isLanding == false {
@@ -248,17 +301,6 @@ private struct BoardCard: View {
         .frame(height: isCollapsed ? 0 : nil, alignment: .top)
         .clipped()
         .onTapGesture { model.selectedTaskID = task.id }
-        .gesture(
-            DragGesture(minimumDistance: 4, coordinateSpace: .named(Board.space))
-                .updating($isPressed) { _, isPressed, _ in isPressed = true }
-                .onChanged { drag.update(task, location: $0.location, start: $0.startLocation, model: model) }
-                .onEnded { _ in drag.end(task, model: model) }
-        )
-        .onChange(of: isPressed) {
-            guard !isPressed else { return }
-            // A gesture cut short ends without onEnded; a normal one has already landed by the next turn.
-            Task { drag.abandon(task, model: model) }
-        }
         .contextMenu { TaskMenu(model: model, task: task) }
         .transaction { transaction in
             // The dropped card takes the lifted card's place at once; only the cards around it animate.

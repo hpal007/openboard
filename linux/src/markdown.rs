@@ -57,6 +57,31 @@ fn line_spans(line: &[char], in_fence: &mut bool) -> Vec<Span> {
     spans
 }
 
+/// How many characters of a list line come before its text (indent, bullet or number, checkbox), so
+/// wrapped lines can hang under the text. `None` for other lines.
+fn list_prefix(line: &[char]) -> Option<usize> {
+    let indent = line.iter().take_while(|c| **c == ' ').count();
+    let rest = &line[indent..];
+    let digits = rest.iter().take_while(|c| c.is_ascii_digit()).count();
+    let marker = match rest {
+        ['-' | '*' | '+', ' ', ..] => 2,
+        _ if digits > 0 && rest.get(digits) == Some(&'.') && rest.get(digits + 1) == Some(&' ') => digits + 2,
+        _ => return None,
+    };
+    let boxed = matches!(rest.get(marker..marker + 4), Some(['[', ' ' | 'x' | 'X', ']', ' ']));
+    Some(indent + marker + if boxed { 4 } else { 0 })
+}
+
+/// A tag that hangs wrapped lines `width` pixels in, made once per width (a negative indent
+/// alone hangs in GTK; a left margin would push the first line in too).
+fn hanging_tag(buffer: &gtk::TextBuffer, width: i32) -> String {
+    let name = format!("hang-{width}");
+    if buffer.tag_table().lookup(&name).is_none() {
+        buffer.tag_table().add(&gtk::TextTag::builder().name(&name).indent(-width).build());
+    }
+    name
+}
+
 /// A run between two marks `width` wide; returns where to read on.
 fn wrap(spans: &mut Vec<Span>, open: usize, close: usize, width: usize, tag: &'static str) -> usize {
     spans.push((open, open + width, "hide"));
@@ -107,6 +132,22 @@ fn restyle(view: &gtk::TextView, focused: bool) {
     let mut in_fence = false;
     for (number, line) in buffer.text(&start, &end, true).split('\n').enumerate() {
         let chars: Vec<char> = line.chars().collect();
+        if !in_fence
+            && let Some(prefix) = list_prefix(&chars)
+            && let (Some(from), Some(to)) = (
+                buffer.iter_at_line_offset(number as i32, 0),
+                buffer.iter_at_line_offset(number as i32, chars.len() as i32),
+            )
+        {
+            // The checkbox is drawn in the code font, so measure the prefix as it shows.
+            let text: String = chars[..prefix].iter().collect();
+            let layout = view.create_pango_layout(None);
+            match text.find('[') {
+                Some(at) => layout.set_markup(&format!("{}<tt>{}</tt>", &text[..at], &text[at..])),
+                None => layout.set_text(&text),
+            }
+            buffer.apply_tag_by_name(&hanging_tag(&buffer, layout.pixel_size().0), &from, &to);
+        }
         for (from, to, tag) in line_spans(&chars, &mut in_fence) {
             if from >= to || (tag == "hide" && caret == Some(number as i32)) {
                 continue;
@@ -212,6 +253,16 @@ mod tests {
         assert_eq!(spans("[a](u)"), vec![(0, 1, "hide"), (1, 2, "link"), (2, 6, "hide")]);
         assert!(spans("snake_case_name and 2 * 3 * 4").is_empty());
         assert!(spans("an open ** mark").is_empty());
+    }
+
+    #[test]
+    fn list_lines_know_where_their_text_starts() {
+        let prefix = |line: &str| list_prefix(&line.chars().collect::<Vec<_>>());
+        assert_eq!(prefix("- item"), Some(2));
+        assert_eq!(prefix("  - [x] done"), Some(8));
+        assert_eq!(prefix("12. step"), Some(4));
+        assert_eq!(prefix("-not a list"), None);
+        assert_eq!(prefix("plain"), None);
     }
 
     #[test]
