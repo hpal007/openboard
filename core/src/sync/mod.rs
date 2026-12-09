@@ -519,6 +519,7 @@ impl Engine {
     fn reset(&self) -> Result<(), CoreError> {
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
         tx.execute_batch("DELETE FROM sync_cell; DELETE FROM sync_meta WHERE key LIKE 'peer:%';")?;
+        rewind_clock(&tx)?;
         // A new id too, so the other devices ask this one for everything again.
         set_device(&tx, &uuid::Uuid::new_v4().to_string())?;
         if tx.query_row("SELECT 1 FROM sync_meta WHERE key = 'key'", [], |_| Ok(())).optional()?.is_some() {
@@ -526,6 +527,22 @@ impl Engine {
             reconcile(&tx)?;
         }
         tx.commit()?;
+        Ok(())
+    }
+
+    /// Brings this device's clock back to now when it ran ahead (the date was wrong for a while and
+    /// is right again): the other devices turn away anything stamped that far ahead, so this device's
+    /// own fields stamped ahead are stamped again now, with new change numbers so they're sent again.
+    fn rewind_if_ahead(&self) -> Result<(), CoreError> {
+        let ahead: bool =
+            self.conn.query_row(&format!("SELECT {HLC_SQL} > {NOW_US} + {MAX_AHEAD_US}"), [], |row| row.get(0))?;
+        if !ahead {
+            return Ok(());
+        }
+        let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        rewind_clock(&tx)?;
+        tx.commit()?;
+        log(|| "this device's clock was ahead; it is back to now".to_string());
         Ok(())
     }
 
@@ -766,6 +783,19 @@ impl Engine {
         let problem = problem.map(str::to_string);
         Ok(Taken { rows: merged.rows, problem })
     }
+}
+
+/// Sets the clock back to now (or the newest field it may keep), stamping this device's own fields
+/// from ahead now.
+fn rewind_clock(conn: &Connection) -> Result<(), CoreError> {
+    conn.execute_batch(&format!(
+        "UPDATE sync_clock SET seq = seq + 1;
+         UPDATE sync_cell SET hlc = {NOW_US}, seq = {SEQ_SQL}
+             WHERE device = {DEVICE_SQL} AND hlc > {NOW_US} + {MAX_AHEAD_US};
+         UPDATE sync_clock SET hlc = max({NOW_US},
+             coalesce((SELECT max(hlc) FROM sync_cell WHERE hlc <= {NOW_US} + {MAX_AHEAD_US}), 0));"
+    ))?;
+    Ok(())
 }
 
 fn watermark_in(conn: &Connection, device: &str) -> Result<i64, CoreError> {

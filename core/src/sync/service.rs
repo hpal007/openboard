@@ -533,6 +533,9 @@ pub(super) fn run_rounds(shared: &Arc<Shared>, engine: Engine) {
             }
             tailnet = (Some(Instant::now()), found.unwrap_or_default());
         }
+        if let Err(error) = engine.rewind_if_ahead() {
+            log(|| format!("couldn't bring the clock back: {error}"));
+        }
         run_round(shared, &engine, &key, &tailnet.1);
         last_round = Some(Instant::now());
         changed_at = None;

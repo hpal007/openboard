@@ -1045,3 +1045,28 @@ fn a_row_restored_while_sync_was_off_keeps_its_edits() {
     }
     assert_eq!(dump(&pa), dump(&pb));
 }
+
+#[test]
+fn a_clock_that_ran_ahead_comes_back() {
+    let ((pa, a), (pb, b), _) = pair();
+    let project = a.create_project("Website".into()).unwrap();
+    exchange(&pa, &pb);
+    // A's date was an hour fast for a while.
+    Connection::open(&pa).unwrap().execute("UPDATE sync_clock SET hlc = ?1", [now_us() + 3_600_000_000]).unwrap();
+    a.rename_project(project.id.clone(), "Fast".into()).unwrap();
+    exchange(&pa, &pb);
+    assert_eq!(b.projects(false).unwrap()[0].name, "Website", "B waits for it");
+    // The date is right again: the next round (or a reset) brings the clock back.
+    Engine::open(&pa).unwrap().rewind_if_ahead().unwrap();
+    exchange(&pa, &pb);
+    assert_eq!(b.projects(false).unwrap()[0].name, "Fast", "what was made ahead goes over now");
+    a.rename_project(project.id.clone(), "After".into()).unwrap();
+    exchange(&pa, &pb);
+    assert_eq!(b.projects(false).unwrap()[0].name, "After");
+    Connection::open(&pa).unwrap().execute("UPDATE sync_clock SET hlc = ?1", [now_us() + 3_600_000_000]).unwrap();
+    Engine::open(&pa).unwrap().reset().unwrap();
+    a.rename_project(project.id.clone(), "After reset".into()).unwrap();
+    exchange(&pa, &pb);
+    assert_eq!(b.projects(false).unwrap()[0].name, "After reset");
+    assert_eq!(dump(&pa), dump(&pb));
+}
