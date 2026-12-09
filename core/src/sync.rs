@@ -433,8 +433,11 @@ impl Engine {
             .iter()
             .map(|(table, _)| columns(&tx, table).map(|cols| cols.into_iter().chain([DELETED.to_string()]).collect()))
             .collect::<Result<_, _>>()?;
+        let shapes: Vec<Shape> =
+            TABLES.iter().map(|(table, keys)| Shape::of(&tx, table, keys)).collect::<Result<_, _>>()?;
         let mut unknown = 0;
         let mut ahead = 0;
+        let mut malformed = 0;
         let latest = now_us() + MAX_AHEAD_US;
         // The newer fields of each row, by row.
         let mut incoming: BTreeMap<(usize, String), Vec<Cell>> = BTreeMap::new();
@@ -453,6 +456,10 @@ impl Engine {
                 }
                 if cell.h < 0 || cell.h > latest {
                     ahead += 1;
+                    continue;
+                }
+                if !shapes[index].fits(&cell) {
+                    malformed += 1;
                     continue;
                 }
                 let have: Option<(i64, String)> = current
@@ -535,7 +542,10 @@ impl Engine {
         if ahead > 0 {
             log(|| format!("{ahead} fields with a clock ahead of this one wait until it catches up"));
         }
-        Ok(Merged { rows, ahead })
+        if malformed > 0 {
+            log(|| format!("{malformed} fields that don't fit their column were turned away"));
+        }
+        Ok(Merged { rows, ahead, malformed })
     }
 
     /// Merges a batch and moves the watermark past it, unless some fields couldn't be taken in (a
@@ -544,10 +554,14 @@ impl Engine {
     fn take_in(&self, from: &str, batch: Batch) -> Result<Taken, CoreError> {
         let merged = self.merge(batch.cells, from, batch.upto)?;
         log(|| format!("took in {} rows from {from}", merged.rows));
-        let problem = (merged.ahead > 0).then(|| {
-            "Its clock is ahead of this device's, so some of its changes wait. Check the date and time on both."
-                .to_string()
-        });
+        let problem = if merged.ahead > 0 {
+            Some("Its clock is ahead of this device's, so some of its changes wait. Check the date and time on both.")
+        } else if merged.malformed > 0 {
+            Some("It sent changes this device can't use. Update OpenBoard on both.")
+        } else {
+            None
+        };
+        let problem = problem.map(str::to_string);
         Ok(Taken { problem })
     }
 }
@@ -569,6 +583,53 @@ struct Merged {
     rows: usize,
     /// Fields turned away because their clock is broken or too far ahead of this device's.
     ahead: usize,
+    /// Fields turned away because their value doesn't fit the column (a wrong type, a missing value
+    /// for a required one, a key that isn't the row's own). They can never be written, so they're
+    /// dropped rather than asked for again.
+    malformed: usize,
+}
+
+/// What a synced table's fields may hold, from its schema.
+struct Shape {
+    keys: Vec<String>,
+    /// Column name, its type as declared, and whether it's NOT NULL.
+    columns: HashMap<String, (String, bool)>,
+}
+
+impl Shape {
+    fn of(conn: &Connection, table: &str, keys: &[&str]) -> Result<Self, CoreError> {
+        let mut statement = conn.prepare(&format!("PRAGMA table_info(\"{table}\")"))?;
+        let columns = statement
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(1)?, (row.get::<_, String>(2)?.to_ascii_uppercase(), row.get::<_, bool>(3)?)))
+            })?
+            .collect::<Result<_, _>>()?;
+        Ok(Self { keys: keys.iter().map(|k| k.to_string()).collect(), columns })
+    }
+
+    /// Whether the field's value can be written as it is: the row's own key for a key column, 0 or 1
+    /// for the deletion mark, and otherwise a value of the column's type (SQLite would store a
+    /// number in a text column as text, and the rows would then differ between devices).
+    fn fits(&self, cell: &Cell) -> bool {
+        let ids: Vec<&str> = cell.r.split(SEP).collect();
+        if ids.len() != self.keys.len() {
+            return false;
+        }
+        if cell.c == DELETED {
+            return matches!(cell.v, Val::I(0 | 1));
+        }
+        if let Some(position) = self.keys.iter().position(|k| *k == cell.c) {
+            return cell.v == Val::S(ids[position].to_string());
+        }
+        let Some((kind, not_null)) = self.columns.get(&cell.c) else { return false };
+        match &cell.v {
+            Val::N => !not_null,
+            Val::I(_) => kind.contains("INT") || kind.contains("REAL") || kind.contains("NUM") || kind.is_empty(),
+            Val::F(_) => kind.contains("REAL") || kind.contains("NUM") || kind.is_empty(),
+            Val::S(_) => kind.contains("TEXT") || kind.contains("CHAR") || kind.is_empty(),
+            Val::B(_) => kind.contains("BLOB") || kind.is_empty(),
+        }
+    }
 }
 
 /// What came of taking in a batch: what to show beside the other device's name.
@@ -2148,6 +2209,42 @@ mod tests {
         engine.take_in("peer", Batch { cells: Vec::new(), upto: 10 }).unwrap();
         engine.take_in("peer", Batch { cells: Vec::new(), upto: 4 }).unwrap();
         assert_eq!(engine.watermark("peer").unwrap(), 10);
+    }
+
+    #[test]
+    fn values_that_dont_fit_their_column_are_turned_away() {
+        let ((pa, a), _, _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        let lane = a.lanes(project.id.clone()).unwrap()[1].id.clone();
+        a.create_task(lane, "Task".into(), false).unwrap();
+        let engine = Engine::open(&pa).unwrap();
+        let h = now_us();
+        let bad = vec![
+            // A blob where the name is text: the projects could no longer be read.
+            cell("project", &project.id, "name", Val::B(vec![1, 2, 3]), h, "peer"),
+            // A key that isn't the row's own would move the row to another id.
+            cell("project", &project.id, "id", Val::S("someone-else".into()), h, "peer"),
+            // Text where a number goes, and nothing where something must be.
+            cell("project", &project.id, "sort_order", Val::S("first".into()), h, "peer"),
+            cell("project", &project.id, "key", Val::N, h, "peer"),
+            cell("project", &project.id, DELETED, Val::I(7), h, "peer"),
+        ];
+        let taken = engine.take_in("peer", Batch { cells: bad, upto: 3 }).unwrap();
+        assert!(taken.problem.is_some());
+        let projects = a.projects(false).unwrap();
+        assert_eq!((projects[0].id.as_str(), projects[0].name.as_str()), (project.id.as_str(), "Website"));
+        assert_eq!(a.tasks(project.id.clone()).unwrap().len(), 1);
+        assert_eq!(engine.watermark("peer").unwrap(), 3, "they can never be written, so they aren't asked for again");
+    }
+
+    #[test]
+    fn the_sample_data_syncs_whole() {
+        let ((pa, a), (pb, _), _) = pair();
+        a.import_json(include_str!("../../samples/sample-data.json").into(), crate::transfer::ImportMode::Replace)
+            .unwrap();
+        exchange(&pa, &pb);
+        assert_eq!(dump(&pa), dump(&pb));
+        assert!(Engine::open(&pb).unwrap().watermark(&Engine::open(&pa).unwrap().device().unwrap()).unwrap() > 0);
     }
 
     #[test]
