@@ -37,8 +37,20 @@ const MAGIC: &[u8; 8] = b"OBSYNC1\n";
 /// The version of the exchange after the handshake (the messages and what they mean). Devices on
 /// different versions don't sync; each shows the other's name with "update OpenBoard". Bump it when
 /// a message changes shape or meaning. `Hello` must keep its fields so the check can always run.
-const PROTOCOL: u32 = 1;
-const MAX_FRAME: usize = 256 << 20;
+const PROTOCOL: u32 = 2;
+/// The largest message before the other device has proven it has the key (its hello).
+const HELLO_FRAME: usize = 4 << 10;
+/// The largest message after that. Batches go in parts of about `CHUNK_BYTES`.
+const MAX_FRAME: usize = 16 << 20;
+const CHUNK_BYTES: usize = 4 << 20;
+/// How long the other device has to prove it has the key, and then to finish the exchange.
+const HANDSHAKE: Duration = Duration::from_secs(10);
+const SESSION: Duration = Duration::from_secs(300);
+/// How many devices may be talking to this one at once, in all and from one address.
+const MAX_SESSIONS: usize = 8;
+const MAX_SESSIONS_PER_ADDRESS: usize = 2;
+/// A round stops calling more devices after this long, so one that never answers can't hold it.
+const ROUND_BUDGET: Duration = Duration::from_secs(60);
 /// How far ahead of this device's clock another device's write may be. Later ones wait (the
 /// watermark holds) until this clock catches up, so a wrong date can't win every edit for good.
 const MAX_AHEAD_US: i64 = 10 * 60 * 1_000_000;
@@ -273,6 +285,14 @@ struct Batch {
     cells: Vec<Cell>,
     /// The sender's newest change number; the receiver asks for what came after it next time.
     upto: i64,
+}
+
+/// One part of a batch on the wire; the last part has `more: false`.
+#[derive(Serialize, Deserialize, Debug)]
+struct Part {
+    cells: Vec<Cell>,
+    upto: i64,
+    more: bool,
 }
 
 fn columns(conn: &Connection, table: &str) -> Result<Vec<String>, CoreError> {
@@ -948,13 +968,17 @@ fn fix_keys_and_numbers(conn: &Connection) -> Result<(), CoreError> {
 // MARK: - Wire
 
 /// An encrypted connection. Each message is a length and a sealed JSON body; a wrong key fails the
-/// first message.
+/// first message. Until the other side's first message proves it has the key, messages are small
+/// and the whole handshake must finish within `HANDSHAKE`; after that the exchange has `SESSION`.
+/// Every read and write counts against that deadline, so a peer that trickles bytes is cut off.
 struct Channel {
     stream: TcpStream,
     send: ChaCha20Poly1305,
     recv: ChaCha20Poly1305,
     sent: u64,
     received: u64,
+    deadline: Instant,
+    limit: usize,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -972,7 +996,11 @@ fn first_protocol() -> u32 {
 
 impl Hello {
     fn mine(engine: &Engine, name: &str) -> Result<Self, CoreError> {
-        Ok(Self { device: engine.device()?, name: name.to_string(), protocol: PROTOCOL })
+        Ok(Self::new(engine.device()?, name))
+    }
+
+    fn new(device: String, name: &str) -> Self {
+        Self { device, name: name.to_string(), protocol: PROTOCOL }
     }
 
     /// An error to show when the two devices speak different versions.
@@ -1002,17 +1030,55 @@ fn io_error(message: impl Into<String>) -> std::io::Error {
     std::io::Error::other(message.into())
 }
 
+/// Reads exactly `buf.len()` bytes before `deadline`, however slowly they come.
+fn read_by(stream: &mut TcpStream, buf: &mut [u8], deadline: Instant) -> std::io::Result<()> {
+    let mut filled = 0;
+    while filled < buf.len() {
+        stream.set_read_timeout(Some(time_left(deadline)?))?;
+        match stream.read(&mut buf[filled..]) {
+            Ok(0) => return Err(std::io::ErrorKind::UnexpectedEof.into()),
+            Ok(n) => filled += n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
+
+fn write_by(stream: &mut TcpStream, mut buf: &[u8], deadline: Instant) -> std::io::Result<()> {
+    while !buf.is_empty() {
+        stream.set_write_timeout(Some(time_left(deadline)?))?;
+        match stream.write(buf) {
+            Ok(0) => return Err(std::io::ErrorKind::WriteZero.into()),
+            Ok(n) => buf = &buf[n..],
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
+
+fn time_left(deadline: Instant) -> std::io::Result<Duration> {
+    let left = deadline.saturating_duration_since(Instant::now());
+    if left.is_zero() { Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "took too long")) } else { Ok(left) }
+}
+
 impl Channel {
-    fn client(mut stream: TcpStream, key: &SyncKey) -> std::io::Result<Self> {
+    fn client(stream: TcpStream, key: &SyncKey) -> std::io::Result<Self> {
+        Self::client_within(stream, key, HANDSHAKE)
+    }
+
+    fn client_within(mut stream: TcpStream, key: &SyncKey, handshake: Duration) -> std::io::Result<Self> {
+        let deadline = Instant::now() + handshake;
         let mut mine = [0u8; 16];
         getrandom::fill(&mut mine).map_err(|e| io_error(e.to_string()))?;
         let mut hello = Vec::with_capacity(32);
         hello.extend_from_slice(MAGIC);
         hello.extend_from_slice(key.group().as_bytes());
         hello.extend_from_slice(&mine);
-        stream.write_all(&hello)?;
+        write_by(&mut stream, &hello, deadline)?;
         let mut answer = [0u8; 24];
-        stream.read_exact(&mut answer)?;
+        read_by(&mut stream, &mut answer, deadline)?;
         if &answer[..8] != MAGIC {
             return Err(io_error("not OpenBoard"));
         }
@@ -1023,12 +1089,19 @@ impl Channel {
             stream,
             sent: 0,
             received: 0,
+            deadline,
+            limit: HELLO_FRAME,
         })
     }
 
-    fn server(mut stream: TcpStream, key: &SyncKey) -> std::io::Result<Self> {
+    fn server(stream: TcpStream, key: &SyncKey) -> std::io::Result<Self> {
+        Self::server_within(stream, key, HANDSHAKE)
+    }
+
+    fn server_within(mut stream: TcpStream, key: &SyncKey, handshake: Duration) -> std::io::Result<Self> {
+        let deadline = Instant::now() + handshake;
         let mut hello = [0u8; 32];
-        stream.read_exact(&mut hello)?;
+        read_by(&mut stream, &mut hello, deadline)?;
         if &hello[..8] != MAGIC || hello[8..16] != *key.group().as_bytes() {
             return Err(io_error("not in this sync group"));
         }
@@ -1038,14 +1111,23 @@ impl Channel {
         let mut answer = Vec::with_capacity(24);
         answer.extend_from_slice(MAGIC);
         answer.extend_from_slice(&mine);
-        stream.write_all(&answer)?;
+        write_by(&mut stream, &answer, deadline)?;
         Ok(Self {
             send: key.session_key(b"openboard s2c", theirs, &mine),
             recv: key.session_key(b"openboard c2s", theirs, &mine),
             stream,
             sent: 0,
             received: 0,
+            deadline,
+            limit: HELLO_FRAME,
         })
+    }
+
+    /// The other device's hello decrypted, so it has the key: allow full-size messages and give the
+    /// exchange its own time.
+    fn trusted(&mut self) {
+        self.limit = MAX_FRAME;
+        self.deadline = Instant::now() + SESSION;
     }
 
     fn write<T: Serialize>(&mut self, message: &T) -> std::io::Result<()> {
@@ -1055,30 +1137,64 @@ impl Channel {
             .encrypt(Nonce::from_slice(&nonce(self.sent)), body.as_slice())
             .map_err(|_| io_error("could not encrypt"))?;
         self.sent += 1;
-        self.stream.write_all(&(sealed.len() as u32).to_be_bytes())?;
-        self.stream.write_all(&sealed)?;
+        let mut frame = Vec::with_capacity(4 + sealed.len());
+        frame.extend_from_slice(&(sealed.len() as u32).to_be_bytes());
+        frame.extend_from_slice(&sealed);
+        write_by(&mut self.stream, &frame, self.deadline)?;
         self.stream.flush()
     }
 
     fn read<T: DeserializeOwned>(&mut self) -> std::io::Result<T> {
         let mut length = [0u8; 4];
-        self.stream.read_exact(&mut length)?;
+        read_by(&mut self.stream, &mut length, self.deadline)?;
         let length = u32::from_be_bytes(length) as usize;
-        if length > MAX_FRAME {
+        if length > self.limit {
             return Err(io_error("message too large"));
         }
-        // Grow with what arrives rather than trusting the length: anyone on the network can send one.
-        let mut sealed = Vec::new();
-        (&mut self.stream).take(length as u64).read_to_end(&mut sealed)?;
-        if sealed.len() != length {
-            return Err(io_error("connection closed mid-message"));
-        }
+        let mut sealed = vec![0u8; length];
+        read_by(&mut self.stream, &mut sealed, self.deadline)?;
         let body = self
             .recv
             .decrypt(Nonce::from_slice(&nonce(self.received)), sealed.as_slice())
             .map_err(|_| io_error("the other device has a different sync key"))?;
         self.received += 1;
         serde_json::from_slice(&body).map_err(|e| io_error(e.to_string()))
+    }
+
+    /// Sends a batch in parts of about `CHUNK_BYTES`, so a big catch-up never needs one huge message.
+    fn write_batch(&mut self, batch: Batch) -> std::io::Result<()> {
+        let mut part = Vec::new();
+        let mut size = 0;
+        for cell in batch.cells {
+            let cell_size = 64
+                + cell.t.len()
+                + cell.r.len()
+                + cell.c.len()
+                + cell.d.len()
+                + match &cell.v {
+                    Val::S(text) => text.len() * 2,
+                    Val::B(bytes) => bytes.len() * 4,
+                    _ => 24,
+                };
+            if size + cell_size > CHUNK_BYTES && !part.is_empty() {
+                self.write(&Part { cells: std::mem::take(&mut part), upto: batch.upto, more: true })?;
+                size = 0;
+            }
+            size += cell_size;
+            part.push(cell);
+        }
+        self.write(&Part { cells: part, upto: batch.upto, more: false })
+    }
+
+    fn read_batch(&mut self) -> std::io::Result<Batch> {
+        let mut cells = Vec::new();
+        loop {
+            let part: Part = self.read()?;
+            cells.extend(part.cells);
+            if !part.more {
+                return Ok(Batch { cells, upto: part.upto });
+            }
+        }
     }
 }
 
@@ -1098,12 +1214,11 @@ fn sync_as_client(
 ) -> Result<Outcome, (Option<Hello>, String)> {
     let failed = |e: std::io::Error| (None, e.to_string());
     let stream = TcpStream::connect_timeout(&address, Duration::from_millis(1500)).map_err(failed)?;
-    stream.set_read_timeout(Some(Duration::from_secs(30))).map_err(failed)?;
-    stream.set_write_timeout(Some(Duration::from_secs(30))).map_err(failed)?;
     let mut channel = Channel::client(stream, key).map_err(failed)?;
     let me = Hello::mine(engine, name).map_err(|e| (None, e.to_string()))?;
     channel.write(&me).map_err(failed)?;
     let them: Hello = channel.read().map_err(failed)?;
+    channel.trusted();
     if them.device == me.device {
         return Ok(Outcome::Myself);
     }
@@ -1118,8 +1233,8 @@ fn sync_as_client(
     let since = engine.watermark(&them.device).map_err(|e| fail(e.to_string()))?;
     channel.write(&Want { since }).map_err(|e| fail(e.to_string()))?;
     let batch = engine.export(want.since, &them.device).map_err(|e| fail(e.to_string()))?;
-    channel.write(&batch).map_err(|e| fail(e.to_string()))?;
-    let theirs: Batch = channel.read().map_err(|e| fail(e.to_string()))?;
+    channel.write_batch(batch).map_err(|e| fail(e.to_string()))?;
+    let theirs = channel.read_batch().map_err(|e| fail(e.to_string()))?;
     let taken = engine.take_in(&them.device, theirs).map_err(|e| fail(e.to_string()))?;
     if let Some(problem) = taken.problem {
         return Err(fail(problem));
@@ -1127,22 +1242,20 @@ fn sync_as_client(
     Ok(Outcome::Synced(them))
 }
 
-/// Answers a device that connected to this one.
-/// Answers a device that connected to this one. The error carries the other device's hello once
-/// it has arrived, so Settings can show what went wrong beside its name.
+/// Answers a device that connected to this one. The store is opened only once the other device has
+/// proven it has the key. The error carries the other device's hello once it has arrived, so
+/// Settings can show what went wrong beside its name.
 fn sync_as_server(
-    engine: &Engine,
+    open: impl FnOnce() -> Result<Engine, CoreError>,
     key: &SyncKey,
-    name: &str,
+    me: &Hello,
     stream: TcpStream,
 ) -> Result<Option<Hello>, (Option<Hello>, String)> {
     let failed = |e: std::io::Error| (None, e.to_string());
-    stream.set_read_timeout(Some(Duration::from_secs(30))).map_err(failed)?;
-    stream.set_write_timeout(Some(Duration::from_secs(30))).map_err(failed)?;
     let mut channel = Channel::server(stream, key).map_err(failed)?;
     let them: Hello = channel.read().map_err(failed)?;
-    let me = Hello::mine(engine, name).map_err(|e| (None, e.to_string()))?;
-    channel.write(&me).map_err(failed)?;
+    channel.trusted();
+    channel.write(me).map_err(failed)?;
     if them.device == me.device {
         return Ok(None);
     }
@@ -1150,12 +1263,13 @@ fn sync_as_server(
         return Err((Some(them), error));
     }
     let fail = |e: String| (Some(them.clone()), e);
+    let engine = open().map_err(|e| fail(e.to_string()))?;
     let since = engine.watermark(&them.device).map_err(|e| fail(e.to_string()))?;
     channel.write(&Want { since }).map_err(|e| fail(e.to_string()))?;
     let want: Want = channel.read().map_err(|e| fail(e.to_string()))?;
-    let theirs: Batch = channel.read().map_err(|e| fail(e.to_string()))?;
+    let theirs = channel.read_batch().map_err(|e| fail(e.to_string()))?;
     let batch = engine.export(want.since, &them.device).map_err(|e| fail(e.to_string()))?;
-    channel.write(&batch).map_err(|e| fail(e.to_string()))?;
+    channel.write_batch(batch).map_err(|e| fail(e.to_string()))?;
     let taken = engine.take_in(&them.device, theirs).map_err(|e| fail(e.to_string()))?;
     if let Some(problem) = taken.problem {
         return Err(fail(problem));
@@ -1253,6 +1367,12 @@ struct State {
     lan: HashMap<String, LanPeer>,
     peers: HashMap<String, SyncPeer>,
     group: Option<String>,
+    /// The key and this device's id, kept here so answering a device needs no store until it has
+    /// proven it has the key.
+    key: Option<SyncKey>,
+    device: Option<String>,
+    /// Devices talking to this one now, by address.
+    sessions: HashMap<IpAddr, usize>,
     listening: bool,
     tailscale_found: bool,
     wake: bool,
@@ -1417,11 +1537,20 @@ fn listen(shared: &Arc<Shared>) {
         match open.accept() {
             Ok((stream, address)) => {
                 let _ = stream.set_nonblocking(false);
+                let Some(session) = Session::begin(shared, address.ip()) else {
+                    log(|| format!("turned away {address}: too many at once"));
+                    continue;
+                };
+                let (key, device) = {
+                    let state = shared.state.lock().unwrap_or_else(|e| e.into_inner());
+                    (state.key.clone(), state.device.clone())
+                };
+                let (Some(key), Some(device)) = (key, device) else { continue };
                 let shared = shared.clone();
                 std::thread::spawn(move || {
-                    let Ok(engine) = Engine::open(&shared.path) else { return };
-                    let Ok(Some(key)) = engine.key() else { return };
-                    let outcome = sync_as_server(&engine, &key, &shared.name, stream);
+                    let _session = session;
+                    let me = Hello::new(device, &shared.name);
+                    let outcome = sync_as_server(|| Engine::open(&shared.path), &key, &me, stream);
                     log(|| format!("answered {address}: {outcome:?}"));
                     match outcome {
                         Ok(Some(them)) => {
@@ -1440,6 +1569,37 @@ fn listen(shared: &Arc<Shared>) {
                 std::thread::sleep(Duration::from_millis(250));
             }
             Err(_) => std::thread::sleep(Duration::from_millis(250)),
+        }
+    }
+}
+
+/// A device talking to this one; the count goes down when it ends.
+struct Session {
+    shared: Arc<Shared>,
+    address: IpAddr,
+}
+
+impl Session {
+    fn begin(shared: &Arc<Shared>, address: IpAddr) -> Option<Self> {
+        let mut state = shared.state.lock().unwrap_or_else(|e| e.into_inner());
+        let total: usize = state.sessions.values().sum();
+        let here = state.sessions.get(&address).copied().unwrap_or(0);
+        if total >= MAX_SESSIONS || here >= MAX_SESSIONS_PER_ADDRESS {
+            return None;
+        }
+        state.sessions.insert(address, here + 1);
+        Some(Self { shared: shared.clone(), address })
+    }
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(count) = state.sessions.get_mut(&self.address) {
+            *count -= 1;
+            if *count == 0 {
+                state.sessions.remove(&self.address);
+            }
         }
     }
 }
@@ -1521,8 +1681,11 @@ fn run_rounds(shared: &Arc<Shared>, engine: Engine) {
             std::mem::take(&mut state.wake)
         };
         let key = engine.key().ok().flatten();
+        let device = engine.device().ok();
         if let Ok(mut state) = shared.state.lock() {
             state.group = key.as_ref().map(SyncKey::group);
+            state.key = key.clone();
+            state.device = device;
         }
         let Some(key) = key else { continue };
         let version = engine.data_version();
@@ -1570,9 +1733,14 @@ fn run_round(shared: &Shared, engine: &Engine, key: &SyncKey, tailnet: &[(String
         }
     }
     let mut done = HashSet::new();
+    let mut tried = HashSet::new();
+    let started = Instant::now();
     for (address, via) in candidates {
-        if shared.stopped() {
+        if shared.stopped() || started.elapsed() > ROUND_BUDGET {
             return;
+        }
+        if !tried.insert(address) {
+            continue;
         }
         let outcome = sync_as_client(engine, key, &shared.name, address, &done);
         log(|| match &outcome {
@@ -1916,7 +2084,8 @@ mod tests {
             let engine = Engine::open(&server_path).unwrap();
             for _ in 0..2 {
                 let (stream, _) = listener.accept().unwrap();
-                let _ = sync_as_server(&engine, &server_key, "A", stream);
+                let me = Hello::mine(&engine, "A").unwrap();
+                let _ = sync_as_server(|| Engine::open(&server_path), &server_key, &me, stream);
             }
         });
         let wrong = SyncKey::generate().unwrap();
@@ -1980,7 +2149,7 @@ mod tests {
     fn a_hello_from_before_versions_reads_as_version_one() {
         let hello: Hello = serde_json::from_str(r#"{"device":"d","name":"Old Mac"}"#).unwrap();
         assert_eq!(hello.protocol, 1);
-        assert!(hello.mismatch().is_none());
+        assert!(hello.mismatch().unwrap().contains("Update OpenBoard on Old Mac"));
     }
 
     fn foreign_keys_hold(path: &str) {
@@ -2245,6 +2414,99 @@ mod tests {
         exchange(&pa, &pb);
         assert_eq!(dump(&pa), dump(&pb));
         assert!(Engine::open(&pb).unwrap().watermark(&Engine::open(&pa).unwrap().device().unwrap()).unwrap() > 0);
+    }
+
+    /// A server reading the first hello from a raw connection that sends `bytes`, slowly if asked.
+    fn first_hello_after(bytes: Vec<u8>, pause: Duration) -> (std::io::Result<Hello>, Duration) {
+        let key = SyncKey::generate().unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let group = key.group();
+        let client = std::thread::spawn(move || {
+            let mut stream = TcpStream::connect(address).unwrap();
+            let mut preamble = MAGIC.to_vec();
+            preamble.extend_from_slice(group.as_bytes());
+            preamble.extend_from_slice(&[7u8; 16]);
+            stream.write_all(&preamble).unwrap();
+            let mut answer = [0u8; 24];
+            let _ = stream.read_exact(&mut answer);
+            for byte in bytes {
+                if stream.write_all(&[byte]).is_err() {
+                    break;
+                }
+                std::thread::sleep(pause);
+            }
+        });
+        let (stream, _) = listener.accept().unwrap();
+        let started = Instant::now();
+        let result =
+            Channel::server_within(stream, &key, Duration::from_millis(600)).and_then(|mut c| c.read::<Hello>());
+        let took = started.elapsed();
+        drop(client);
+        (result, took)
+    }
+
+    #[test]
+    fn a_stranger_cant_send_much_or_hold_on() {
+        // An oversized first message is refused from its length, before any of it is read.
+        let (result, took) = first_hello_after((1u32 << 20).to_be_bytes().to_vec(), Duration::ZERO);
+        assert!(result.unwrap_err().to_string().contains("too large"));
+        assert!(took < Duration::from_millis(500));
+        // A message cut short.
+        let mut truncated = 100u32.to_be_bytes().to_vec();
+        truncated.extend_from_slice(&[0u8; 10]);
+        let (result, _) = first_hello_after(truncated, Duration::ZERO);
+        assert!(result.is_err());
+        // A byte now and then doesn't keep the connection: the handshake has one deadline.
+        let (result, took) =
+            first_hello_after(vec![0, 0, 0, 50, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], Duration::from_millis(100));
+        assert!(result.is_err());
+        assert!(took < Duration::from_millis(1000), "{took:?}");
+    }
+
+    #[test]
+    fn a_big_batch_goes_in_parts() {
+        let ((pa, a), (pb, b), key) = pair();
+        let project = a.create_project("Big".into()).unwrap();
+        let lane = a.lanes(project.id.clone()).unwrap()[1].id.clone();
+        let notes = "x".repeat(300_000);
+        for i in 0..40 {
+            let mut task = a.create_task(lane.clone(), format!("Task {i}"), false).unwrap();
+            task.notes = notes.clone();
+            a.update_task(task).unwrap();
+        }
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server_key = key.clone();
+        let server = std::thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            let me = Hello::mine(&Engine::open(&pa).unwrap(), "A").unwrap();
+            sync_as_server(|| Engine::open(&pa), &server_key, &me, stream).map(|_| ()).map_err(|(_, e)| e)
+        });
+        let engine = Engine::open(&pb).unwrap();
+        assert!(matches!(sync_as_client(&engine, &key, "B", address, &HashSet::new()), Ok(Outcome::Synced(_))));
+        server.join().unwrap().unwrap();
+        assert_eq!(b.tasks(project.id.clone()).unwrap().len(), 40);
+    }
+
+    #[test]
+    fn only_a_few_devices_are_answered_at_once() {
+        let shared = Arc::new(Shared {
+            path: String::new(),
+            name: "A".into(),
+            stop: AtomicBool::new(false),
+            state: Mutex::new(State::default()),
+            signal: Condvar::new(),
+        });
+        let one: IpAddr = "10.0.0.1".parse().unwrap();
+        let first = Session::begin(&shared, one).unwrap();
+        let _second = Session::begin(&shared, one).unwrap();
+        assert!(Session::begin(&shared, one).is_none(), "two at a time from one address");
+        drop(first);
+        assert!(Session::begin(&shared, one).is_some());
+        let others: Vec<Session> =
+            (2..20).filter_map(|i| Session::begin(&shared, format!("10.0.0.{i}").parse().unwrap())).collect();
+        assert_eq!(others.len() + 1, MAX_SESSIONS, "the one held above and these");
     }
 
     #[test]
