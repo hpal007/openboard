@@ -361,6 +361,16 @@ impl Engine {
         self.conn.query_row("PRAGMA data_version", [], |row| row.get(0)).unwrap_or(0)
     }
 
+    /// The newest change number this device wrote itself. Fields taken in from others don't move
+    /// it, so a merge doesn't start another round by itself.
+    fn local_seq(&self) -> i64 {
+        self.conn
+            .query_row(&format!("SELECT coalesce(max(seq), 0) FROM sync_cell WHERE device = {DEVICE_SQL}"), [], |row| {
+                row.get(0)
+            })
+            .unwrap_or(0)
+    }
+
     /// Starts recording edits, and records the data already there.
     fn turn_on(&self, key: &SyncKey) -> Result<(), CoreError> {
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
@@ -409,7 +419,7 @@ impl Engine {
     }
 
     fn watermark(&self, device: &str) -> Result<i64, CoreError> {
-        Ok(self.meta(&format!("peer:{device}"))?.and_then(|s| s.parse().ok()).unwrap_or(0))
+        watermark_in(&self.conn, device)
     }
 
     /// The fields changed after `since`, leaving out what `peer` wrote itself.
@@ -511,6 +521,15 @@ impl Engine {
         order.sort_by(|(a_deleted, a), (b_deleted, b)| {
             b_deleted.cmp(a_deleted).then_with(|| if *a_deleted { b.cmp(a) } else { a.cmp(b) })
         });
+        if order.is_empty() {
+            // Nothing new: write nothing unless the watermark moves, so two idle devices don't wake
+            // each other (and the app) with commits that change nothing.
+            if unknown == 0 && ahead == 0 && upto > watermark_in(&tx, from)? {
+                advance_watermark(&tx, from, upto)?;
+            }
+            tx.commit()?;
+            return Ok(Merged { rows: 0, ahead, malformed });
+        }
 
         tx.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('applying', 1)", [])?;
         let mut seq: i64 = tx.query_row("SELECT coalesce(max(seq), 0) FROM sync_cell", [], |row| row.get(0))?;
@@ -582,8 +601,17 @@ impl Engine {
             None
         };
         let problem = problem.map(str::to_string);
-        Ok(Taken { problem })
+        Ok(Taken { rows: merged.rows, problem })
     }
+}
+
+fn watermark_in(conn: &Connection, device: &str) -> Result<i64, CoreError> {
+    Ok(conn
+        .query_row("SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = ?1", [format!("peer:{device}")], |row| {
+            row.get(0)
+        })
+        .optional()?
+        .unwrap_or(0))
 }
 
 /// Moves the watermark for `device` up to `upto`, never back: two exchanges with one device can
@@ -652,8 +680,9 @@ impl Shape {
     }
 }
 
-/// What came of taking in a batch: what to show beside the other device's name.
+/// What came of taking in a batch: rows changed, and what to show beside the other device's name.
 struct Taken {
+    rows: usize,
     problem: Option<String>,
 }
 
@@ -1198,6 +1227,9 @@ impl Channel {
     }
 }
 
+/// Why an exchange failed, with the other device's hello once it arrived.
+type Failure = (Option<Hello>, String);
+
 enum Outcome {
     Synced(Hello),
     AlreadyDone,
@@ -1211,7 +1243,7 @@ fn sync_as_client(
     name: &str,
     address: SocketAddr,
     done: &HashSet<String>,
-) -> Result<Outcome, (Option<Hello>, String)> {
+) -> Result<Outcome, Failure> {
     let failed = |e: std::io::Error| (None, e.to_string());
     let stream = TcpStream::connect_timeout(&address, Duration::from_millis(1500)).map_err(failed)?;
     let mut channel = Channel::client(stream, key).map_err(failed)?;
@@ -1250,7 +1282,7 @@ fn sync_as_server(
     key: &SyncKey,
     me: &Hello,
     stream: TcpStream,
-) -> Result<Option<Hello>, (Option<Hello>, String)> {
+) -> Result<Option<(Hello, usize)>, Failure> {
     let failed = |e: std::io::Error| (None, e.to_string());
     let mut channel = Channel::server(stream, key).map_err(failed)?;
     let them: Hello = channel.read().map_err(failed)?;
@@ -1274,7 +1306,7 @@ fn sync_as_server(
     if let Some(problem) = taken.problem {
         return Err(fail(problem));
     }
-    Ok(Some(them))
+    Ok(Some((them, taken.rows)))
 }
 
 // MARK: - Finding devices
@@ -1412,6 +1444,12 @@ impl Shared {
         entry.error = error;
     }
 
+    fn sync_soon(&self) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.wake = true;
+        self.signal.notify_all();
+    }
+
     fn stopped(&self) -> bool {
         self.stop.load(Ordering::Relaxed)
     }
@@ -1503,9 +1541,7 @@ impl SyncService {
     }
 
     pub fn sync_now(&self) {
-        let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
-        state.wake = true;
-        self.shared.signal.notify_all();
+        self.shared.sync_soon();
     }
 
     pub fn stop(&self) {
@@ -1560,10 +1596,12 @@ fn listen(shared: &Arc<Shared>) {
                     let outcome = sync_as_server(|| Engine::open(&shared.path), &key, &me, stream);
                     log(|| format!("answered {address}: {outcome:?}"));
                     match outcome {
-                        Ok(Some(them)) => {
+                        Ok(Some((them, rows))) => {
                             shared.record(&them.device, &them.name, via_for(address.ip()), None);
-                            // Pass what came in on to the other devices.
-                            shared.signal.notify_all();
+                            if rows > 0 {
+                                // Pass what came in on to the other devices.
+                                shared.sync_soon();
+                            }
                         }
                         Err((Some(them), error)) => {
                             shared.record(&them.device, &them.name, via_for(address.ip()), Some(error))
@@ -1685,6 +1723,7 @@ fn discover(shared: &Arc<Shared>) {
 /// Syncs every so often, soon after a local change, and when asked.
 fn run_rounds(shared: &Arc<Shared>, engine: Engine) {
     let mut seen_version = engine.data_version();
+    let mut seen_seq = engine.local_seq();
     let mut changed_at: Option<Instant> = None;
     let mut last_round: Option<Instant> = None;
     let mut tailnet: (Option<Instant>, Vec<(String, IpAddr)>) = (None, Vec::new());
@@ -1705,10 +1744,15 @@ fn run_rounds(shared: &Arc<Shared>, engine: Engine) {
             state.device = device;
         }
         let Some(key) = key else { continue };
+        // Something wrote the store; a round is due soon only if it was an edit made here.
         let version = engine.data_version();
         if version != seen_version {
             seen_version = version;
-            changed_at.get_or_insert_with(Instant::now);
+            let seq = engine.local_seq();
+            if seq != seen_seq {
+                seen_seq = seq;
+                changed_at.get_or_insert_with(Instant::now);
+            }
         }
         let due = woken
             || last_round.is_none_or(|t| t.elapsed() >= ROUND_EVERY)
@@ -1727,6 +1771,7 @@ fn run_rounds(shared: &Arc<Shared>, engine: Engine) {
         last_round = Some(Instant::now());
         changed_at = None;
         seen_version = engine.data_version();
+        seen_seq = engine.local_seq();
     }
 }
 
@@ -2551,6 +2596,22 @@ mod tests {
         let peers = own_tailnet_peers(&status);
         assert_eq!(peers, vec![("node-1".to_string(), "100.64.0.9".parse().unwrap())]);
         assert!(own_tailnet_peers(&serde_json::json!({ "Peer": {} })).is_empty());
+    }
+
+    #[test]
+    fn an_idle_exchange_writes_nothing() {
+        let ((pa, a), (pb, _), _) = pair();
+        a.create_project("Website".into()).unwrap();
+        exchange(&pa, &pb);
+        exchange(&pa, &pb);
+        let watchers: Vec<Connection> = [&pa, &pb].iter().map(|p| Connection::open(p).unwrap()).collect();
+        let versions = |conns: &[Connection]| -> Vec<i64> {
+            conns.iter().map(|c| c.query_row("PRAGMA data_version", [], |r| r.get(0)).unwrap()).collect()
+        };
+        let before = versions(&watchers);
+        exchange(&pa, &pb);
+        exchange(&pa, &pb);
+        assert_eq!(versions(&watchers), before, "nothing was committed");
     }
 
     #[test]
