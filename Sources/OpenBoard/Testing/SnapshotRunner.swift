@@ -387,7 +387,7 @@ enum SnapshotRunner {
         model.destination = .project(project.id)
         var long = task
         long.notes = longNotes
-        model.save(long)
+        model.save(long, from: task)
         try? await Task.sleep(for: .milliseconds(300))
         model.openInSheet(model.tasks.first { $0.id == task.id } ?? long)
         try? await Task.sleep(for: .milliseconds(900))
@@ -433,7 +433,7 @@ enum SnapshotRunner {
 
         model.taskDraft = nil
         try? await Task.sleep(for: .milliseconds(400))
-        model.save(task)
+        model.save(task, from: long)
         try? await Task.sleep(for: .milliseconds(300))
     }
 
@@ -1244,9 +1244,10 @@ enum SnapshotRunner {
         } dismiss: {
             model.projectBeingEdited = nil
         } name: { "commit-settings-\($0)" }
+        let original = task
         task.commitId = id
         task.commitDate = nil
-        model.save(task)
+        model.save(task, from: original)
         model.setStatus(.done, of: task)
         model.selectedTaskID = task.id
         for visible in [true, false] {

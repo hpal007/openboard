@@ -77,6 +77,7 @@ extension AppModel {
         guard let draft = resolvingCommit(in: draft) else { return false }
 
         guard let id = draft.editingTaskID, let task = tasks.first(where: { $0.id == id }) else { return false }
+        let base = draft.base ?? task
         let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return false }
         var edited = task
@@ -88,11 +89,11 @@ extension AppModel {
         edited.commitId = draft.commitID
         edited.commitDate = draft.commitDate
         edited.moduleId = draft.moduleID
-        save(edited)
-        if Set(task.labelIds) != draft.labelIDs {
+        save(edited, from: base)
+        if Set(base.labelIds) != draft.labelIDs {
             attempt { try store.setTaskLabels(taskId: id, labelIds: Array(draft.labelIDs)) }
         }
-        if draft.laneID != task.laneId, let lane = lanes(forProject: task.projectId).first(where: { $0.id == draft.laneID }) {
+        if draft.laneID != base.laneId, let lane = lanes(forProject: task.projectId).first(where: { $0.id == draft.laneID }) {
             moveTask(id, to: lane, at: 0)
         }
         reloadTasks()
@@ -139,7 +140,7 @@ extension AppModel {
     func setPriority(_ priority: Priority, of task: TaskItem) {
         var edited = task
         edited.priority = priority
-        save(edited)
+        save(edited, from: task)
     }
 
     /// Saves edits from the inspector without reloading, so nothing reorders while someone types.
@@ -150,7 +151,7 @@ extension AppModel {
         guard !trimmed.isEmpty, trimmed != task.title else { return }
         var edited = task
         edited.title = trimmed
-        save(edited)
+        save(edited, from: task)
     }
 
     /// Selects the task, or starts renaming it when it is already selected (like a name in Finder).
@@ -162,11 +163,14 @@ extension AppModel {
         }
     }
 
-    func save(_ task: TaskItem) {
-        guard let index = tasks.firstIndex(where: { $0.id == task.id }),
-              tasks[index] != task,
-              !task.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              let saved = attempt({ try store.updateTask(task: task) })
+    /// Saves what an editor changed from `base`, the task as that editor last showed it: fields it
+    /// didn't change keep what they are now in the store, so an edit that came in meanwhile (from an
+    /// agent, the command, or the board) isn't put back.
+    func save(_ edited: TaskItem, from base: TaskItem) {
+        guard edited != base,
+              let index = tasks.firstIndex(where: { $0.id == edited.id }),
+              !edited.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let saved = attempt({ try store.updateTaskFrom(base: base, edited: edited) })
         else { return }
         replaceLocally(saved, at: index)
     }

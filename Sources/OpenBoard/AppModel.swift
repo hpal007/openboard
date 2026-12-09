@@ -53,6 +53,8 @@ struct TaskDraft: Identifiable {
     var moduleID: String?
     /// The work item being edited; `nil` for a new one.
     var editingTaskID: String?
+    /// The work item as it was when the sheet opened, so saving changes only what the sheet changed.
+    var base: TaskItem?
 }
 
 extension TaskDraft {
@@ -60,7 +62,7 @@ extension TaskDraft {
         self.init(
             projectID: task.projectId, laneID: task.laneId, title: task.title, notes: task.notes, kind: task.kind,
             priority: task.priority, labelIDs: Set(task.labelIds), dueDate: task.dueDate, commitID: task.commitId, commitDate: task.commitDate,
-            moduleID: task.moduleId, editingTaskID: task.id
+            moduleID: task.moduleId, editingTaskID: task.id, base: task
         )
     }
 }

@@ -434,6 +434,37 @@ impl ProjectStore {
         self.update_task_fields(task, true)
     }
 
+    /// Like `update_task`, for an editor that started from `base`: only the fields that differ from
+    /// `base` are saved, onto the task as it is now, so an edit made meanwhile elsewhere (an agent,
+    /// the board, the command) to a field this editor didn't touch stays.
+    pub fn update_task_from(&self, base: TaskItem, edited: TaskItem) -> Result<TaskItem, CoreError> {
+        let mut handle = self.connection();
+        let transaction = handle.transaction()?;
+        let saved = db::task(&transaction, &edited.id)?;
+        // A commit id and its timestamp travel together: the editor linked another commit or it didn't.
+        let commit_changed = edited.commit_id != base.commit_id || edited.commit_date != base.commit_date;
+        let (commit_id, commit_date) = if commit_changed {
+            (edited.commit_id, edited.commit_date)
+        } else {
+            (saved.commit_id.clone(), saved.commit_date.clone())
+        };
+        let patch = TaskItem {
+            title: if edited.title != base.title { edited.title } else { saved.title.clone() },
+            notes: if edited.notes != base.notes { edited.notes } else { saved.notes.clone() },
+            kind: if edited.kind != base.kind { edited.kind } else { saved.kind },
+            priority: if edited.priority != base.priority { edited.priority } else { saved.priority },
+            due_date: if edited.due_date != base.due_date { edited.due_date } else { saved.due_date.clone() },
+            commit_id,
+            commit_date,
+            cycle_id: if edited.cycle_id != base.cycle_id { edited.cycle_id } else { saved.cycle_id.clone() },
+            module_id: if edited.module_id != base.module_id { edited.module_id } else { saved.module_id.clone() },
+            ..saved.clone()
+        };
+        let written = write_task_edit(&transaction, &saved, patch, true)?;
+        transaction.commit()?;
+        Ok(written)
+    }
+
     pub fn search(&self, query: String, limit: u32) -> Result<SearchResults, CoreError> {
         let connection = self.connection();
         self.search_index.lock().unwrap_or_else(|error| error.into_inner()).search(&connection, &query, limit)
@@ -796,60 +827,11 @@ impl ProjectStore {
 
 impl ProjectStore {
     pub(crate) fn update_task_fields(&self, task: TaskItem, update_commit: bool) -> Result<TaskItem, CoreError> {
-        let title = required_text(&task.title, "Task title")?;
-        if let Some(due_date) = &task.due_date {
-            validate_date(due_date)?;
-        }
         let mut handle = self.connection();
-        let connection = handle.transaction()?;
-        let saved = db::task(&connection, &task.id)?;
-        let (commit_id, commit_date) = if !update_commit {
-            (saved.commit_id.clone(), saved.commit_date.clone())
-        } else if task.commit_id == saved.commit_id {
-            // A timestamp is derived from Git, never edited independently.
-            if task.commit_date != saved.commit_date {
-                return Err(CoreError::invalid(
-                    "Commit timestamps are read-only; change the commit ID to link another commit.",
-                ));
-            }
-            (saved.commit_id.clone(), saved.commit_date.clone())
-        } else if let Some(id) = task.commit_id.as_deref().filter(|id| !id.is_empty()) {
-            let path: String = connection
-                .query_row("SELECT path FROM project_repository WHERE project_id = ?1", [&saved.project_id], |row| {
-                    row.get(0)
-                })
-                .map_err(|_| CoreError::invalid("Link a local Git repository in Project Settings first."))?;
-            let commit = crate::git::resolve(&path, id)?;
-            (Some(commit.id), Some(commit.timestamp))
-        } else {
-            (None, None)
-        };
-
-        if let Some(cycle_id) = &task.cycle_id
-            && db::cycle(&connection, cycle_id)?.project_id != saved.project_id
-        {
-            return Err(CoreError::invalid("A task can only join a cycle of its own project."));
-        }
-        if let Some(module_id) = &task.module_id
-            && db::module(&connection, module_id)?.project_id != saved.project_id
-        {
-            return Err(CoreError::invalid("A task can only join a module of its own project."));
-        }
-        let edited = TaskItem {
-            title,
-            notes: task.notes,
-            kind: task.kind,
-            priority: task.priority,
-            due_date: task.due_date,
-            commit_id,
-            commit_date,
-            cycle_id: task.cycle_id,
-            module_id: task.module_id,
-            ..saved.clone()
-        };
-        db::upsert_task(&connection, &edited)?;
-        record_edits(&connection, &saved, &edited)?;
-        connection.commit()?;
+        let transaction = handle.transaction()?;
+        let saved = db::task(&transaction, &task.id)?;
+        let edited = write_task_edit(&transaction, &saved, task, update_commit)?;
+        transaction.commit()?;
         Ok(edited)
     }
 
@@ -891,6 +873,67 @@ fn record_text(connection: &Connection, task_id: &str, field: &str, old: &str, n
         };
     }
     record(connection, task_id, field, old, new)
+}
+
+/// Checks and saves the editable fields of `task` over `saved`, and records what changed. Without
+/// `update_commit` the stored commit link stays as it is.
+fn write_task_edit(
+    connection: &Connection,
+    saved: &TaskItem,
+    task: TaskItem,
+    update_commit: bool,
+) -> Result<TaskItem, CoreError> {
+    let title = required_text(&task.title, "Task title")?;
+    if let Some(due_date) = &task.due_date {
+        validate_date(due_date)?;
+    }
+    let (commit_id, commit_date) = if !update_commit {
+        (saved.commit_id.clone(), saved.commit_date.clone())
+    } else if task.commit_id == saved.commit_id {
+        // A timestamp is derived from Git, never edited independently.
+        if task.commit_date != saved.commit_date {
+            return Err(CoreError::invalid(
+                "Commit timestamps are read-only; change the commit ID to link another commit.",
+            ));
+        }
+        (saved.commit_id.clone(), saved.commit_date.clone())
+    } else if let Some(id) = task.commit_id.as_deref().filter(|id| !id.is_empty()) {
+        let path: String = connection
+            .query_row("SELECT path FROM project_repository WHERE project_id = ?1", [&saved.project_id], |row| {
+                row.get(0)
+            })
+            .map_err(|_| CoreError::invalid("Link a local Git repository in Project Settings first."))?;
+        let commit = crate::git::resolve(&path, id)?;
+        (Some(commit.id), Some(commit.timestamp))
+    } else {
+        (None, None)
+    };
+
+    if let Some(cycle_id) = &task.cycle_id
+        && db::cycle(connection, cycle_id)?.project_id != saved.project_id
+    {
+        return Err(CoreError::invalid("A task can only join a cycle of its own project."));
+    }
+    if let Some(module_id) = &task.module_id
+        && db::module(connection, module_id)?.project_id != saved.project_id
+    {
+        return Err(CoreError::invalid("A task can only join a module of its own project."));
+    }
+    let edited = TaskItem {
+        title,
+        notes: task.notes,
+        kind: task.kind,
+        priority: task.priority,
+        due_date: task.due_date,
+        commit_id,
+        commit_date,
+        cycle_id: task.cycle_id,
+        module_id: task.module_id,
+        ..saved.clone()
+    };
+    db::upsert_task(connection, &edited)?;
+    record_edits(connection, saved, &edited)?;
+    Ok(edited)
 }
 
 fn record_edits(connection: &Connection, saved: &TaskItem, edited: &TaskItem) -> Result<(), CoreError> {
@@ -1594,6 +1637,21 @@ mod tests {
         drop(writer);
         drop(reader);
         std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn an_editor_saves_only_what_it_changed() {
+        let store = store();
+        let project = store.create_project("Website".into()).unwrap();
+        let task =
+            store.create_task(lane(&store, &project, TaskStatus::Todo).id, "Contact page".into(), false).unwrap();
+        // An agent (or the board) sets the priority while the panel still shows the old one.
+        store.update_task(TaskItem { priority: Priority::High, ..task.clone() }).unwrap();
+        let draft = TaskItem { title: "Contact page copy".into(), ..task.clone() };
+        let saved = store.update_task_from(task.clone(), draft).unwrap();
+        assert_eq!((saved.title.as_str(), saved.priority), ("Contact page copy", Priority::High));
+        let history = store.task_history(task.id).unwrap();
+        assert_eq!(history.iter().filter(|c| c.field == "priority").count(), 1, "the priority isn't put back");
     }
 
     #[test]
