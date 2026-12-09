@@ -372,11 +372,14 @@ impl Engine {
     }
 
     /// Forgets every recorded field and what each device was sent, and records this device's data
-    /// again as if sync had just been turned on. For a store whose sync record went wrong; the data
+    /// again, under a new device id, as if sync had just been turned on. For a store whose sync record went wrong; the data
     /// itself stays.
     fn reset(&self) -> Result<(), CoreError> {
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
         tx.execute_batch("DELETE FROM sync_cell; DELETE FROM sync_meta WHERE key LIKE 'peer:%';")?;
+        // A new name too, so the other devices ask this one for everything again instead of
+        // waiting for change numbers it has started over below.
+        tx.execute("UPDATE sync_meta SET value = ?1 WHERE key = 'device'", [uuid::Uuid::new_v4().to_string()])?;
         if tx.query_row("SELECT 1 FROM sync_meta WHERE key = 'key'", [], |_| Ok(())).optional()?.is_some() {
             install_triggers(&tx)?;
             reconcile(&tx)?;
@@ -387,10 +390,6 @@ impl Engine {
 
     fn watermark(&self, device: &str) -> Result<i64, CoreError> {
         Ok(self.meta(&format!("peer:{device}"))?.and_then(|s| s.parse().ok()).unwrap_or(0))
-    }
-
-    fn set_watermark(&self, device: &str, upto: i64) -> Result<(), CoreError> {
-        self.set_meta(&format!("peer:{device}"), Some(&upto.to_string()))
     }
 
     /// The fields changed after `since`, leaving out what `peer` wrote itself.
@@ -417,18 +416,18 @@ impl Engine {
     /// Takes in another device's fields, keeping the newer write of each, and updates the rows.
     /// Returns how many rows changed, and whether every field was taken in: a device with a newer
     /// app can send fields this one has no column for yet.
-    fn merge(&self, cells: Vec<Cell>) -> Result<Merged, CoreError> {
+    fn merge(&self, cells: Vec<Cell>, from: &str, upto: i64) -> Result<Merged, CoreError> {
         // Rows are written as their fields say, with no cascades: a lane deleted after its tasks moved
         // out must not take their labels and pins along just because the deletion is applied first.
         // `repair_references` then settles what is really left without a parent, as the schema says.
         // (The pragma can't change inside a transaction, so it wraps the whole merge.)
         self.conn.execute_batch("PRAGMA foreign_keys = OFF")?;
-        let merged = self.merge_rows(cells);
+        let merged = self.merge_rows(cells, from, upto);
         self.conn.execute_batch("PRAGMA foreign_keys = ON")?;
         merged
     }
 
-    fn merge_rows(&self, cells: Vec<Cell>) -> Result<Merged, CoreError> {
+    fn merge_rows(&self, cells: Vec<Cell>, from: &str, upto: i64) -> Result<Merged, CoreError> {
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
         let known: Vec<HashSet<String>> = TABLES
             .iter()
@@ -525,6 +524,10 @@ impl Engine {
         repair_references(&tx)?;
         status_follows_lane(&tx)?;
         fix_keys_and_numbers(&tx)?;
+        let complete = unknown == 0 && failed == 0 && ahead == 0;
+        if complete {
+            advance_watermark(&tx, from, upto)?;
+        }
         tx.commit()?;
         if unknown > 0 {
             log(|| format!("{unknown} fields from a newer app are kept back until this one is updated"));
@@ -532,18 +535,15 @@ impl Engine {
         if ahead > 0 {
             log(|| format!("{ahead} fields with a clock ahead of this one wait until it catches up"));
         }
-        Ok(Merged { rows, ahead, complete: unknown == 0 && failed == 0 && ahead == 0 })
+        Ok(Merged { rows, ahead })
     }
 
     /// Merges a batch and moves the watermark past it, unless some fields couldn't be taken in (a
     /// column this app doesn't have yet, a row that can't be written yet): then the peer sends them
     /// again (with the rest, which merging skips) until they can be, so nothing is lost.
     fn take_in(&self, from: &str, batch: Batch) -> Result<Taken, CoreError> {
-        let merged = self.merge(batch.cells)?;
+        let merged = self.merge(batch.cells, from, batch.upto)?;
         log(|| format!("took in {} rows from {from}", merged.rows));
-        if merged.complete {
-            self.set_watermark(from, batch.upto)?;
-        }
         let problem = (merged.ahead > 0).then(|| {
             "Its clock is ahead of this device's, so some of its changes wait. Check the date and time on both."
                 .to_string()
@@ -552,11 +552,23 @@ impl Engine {
     }
 }
 
+/// Moves the watermark for `device` up to `upto`, never back: two exchanges with one device can
+/// overlap (it calls while this one calls it), and the one that finishes last may carry the older
+/// number. Written in the merge's own transaction, so it moves only with the fields it covers.
+fn advance_watermark(conn: &Connection, device: &str, upto: i64) -> Result<(), CoreError> {
+    conn.execute(
+        "INSERT INTO sync_meta (key, value) VALUES (?1, ?2)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value
+         WHERE CAST(sync_meta.value AS INTEGER) < CAST(excluded.value AS INTEGER)",
+        params![format!("peer:{device}"), upto.to_string()],
+    )?;
+    Ok(())
+}
+
 struct Merged {
     rows: usize,
     /// Fields turned away because their clock is broken or too far ahead of this device's.
     ahead: usize,
-    complete: bool,
 }
 
 /// What came of taking in a batch: what to show beside the other device's name.
@@ -2127,6 +2139,15 @@ mod tests {
         exchange(&pa, &pb);
         assert_eq!(b.projects(false).unwrap()[0].name, "After reset");
         assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn a_watermark_never_moves_back() {
+        let ((pa, _), _, _) = pair();
+        let engine = Engine::open(&pa).unwrap();
+        engine.take_in("peer", Batch { cells: Vec::new(), upto: 10 }).unwrap();
+        engine.take_in("peer", Batch { cells: Vec::new(), upto: 4 }).unwrap();
+        assert_eq!(engine.watermark("peer").unwrap(), 10);
     }
 
     #[test]
