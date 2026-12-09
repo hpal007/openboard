@@ -1205,3 +1205,33 @@ fn the_announced_group_changes_with_its_salt() {
     assert!(peer("", &key).is_in(&key), "an older build's record, with no salt, still matches");
     assert_eq!(key.tag(""), key.group());
 }
+
+#[test]
+fn three_devices_agree_on_renumbered_items_whatever_order_they_meet_in() {
+    for order in [[0, 1, 2], [2, 1, 0], [1, 0, 2]] {
+        let key = SyncKey::generate().unwrap();
+        let devices: Vec<Device> = (0..3).map(|_| temp_store()).collect();
+        for (path, _) in &devices {
+            Engine::open(path).unwrap().turn_on(&key).unwrap();
+        }
+        let project = devices[0].1.create_project("Website".into()).unwrap();
+        exchange(&devices[0].0, &devices[1].0);
+        exchange(&devices[1].0, &devices[2].0);
+        let lane = devices[0].1.lanes(project.id.clone()).unwrap()[1].id.clone();
+        for (_, store) in &devices {
+            store.create_task(lane.clone(), "Made apart".into(), false).unwrap();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let path = |i: usize| devices[order[i]].0.as_str();
+        for _ in 0..3 {
+            exchange(path(0), path(1));
+            exchange(path(1), path(2));
+            exchange(path(0), path(2));
+        }
+        let mut numbers: Vec<i64> = devices[0].1.tasks(project.id.clone()).unwrap().iter().map(|t| t.number).collect();
+        numbers.sort();
+        assert_eq!(numbers, vec![1, 2, 3], "order {order:?}");
+        assert_eq!(dump(&devices[0].0), dump(&devices[1].0), "order {order:?}");
+        assert_eq!(dump(&devices[0].0), dump(&devices[2].0), "order {order:?}");
+    }
+}
