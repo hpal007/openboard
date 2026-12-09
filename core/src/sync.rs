@@ -10,7 +10,7 @@
 //! running `openboard sync serve`, carries changes between devices that are never on at once, but
 //! nothing depends on it.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -384,14 +384,12 @@ impl Engine {
             .iter()
             .map(|(table, _)| columns(&tx, table).map(|cols| cols.into_iter().chain([DELETED.to_string()]).collect()))
             .collect::<Result<_, _>>()?;
-        tx.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('applying', 1)", [])?;
-        let mut seq: i64 = tx.query_row("SELECT coalesce(max(seq), 0) FROM sync_cell", [], |row| row.get(0))?;
-        let mut dirty: BTreeSet<(usize, String)> = BTreeSet::new();
         let mut unknown = 0;
+        // The newer fields of each row, by row.
+        let mut incoming: BTreeMap<(usize, String), Vec<Cell>> = BTreeMap::new();
         {
             let mut current =
                 tx.prepare("SELECT hlc, device FROM sync_cell WHERE tbl = ?1 AND row_id = ?2 AND col = ?3")?;
-            let mut write = tx.prepare(&format!("{CELL_COLUMNS} VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) {UPSERT}"))?;
             for cell in cells {
                 // Names from another device go into SQL, so only known tables and columns get through.
                 let Some(index) = TABLES.iter().position(|(table, _)| *table == cell.t) else {
@@ -405,26 +403,64 @@ impl Engine {
                 let have: Option<(i64, String)> = current
                     .query_row(params![cell.t, cell.r, cell.c], |row| Ok((row.get(0)?, row.get(1)?)))
                     .optional()?;
-                let newer = have.is_none_or(|(hlc, device)| (cell.h, cell.d.as_str()) > (hlc, device.as_str()));
-                if !newer {
-                    continue;
+                if have.is_none_or(|(hlc, device)| (cell.h, cell.d.as_str()) > (hlc, device.as_str())) {
+                    incoming.entry((index, cell.r.clone())).or_default().push(cell);
                 }
-                seq += 1;
-                let value: Value = cell.v.into();
-                write.execute(params![cell.t, cell.r, cell.c, value, cell.h, cell.d, seq])?;
-                dirty.insert((index, cell.r));
             }
         }
+        // Deletions first, children before parents, so a row deleted on the other device makes room
+        // (a pin, a label on a task) before the rows that replace it are written; then the rest,
+        // parents first.
+        let mut order: Vec<(bool, (usize, String))> = Vec::with_capacity(incoming.len());
+        for (row, cells) in &incoming {
+            let deleted = match cells.iter().find(|cell| cell.c == DELETED) {
+                Some(cell) => cell.v == Val::I(1),
+                None => tx
+                    .query_row(
+                        "SELECT value = 1 FROM sync_cell WHERE tbl = ?1 AND row_id = ?2 AND col = ?3",
+                        params![TABLES[row.0].0, row.1, DELETED],
+                        |r| r.get::<_, bool>(0),
+                    )
+                    .optional()?
+                    .unwrap_or(false),
+            };
+            order.push((deleted, row.clone()));
+        }
+        order.sort_by(|(a_deleted, a), (b_deleted, b)| {
+            b_deleted.cmp(a_deleted).then_with(|| if *a_deleted { b.cmp(a) } else { a.cmp(b) })
+        });
 
+        tx.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('applying', 1)", [])?;
+        let mut seq: i64 = tx.query_row("SELECT coalesce(max(seq), 0) FROM sync_cell", [], |row| row.get(0))?;
+        let mut rows = 0;
+        let mut failed = 0;
         let mut pin_conflicts = Vec::new();
-        for (index, row_id) in &dirty {
-            match materialize(&tx, *index, row_id, &known[*index]) {
-                Ok(()) => {}
-                Err(error) if is_unique_violation(&error) && TABLES[*index].0 == "pin" => {
-                    pin_conflicts.push(row_id.clone())
+        {
+            let mut write = tx.prepare(&format!("{CELL_COLUMNS} VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) {UPSERT}"))?;
+            for (_, (index, row_id)) in order {
+                let cells = incoming.remove(&(index, row_id.clone())).unwrap_or_default();
+                // Each row is taken in whole or not at all: its fields are kept only if the row could
+                // be written, so a row that can't be yet is sent again next time, and nothing here
+                // mistakes it for a deletion.
+                tx.execute_batch("SAVEPOINT sync_row")?;
+                let written = cells.into_iter().try_for_each(|cell| {
+                    seq += 1;
+                    let value: Value = cell.v.into();
+                    write.execute(params![cell.t, cell.r, cell.c, value, cell.h, cell.d, seq]).map(|_| ())
+                });
+                match written.and_then(|()| materialize(&tx, index, &row_id, &known[index])) {
+                    Ok(()) => rows += 1,
+                    Err(error) if is_unique_violation(&error) && TABLES[index].0 == "pin" => {
+                        rows += 1;
+                        pin_conflicts.push(row_id)
+                    }
+                    Err(error) => {
+                        log(|| format!("{} {row_id} waits: {error}", TABLES[index].0));
+                        tx.execute_batch("ROLLBACK TO sync_row")?;
+                        failed += 1;
+                    }
                 }
-                // A row that can't be written yet (its other fields are on their way) waits for the next sync.
-                Err(_) => {}
+                tx.execute_batch("RELEASE sync_row")?;
             }
         }
         tx.execute("DELETE FROM sync_meta WHERE key = 'applying'", [])?;
@@ -436,12 +472,12 @@ impl Engine {
         if unknown > 0 {
             log(|| format!("{unknown} fields from a newer app are kept back until this one is updated"));
         }
-        Ok(Merged { rows: dirty.len(), complete: unknown == 0 })
+        Ok(Merged { rows, complete: unknown == 0 && failed == 0 })
     }
 
-    /// Merges a batch and moves the watermark past it, unless some fields couldn't be taken in: then
-    /// the peer sends them again (with the rest, which merging skips) until this app is updated and
-    /// has the columns, so nothing a newer app wrote is lost.
+    /// Merges a batch and moves the watermark past it, unless some fields couldn't be taken in (a
+    /// column this app doesn't have yet, a row that can't be written yet): then the peer sends them
+    /// again (with the rest, which merging skips) until they can be, so nothing is lost.
     fn take_in(&self, from: &str, batch: Batch) -> Result<usize, CoreError> {
         let merged = self.merge(batch.cells)?;
         if merged.complete {
@@ -1860,6 +1896,62 @@ mod tests {
         assert_eq!(b.task_history(task.id.clone()).unwrap().len(), history);
         foreign_keys_hold(&pb);
         assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    fn insert_pin(store: &str, id: &str, project: &str, task: &str) {
+        let conn = Connection::open(store).unwrap();
+        conn.execute(
+            "INSERT INTO pin (id, project_id, task_id, sort_order) VALUES (?1, ?2, ?3, 0)",
+            params![id, project, task],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn unpinning_and_pinning_again_stays_pinned() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        let lane = a.lanes(project.id.clone()).unwrap()[1].id.clone();
+        let task = a.create_task(lane, "Pinned".into(), false).unwrap();
+        insert_pin(&pa, "zzzz", &project.id, &task.id);
+        exchange(&pa, &pb);
+        a.unpin_item(crate::model::PinKind::Task, task.id.clone()).unwrap();
+        // The new pin's id sorts before the old one's.
+        insert_pin(&pa, "aaaa", &project.id, &task.id);
+        exchange(&pa, &pb);
+        exchange(&pa, &pb);
+        for store in [&a, &b] {
+            let pins = store.pins(project.id.clone()).unwrap();
+            assert_eq!(pins.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), vec!["aaaa"]);
+        }
+        assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    fn cell(t: &str, r: &str, c: &str, v: Val, h: i64, d: &str) -> Cell {
+        Cell { t: t.into(), r: r.into(), c: c.into(), v, h, d: d.into() }
+    }
+
+    fn now_us() -> i64 {
+        SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_micros() as i64
+    }
+
+    #[test]
+    fn a_row_that_cant_be_written_is_neither_kept_nor_deleted() {
+        let ((pa, a), _, _) = pair();
+        let engine = Engine::open(&pa).unwrap();
+        let h = now_us();
+        // A project with only its id: its other fields are NOT NULL, so it can't be written.
+        let partial = vec![
+            cell("project", "p1", "id", Val::S("p1".into()), h, "peer"),
+            cell("project", "p1", DELETED, Val::I(0), h, "peer"),
+        ];
+        engine.take_in("peer", Batch { cells: partial, upto: 5 }).unwrap();
+        assert_eq!(engine.watermark("peer").unwrap(), 0, "the peer sends it again");
+        engine.refresh().unwrap();
+        let recorded: i64 =
+            engine.conn.query_row("SELECT count(*) FROM sync_cell WHERE row_id = 'p1'", [], |row| row.get(0)).unwrap();
+        assert_eq!(recorded, 0, "no fields kept and no deletion made up");
+        assert!(a.projects(true).unwrap().is_empty());
     }
 
     #[test]
