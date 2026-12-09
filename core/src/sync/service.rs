@@ -96,8 +96,16 @@ pub struct SyncStatus {
 
 #[derive(Clone)]
 pub(super) struct LanPeer {
+    /// The salt and the group hashed with it, from the announcement.
+    pub(super) salt: String,
     pub(super) group: String,
     pub(super) addresses: Vec<SocketAddr>,
+}
+
+impl LanPeer {
+    pub(super) fn is_in(&self, key: &SyncKey) -> bool {
+        key.tag(&self.salt) == self.group
+    }
 }
 
 #[derive(Default)]
@@ -218,7 +226,8 @@ impl SyncService {
         let state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
         let mut peers: Vec<SyncPeer> = state.peers.values().cloned().collect();
         peers.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.device_id.cmp(&b.device_id)));
-        let other_keys_nearby = state.lan.values().filter(|peer| Some(&peer.group) != state.group.as_ref()).count();
+        let other_keys_nearby =
+            state.lan.values().filter(|peer| state.key.as_ref().is_none_or(|key| !peer.is_in(key))).count();
         SyncStatus {
             key: state.key.as_ref().map(SyncKey::display),
             device_name: self.shared.name.clone(),
@@ -409,20 +418,24 @@ pub(super) fn random_name() -> String {
 
 /// Announces this device on the local network and keeps a list of the others there, only while
 /// sync is on: with no key there is no Bonjour at all (and so no local-network prompt). The
-/// announcement carries only the group (a hash of the key, needed to pick out the right devices)
-/// under a random name: the device's name and id travel only inside the encrypted hello.
+/// announcement carries only the group hashed with a fresh salt (enough to pick out the right
+/// devices, not to link the announcement across networks or hours) under a random name: the
+/// device's name and id travel only inside the encrypted hello.
 pub(super) fn discover(shared: &Arc<Shared>) {
-    let instance = random_name();
     while !shared.stopped() {
-        match shared.state.lock().ok().and_then(|s| s.group.clone()) {
-            Some(group) => announce(shared, &instance, &group),
+        match shared.state.lock().ok().and_then(|s| s.key.clone()) {
+            // A new name and salt each time, and at least every hour.
+            Some(key) => announce(shared, &random_name(), &key),
             None => std::thread::sleep(Duration::from_secs(1)),
         }
     }
 }
 
-/// Runs Bonjour for `group` until sync stops or the key changes.
-pub(super) fn announce(shared: &Arc<Shared>, instance: &str, group: &str) {
+/// Runs Bonjour for `key` until sync stops, the key changes, or an hour has passed.
+pub(super) fn announce(shared: &Arc<Shared>, instance: &str, key: &SyncKey) {
+    let group = key.group();
+    let salt = random_name();
+    let started = Instant::now();
     let Ok(daemon) = mdns_sd::ServiceDaemon::new() else {
         std::thread::sleep(Duration::from_secs(10));
         return;
@@ -433,7 +446,7 @@ pub(super) fn announce(shared: &Arc<Shared>, instance: &str, group: &str) {
         &format!("openboard-{instance}.local."),
         (),
         PORT,
-        &[("g", group)][..],
+        &[("g", key.tag(&salt).as_str()), ("s", salt.as_str())][..],
     )
     .map(mdns_sd::ServiceInfo::enable_addr_auto);
     let mine = mine.ok().and_then(|info| {
@@ -442,7 +455,10 @@ pub(super) fn announce(shared: &Arc<Shared>, instance: &str, group: &str) {
     });
     if let Ok(events) = daemon.browse(SERVICE_TYPE) {
         set_announcing(shared, true);
-        while !shared.stopped() && shared.state.lock().ok().and_then(|s| s.group.clone()).as_deref() == Some(group) {
+        while !shared.stopped()
+            && started.elapsed() < Duration::from_secs(3600)
+            && shared.state.lock().ok().and_then(|s| s.group.clone()) == Some(group.clone())
+        {
             match events.recv_timeout(Duration::from_secs(1)) {
                 Ok(mdns_sd::ServiceEvent::ServiceResolved(info)) => {
                     let fullname = info.get_fullname().to_string();
@@ -451,6 +467,7 @@ pub(super) fn announce(shared: &Arc<Shared>, instance: &str, group: &str) {
                     }
                     let port = info.get_port();
                     let peer = LanPeer {
+                        salt: info.get_property_val_str("s").unwrap_or("").to_string(),
                         group: info.get_property_val_str("g").unwrap_or("").to_string(),
                         addresses: info
                             .get_addresses_v4()
@@ -547,11 +564,10 @@ pub(super) fn run_rounds(shared: &Arc<Shared>, engine: Engine) {
 }
 
 pub(super) fn run_round(shared: &Shared, engine: &Engine, key: &SyncKey, tailnet: &[(String, IpAddr)]) {
-    let group = key.group();
     // Where to call, how it was found, and for a typed address, the address as typed.
     let mut candidates: Vec<(SocketAddr, &str, Option<String>)> = Vec::new();
     if let Ok(state) = shared.state.lock() {
-        for peer in state.lan.values().filter(|p| p.group == group) {
+        for peer in state.lan.values().filter(|p| p.is_in(key)) {
             candidates.extend(peer.addresses.iter().map(|a| (*a, "Wi-Fi", None)));
         }
     }

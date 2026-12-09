@@ -952,9 +952,11 @@ fn status_tells_devices_apart_and_counts_other_keys_nearby() {
     service.stop();
     {
         let mut state = service.shared.state.lock().unwrap();
-        state.group = Some("mine".into());
-        state.lan.insert("x".into(), LanPeer { group: "mine".into(), addresses: Vec::new() });
-        state.lan.insert("y".into(), LanPeer { group: "other".into(), addresses: Vec::new() });
+        let key = SyncKey::generate().unwrap();
+        let (mine, other) = (key.tag("5a17"), SyncKey::generate().unwrap().tag("5a17"));
+        state.key = Some(key);
+        state.lan.insert("x".into(), LanPeer { salt: "5a17".into(), group: mine, addresses: Vec::new() });
+        state.lan.insert("y".into(), LanPeer { salt: "5a17".into(), group: other, addresses: Vec::new() });
     }
     service.shared.record("device-1", "MacBook", "Wi-Fi", None);
     service.shared.record("device-2", "MacBook", "Wi-Fi", None);
@@ -1190,4 +1192,16 @@ fn devices_that_answered_last_time_are_called_first() {
     answered_first(&mut candidates, &answered);
     let order: Vec<u16> = candidates.iter().map(|(a, _, _)| a.port()).collect();
     assert_eq!(order, vec![3, 2, 1], "the newest answer first, then the rest as found");
+}
+
+#[test]
+fn the_announced_group_changes_with_its_salt() {
+    let key = SyncKey::generate().unwrap();
+    let other = SyncKey::generate().unwrap();
+    let peer = |salt: &str, key: &SyncKey| LanPeer { salt: salt.into(), group: key.tag(salt), addresses: Vec::new() };
+    assert!(peer("a1b2", &key).is_in(&key));
+    assert!(!peer("a1b2", &other).is_in(&key));
+    assert_ne!(key.tag("a1b2"), key.tag("c3d4"), "two announcements can't be linked");
+    assert!(peer("", &key).is_in(&key), "an older build's record, with no salt, still matches");
+    assert_eq!(key.tag(""), key.group());
 }

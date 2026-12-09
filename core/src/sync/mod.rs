@@ -326,7 +326,17 @@ impl SyncKey {
 
     /// A short public name for the group of devices sharing this key, so strangers are turned away early.
     fn group(&self) -> String {
-        let digest = Sha256::new().chain_update(b"openboard group").chain_update(self.0).finalize();
+        self.tag("")
+    }
+
+    /// The group as announced with `salt`: a new salt each time, so the announcement can't be
+    /// linked across networks or hours. With no salt it's the group itself (older builds).
+    fn tag(&self, salt: &str) -> String {
+        let digest = Sha256::new()
+            .chain_update(b"openboard group")
+            .chain_update(self.0)
+            .chain_update(salt.as_bytes())
+            .finalize();
         digest[..4].iter().map(|b| format!("{b:02x}")).collect()
     }
 
