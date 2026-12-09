@@ -57,6 +57,7 @@ const TABLES: &[(&str, &[&str])] = &[
 
 /// The wall clock in microseconds (milliseconds × 1000), so the +1 per written field in `clock_sql`
 /// runs ahead of real time by 1 µs, not 1 ms: a big import stays milliseconds ahead, not minutes.
+const NOW_MS: &str = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)";
 const NOW_US: &str = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER) * 1000";
 const DEVICE_SQL: &str = "(SELECT value FROM sync_meta WHERE key = 'device')";
 const SEQ_SQL: &str = "(SELECT coalesce(max(seq), 0) + 1 FROM sync_cell)";
@@ -467,6 +468,7 @@ impl Engine {
 
         resolve_pins(&tx, &pin_conflicts, &known[TABLES.iter().position(|(t, _)| *t == "pin").unwrap_or(0)])?;
         repair_references(&tx)?;
+        status_follows_lane(&tx)?;
         fix_keys_and_numbers(&tx)?;
         tx.commit()?;
         if unknown > 0 {
@@ -733,6 +735,22 @@ fn foreign_key_actions(conn: &Connection, table: &str) -> Result<HashMap<i64, (V
         entry.0.push(column);
     }
     Ok(actions)
+}
+
+/// A task's status is its lane's type, but the two are separate fields: a move to another lane on
+/// one device and a status change on another both win their own field. Settle it from the lane that
+/// won, as a local write so every device ends the same.
+fn status_follows_lane(conn: &Connection) -> Result<(), CoreError> {
+    conn.execute_batch(&format!(
+        "UPDATE task SET
+             status = (SELECT status FROM lane WHERE lane.id = task.lane_id),
+             completed_at = CASE WHEN (SELECT status FROM lane WHERE lane.id = task.lane_id) = 'done'
+                                 THEN coalesce(completed_at, {NOW_MS}) END
+         WHERE EXISTS (SELECT 1 FROM lane WHERE lane.id = task.lane_id AND (
+             lane.status IS NOT task.status
+             OR (lane.status = 'done') = (task.completed_at IS NULL)))"
+    ))?;
+    Ok(())
 }
 
 /// Two devices that made a project or a task while apart can pick the same key or number. The one
@@ -1952,6 +1970,27 @@ mod tests {
             engine.conn.query_row("SELECT count(*) FROM sync_cell WHERE row_id = 'p1'", [], |row| row.get(0)).unwrap();
         assert_eq!(recorded, 0, "no fields kept and no deletion made up");
         assert!(a.projects(true).unwrap().is_empty());
+    }
+
+    #[test]
+    fn status_follows_the_lane_after_moves_made_apart() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        let todo = a.lanes(project.id.clone()).unwrap()[1].id.clone();
+        let review = a.create_lane(project.id.clone(), "Review".into(), crate::model::TaskStatus::Todo).unwrap();
+        let task = a.create_task(todo.clone(), "Moved twice".into(), false).unwrap();
+        exchange(&pa, &pb);
+        b.set_task_status(task.id.clone(), crate::model::TaskStatus::Done).unwrap();
+        std::thread::sleep(Duration::from_millis(5));
+        a.move_task(task.id.clone(), review.id.clone(), 0).unwrap();
+        exchange(&pa, &pb);
+        exchange(&pa, &pb);
+        for store in [&a, &b] {
+            let t = task_on(store, &project.id, &task.id).unwrap();
+            assert_eq!(t.lane_id, review.id);
+            assert_eq!((t.status, t.completed_at), (crate::model::TaskStatus::Todo, None));
+        }
+        assert_eq!(dump(&pa), dump(&pb));
     }
 
     #[test]
