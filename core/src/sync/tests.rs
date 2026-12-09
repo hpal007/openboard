@@ -492,25 +492,33 @@ fn a_field_with_a_clock_far_ahead_is_turned_away() {
 }
 
 #[test]
-fn broken_clocks_already_recorded_are_dropped_and_recorded_again() {
+fn broken_clocks_already_recorded_are_stamped_again_not_dropped() {
     let conn = Connection::open_in_memory().unwrap();
     add_sync_tables(&conn).unwrap();
     conn.execute_batch(&format!(
-        "INSERT INTO sync_cell VALUES ('project', 'a', 'name', 'Fine', 5, 'd', 1);
+        "INSERT INTO sync_meta VALUES ('device', 'me');
+         INSERT INTO sync_cell VALUES ('project', 'a', 'name', 'Fine', 5, 'd', 1);
          INSERT INTO sync_cell VALUES ('project', 'b', 'name', 'Float', 9.3e18, 'd', 2);
-         INSERT INTO sync_cell VALUES ('project', 'c', 'name', 'Ahead', {}, 'd', 3);",
+         INSERT INTO sync_cell VALUES ('task', 'c', '{DELETED}', 1, {}, 'd', 100000);",
         now_us() + 3_600_000_000
     ))
     .unwrap();
+    let before = now_us() - 1000;
     check_sync_clocks(&conn).unwrap();
-    let rows: Vec<String> = conn
-        .prepare("SELECT row_id FROM sync_cell")
+    let rows: Vec<(String, Value, i64, String, i64)> = conn
+        .prepare("SELECT row_id, value, hlc, device, seq FROM sync_cell ORDER BY row_id")
         .unwrap()
-        .query_map([], |r| r.get(0))
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))
         .unwrap()
         .map(Result::unwrap)
         .collect();
-    assert_eq!(rows, vec!["a"]);
+    assert_eq!(rows[0], ("a".into(), Value::Text("Fine".into()), 5, "d".into(), 1));
+    for (row, value) in [(&rows[1], Value::Text("Float".into())), (&rows[2], Value::Integer(1))] {
+        assert_eq!(row.1, value, "the value stays, a deletion included");
+        assert!(row.2 >= before && row.2 <= now_us(), "stamped now");
+        assert_eq!(row.3, "me", "as this device's own write, so it's sent to the device that made it too");
+        assert!(row.4 > 100000, "change numbers never go back");
+    }
     assert!(conn.execute("INSERT INTO sync_cell VALUES ('project', 'd', 'name', 'x', 1.5, 'd', 4)", []).is_err());
 }
 

@@ -120,9 +120,12 @@ pub(crate) fn add_sync_tables(conn: &Connection) -> Result<(), CoreError> {
 }
 
 /// Clocks must be whole numbers in range: one huge value overflowed the next local clock into a
-/// floating-point number, after which nothing could be exported. Rebuilds `sync_cell` with a check,
-/// drops fields whose clock is broken or far ahead, and records the rows' current values again.
+/// floating-point number, after which nothing could be exported. Rebuilds `sync_cell` with a check.
+/// A field whose clock is broken or far ahead keeps its value (a deletion stays a deletion) and is
+/// stamped again now, as this device's own write with a change number after all the others, so it
+/// is sent everywhere again, the device that made it included, and no change number goes back.
 pub(crate) fn check_sync_clocks(conn: &Connection) -> Result<(), CoreError> {
+    let ok = format!("(typeof(hlc) = 'integer' AND hlc >= 0 AND hlc <= {NOW_US} + {MAX_AHEAD_US})");
     drop_triggers(conn)?;
     conn.execute_batch(&format!(
         "CREATE TABLE sync_cell_checked (
@@ -135,8 +138,11 @@ pub(crate) fn check_sync_clocks(conn: &Connection) -> Result<(), CoreError> {
             seq     INTEGER NOT NULL,
             PRIMARY KEY (tbl, row_id, col)
         ) WITHOUT ROWID;
-        INSERT INTO sync_cell_checked SELECT * FROM sync_cell
-            WHERE typeof(hlc) = 'integer' AND hlc >= 0 AND hlc <= {NOW_US} + {MAX_AHEAD_US};
+        INSERT INTO sync_cell_checked SELECT tbl, row_id, col, value,
+                CASE WHEN {ok} THEN hlc ELSE {NOW_US} END,
+                CASE WHEN {ok} THEN device ELSE coalesce((SELECT value FROM sync_meta WHERE key = 'device'), device) END,
+                CASE WHEN {ok} THEN seq ELSE (SELECT coalesce(max(seq), 0) + 1 FROM sync_cell) END
+            FROM sync_cell;
         DROP TABLE sync_cell;
         ALTER TABLE sync_cell_checked RENAME TO sync_cell;
         CREATE INDEX sync_cell_by_seq ON sync_cell (seq);
