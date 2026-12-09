@@ -53,7 +53,8 @@ then CPU and memory a minute after launch with the window open.
   with no account or server. Edits to different fields of one item both survive; for the same
   field the newest wins. An always-on machine running `openboard sync serve` can relay changes
   between Macs that are never on at the same time. On Windows, sync runs from the command for now:
-  `openboard sync join <key>`, then `openboard sync serve` while you work.
+  `openboard sync join` (paste the key when asked), then `openboard sync serve` while you work.
+  A task's History stays on the Mac where the change was made.
 - **Settings**: light, dark, or system; accent color; card density and what cards show; ten app
   icons in black and white.
 - **Agents**: the `openboard` command and its MCP server let Claude, Codex, or any agent list,

@@ -1690,6 +1690,21 @@ impl SyncService {
         Ok(key.display())
     }
 
+    /// Replaces the key with a new one, for when a device is lost or the key got out. This device
+    /// keeps syncing under the new key; every other device has to join again with it.
+    pub fn change_key(&self) -> Result<String, CoreError> {
+        let engine = Engine::open(&self.shared.path)?;
+        if engine.key()?.is_none() {
+            return Err(CoreError::invalid("Sync is off."));
+        }
+        let key = SyncKey::generate()?;
+        engine.turn_on(&key)?;
+        self.shared.load(&engine);
+        self.shared.state.lock().unwrap_or_else(|e| e.into_inner()).peers.clear();
+        self.sync_now();
+        Ok(key.display())
+    }
+
     /// Turns sync on with the key from another device.
     pub fn join(&self, key: String) -> Result<(), CoreError> {
         let key = SyncKey::parse(&key)?;
@@ -2025,6 +2040,28 @@ fn run_round(shared: &Shared, engine: &Engine, key: &SyncKey, tailnet: &[(String
 
 // MARK: - Command
 
+/// Reads a sync key from the first line of `input`.
+fn read_key(input: &mut dyn std::io::BufRead) -> Result<SyncKey, CoreError> {
+    let mut line = String::new();
+    input.read_line(&mut line).map_err(|e| CoreError::invalid(e.to_string()))?;
+    SyncKey::parse(line.trim())
+}
+
+/// What `openboard sync status` prints. The key only with `--show-key`, so a status check pasted
+/// into a chat or a bug report doesn't give it away.
+fn status_json(engine: &Engine, show_key: bool) -> Result<serde_json::Value, CoreError> {
+    let key = engine.key()?;
+    let mut json = serde_json::json!({
+        "on": key.is_some(),
+        "device": engine.device()?,
+        "other_devices": engine.other_devices()?,
+    });
+    if show_key {
+        json["key"] = serde_json::json!(key.map(|k| k.display()));
+    }
+    Ok(json)
+}
+
 /// `openboard sync …`, for a Mac without the app open, a Windows PC (whose app has no Sync tab yet),
 /// or an always-on Linux box.
 pub(crate) fn run_command(store_path: &str, args: &[String]) -> i32 {
@@ -2043,38 +2080,36 @@ pub(crate) fn run_command(store_path: &str, args: &[String]) -> i32 {
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "OpenBoard server".to_string());
     let result = match args.first().map(String::as_str) {
+        // Also how to change the key: the other devices then join with the new one.
         Some("new-key") => SyncKey::generate().and_then(|key| {
             engine.turn_on(&key)?;
             println!("{}", key.display());
             Ok(())
         }),
-        Some("join") if args.len() > 1 => SyncKey::parse(&args[1..].join("")).and_then(|key| {
-            engine.turn_on(&key)?;
-            println!("sync is on");
-            Ok(())
-        }),
-        Some("join") => Err(CoreError::invalid("Usage: openboard sync join <key>")),
+        // The key comes in on stdin, so it stays out of the shell's history and the process list.
+        Some("join") if args.len() > 1 => {
+            Err(CoreError::invalid("Paste the key when asked, or pipe it in: openboard sync join < key.txt"))
+        }
+        Some("join") => {
+            if std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+                eprint!("Sync key (from Settings › Sync on your other Mac): ");
+            }
+            read_key(&mut std::io::stdin().lock()).and_then(|key| {
+                engine.turn_on(&key)?;
+                println!("sync is on");
+                Ok(())
+            })
+        }
         Some("off") => engine.turn_off().map(|_| println!("sync is off")),
         Some("reset") => engine.reset().map(|_| println!("sync record rebuilt from this device's data")),
         Some("devices") => {
             let joined = args[1..].join("\n");
             engine.set_meta("other_devices", (!joined.is_empty()).then_some(joined.as_str())).map(|_| ())
         }
-        Some("status") => engine.key().and_then(|key| {
-            println!(
-                "{}",
-                serde_json::json!({
-                    "on": key.is_some(),
-                    "key": key.map(|k| k.display()),
-                    "device": engine.device()?,
-                    "other_devices": engine.other_devices()?,
-                })
-            );
-            Ok(())
-        }),
+        Some("status") => status_json(&engine, args.iter().any(|a| a == "--show-key")).map(|json| println!("{json}")),
         Some("serve") => {
             if engine.key().ok().flatten().is_none() {
-                return fail("Sync is off. Run `openboard sync join <key>` with the key from Settings › Sync.".into());
+                return fail("Sync is off. Run `openboard sync join` and paste the key from Settings › Sync.".into());
             }
             drop(engine);
             match SyncService::start(store_path.to_string(), name) {
@@ -2087,11 +2122,11 @@ pub(crate) fn run_command(store_path: &str, args: &[String]) -> i32 {
         _ => {
             println!(
                 "openboard sync new-key          turn sync on with a new key\n\
-                 openboard sync join <key>       turn sync on with another device's key\n\
+                 openboard sync join             turn sync on with another device's key (read from stdin)\n\
                  openboard sync off              stop syncing (the data stays)\n\
                  openboard sync reset            rebuild this device's sync record from its data\n\
                  openboard sync devices <host>…  addresses to try besides Wi-Fi and Tailscale\n\
-                 openboard sync status\n\
+                 openboard sync status [--show-key]\n\
                  openboard sync serve            stay running and sync (for an always-on machine)"
             );
             Ok(())
@@ -2964,6 +2999,32 @@ mod tests {
             assert_ne!(task_on(store, &first.id, &newer.id).unwrap().number, older.number);
         }
         assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn the_key_stays_out_of_status_and_argv() {
+        let ((pa, _), _, key) = pair();
+        let engine = Engine::open(&pa).unwrap();
+        assert!(status_json(&engine, false).unwrap().get("key").is_none());
+        assert_eq!(status_json(&engine, true).unwrap()["key"], key.display());
+        let typed = format!("{}\n", key.display().to_lowercase());
+        assert_eq!(read_key(&mut typed.as_bytes()).unwrap(), key);
+        let refused = run_command(&pa, &["join".to_string(), key.display()]);
+        assert_eq!(refused, 1, "a key on the command line is refused");
+    }
+
+    #[test]
+    fn changing_the_key_keeps_the_data_and_starts_a_new_group() {
+        let ((pa, a), _, key) = pair();
+        a.create_project("Website".into()).unwrap();
+        let service = SyncService::start(pa.clone(), "A".into()).unwrap();
+        let new = service.change_key().unwrap();
+        service.stop();
+        let engine = Engine::open(&pa).unwrap();
+        let now = engine.key().unwrap().unwrap();
+        assert_eq!(now.display(), new);
+        assert_ne!(now.group(), key.group());
+        assert_eq!(a.projects(false).unwrap().len(), 1);
     }
 
     #[test]

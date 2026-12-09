@@ -51,6 +51,19 @@ final class SyncController {
         perform { try $0.turnOff() }
     }
 
+    func changeKey() {
+        perform { _ = try $0.changeKey() }
+    }
+
+    /// Copies the key for this Mac only: not to the other devices' Universal Clipboard, and marked
+    /// concealed so clipboard managers leave it out of their history.
+    func copy(key: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.prepareForNewContents(with: .currentHostOnly)
+        pasteboard.setString(key, forType: .string)
+        pasteboard.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
+    }
+
     func setOtherDevices(_ text: String) {
         let addresses = text.split(whereSeparator: { $0 == "," || $0 == " " || $0.isNewline }).map(String.init)
         perform { try $0.setOtherDevices(addresses: addresses) }
@@ -77,6 +90,8 @@ struct SyncSettings: View {
     @ViewState private var joinKey = ""
     @ViewState private var otherDevices = ""
     @ViewState private var confirmingTurnOff = false
+    @ViewState private var confirmingNewKey = false
+    @ViewState private var showingKey = false
 
     var body: some View {
         Form {
@@ -106,6 +121,14 @@ struct SyncSettings: View {
             Button("Turn Off Sync", role: .destructive) { sync.turnOff() }
         } message: {
             Text("This Mac keeps its projects but stops getting changes from your other Macs.")
+        }
+        .confirmationDialog("Change the sync key?", isPresented: $confirmingNewKey) {
+            Button("Change Key", role: .destructive) {
+                sync.changeKey()
+                showingKey = true
+            }
+        } message: {
+            Text("Your other Macs stop syncing with this one until you enter the new key on each. A Mac you no longer have, or anyone who saw the old key, is left out.")
         }
     }
 
@@ -139,16 +162,21 @@ struct SyncSettings: View {
     @ViewBuilder private func syncing(key: String) -> some View {
         Section {
             LabeledContent("Sync key") {
-                Text(key)
-                    .font(.body.monospaced())
-                    .textSelection(.enabled)
+                if showingKey {
+                    Text(key)
+                        .font(.body.monospaced())
+                        .textSelection(.enabled)
+                } else {
+                    Text(String(key.map { $0 == "-" ? Character("-") : Character("•") }))
+                        .font(.body.monospaced())
+                        .foregroundStyle(.secondary)
+                }
             }
             HStack {
+                Button("Change Key…") { confirmingNewKey = true }
                 Spacer()
-                Button("Copy Key") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(key, forType: .string)
-                }
+                Button(showingKey ? "Hide Key" : "Show Key") { showingKey.toggle() }
+                Button("Copy Key") { sync.copy(key: key) }
                 Button("Sync Now") { sync.syncNow() }
             }
         } footer: {
