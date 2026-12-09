@@ -208,18 +208,38 @@ fn set_device(conn: &Connection, uuid: &str) -> Result<(), CoreError> {
     Ok(())
 }
 
-/// Which file on which disk the store is, so a copy can be told from the original.
+/// Which machine and which path the store is at, so a copy (to another Mac by Migration Assistant,
+/// or beside the original) can be told from the original. It doesn't depend on the file itself, so
+/// the file replaced at its path (a restore, `VACUUM INTO` and a rename, a fresh download) stays the
+/// same device.
 fn file_identity(path: &str) -> Option<String> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        std::fs::metadata(path).ok().map(|m| format!("{}:{}", m.dev(), m.ino()))
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = path;
-        None
-    }
+    let path = std::fs::canonicalize(path).ok()?;
+    Some(format!("host:{}:{}", host_id()?, path.display()))
+}
+
+/// A hash of this machine's hardware id (the platform UUID on a Mac, `machine-id` on Linux). None
+/// where there isn't one (Windows for now), and copies there aren't told apart.
+fn host_id() -> Option<String> {
+    static HOST: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    HOST.get_or_init(|| {
+        #[cfg(target_os = "macos")]
+        let id = std::process::Command::new("/usr/sbin/ioreg")
+            .args(["-rd1", "-c", "IOPlatformExpertDevice"])
+            .output()
+            .ok()
+            .and_then(|out| {
+                let text = String::from_utf8_lossy(&out.stdout).into_owned();
+                let line = text.lines().find(|l| l.contains("\"IOPlatformUUID\""))?.to_string();
+                line.rsplit('"').nth(1).map(str::to_string)
+            });
+        #[cfg(not(target_os = "macos"))]
+        let id = ["/etc/machine-id", "/var/lib/dbus/machine-id"]
+            .iter()
+            .find_map(|p| std::fs::read_to_string(p).ok())
+            .map(|s| s.trim().to_string());
+        id.filter(|id| !id.is_empty()).map(|id| hash_of(&format!("openboard host {id}")))
+    })
+    .clone()
 }
 
 fn now_us() -> i64 {
@@ -409,8 +429,12 @@ impl Engine {
         // device's id along, and the two would take each other for themselves and never sync. The
         // file's identity on disk tells a copy apart: the copy takes a new id.
         let file = file_identity(path);
-        let copied = ready && file.is_some() && engine.meta("device_file")?.is_some_and(|f| Some(f) != file);
-        if !ready || copied || (file.is_some() && engine.meta("device_file")?.is_none()) {
+        let recorded = engine.meta("device_file")?;
+        // A store recorded by an earlier build (by inode) just records where it is now.
+        let copied = ready
+            && file.is_some()
+            && recorded.as_ref().is_some_and(|f| f.starts_with("host:") && Some(f) != file.as_ref());
+        if !ready || copied || (file.is_some() && recorded != file) {
             let tx = Transaction::new_unchecked(&engine.conn, TransactionBehavior::Immediate)?;
             let uuid = match engine.meta("device")? {
                 Some(uuid) if !copied => uuid,
@@ -548,6 +572,24 @@ impl Engine {
         Ok(())
     }
 
+    /// A peer asked for this device's changes after a number this device hasn't reached: its store
+    /// was put back from a backup, in place, so it kept its id while its numbers went back. It takes
+    /// a new id: the peers then ask it for everything, and send it everything too, its own edits
+    /// that the restore lost included (a device is never sent what it wrote itself). This exchange
+    /// ends there, since it started under the old id; the next one runs under the new.
+    fn notice_restore(&self, since: i64) -> Result<(), CoreError> {
+        let seq: i64 = self.conn.query_row(&format!("SELECT {SEQ_SQL}"), [], |row| row.get(0))?;
+        if since <= seq {
+            return Ok(());
+        }
+        let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        set_device(&tx, &uuid::Uuid::new_v4().to_string())?;
+        tx.execute("UPDATE sync_clock SET seq = max(seq, ?1)", [since])?;
+        tx.commit()?;
+        log(|| format!("asked for changes after {since}, but this device is at {seq}: restored, so it takes a new id"));
+        Err(CoreError::invalid("This device's data was restored from a backup, so it syncs again as a new device."))
+    }
+
     fn watermark(&self, device: &str) -> Result<i64, CoreError> {
         watermark_in(&self.conn, device)
     }
@@ -562,6 +604,7 @@ impl Engine {
 
     /// The fields changed after `since`, leaving out what `peer` wrote itself.
     fn export(&self, since: i64, peer: &str) -> Result<Batch, CoreError> {
+        self.notice_restore(since)?;
         let tx = self.conn.unchecked_transaction()?;
         let upto: i64 = tx.query_row(&format!("SELECT {SEQ_SQL}"), [], |row| row.get(0))?;
         let cells = tx

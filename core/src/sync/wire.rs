@@ -25,6 +25,10 @@ pub(super) struct Hello {
     /// Missing in builds from before the field, which spoke version 1.
     #[serde(default = "first_protocol")]
     pub(super) protocol: u32,
+    /// A hash of the machine this device runs on, so two machines with one device id (a data file
+    /// copied before copies were detected) can be told apart from a device finding itself.
+    #[serde(default)]
+    pub(super) host: Option<String>,
 }
 
 pub(super) fn first_protocol() -> u32 {
@@ -37,7 +41,18 @@ impl Hello {
     }
 
     pub(super) fn new(device: String, name: &str) -> Self {
-        Self { device, name: name.to_string(), protocol: PROTOCOL }
+        Self { device, name: name.to_string(), protocol: PROTOCOL, host: host_id() }
+    }
+
+    /// An error to show when another machine has this device's id: its data file is a copy of this
+    /// one made before copies were told apart.
+    pub(super) fn same_id(&self, me: &Hello) -> Option<String> {
+        (self.device == me.device && self.host.is_some() && me.host.is_some() && self.host != me.host).then(|| {
+            format!(
+                "{} has this device's id: one data file is a copy of the other. Run `openboard sync reset` on one of them.",
+                self.name
+            )
+        })
     }
 
     /// An error to show when the two devices speak different versions.
@@ -267,6 +282,9 @@ pub(super) fn sync_as_client(
     channel.write(&me).map_err(failed)?;
     let them: Hello = channel.read().map_err(failed)?;
     channel.trusted();
+    if let Some(error) = them.same_id(&me) {
+        return Err((Some(them), error));
+    }
     if them.device == me.device {
         return Ok(Outcome::Myself);
     }
@@ -304,6 +322,9 @@ pub(super) fn sync_as_server(
     let them: Hello = channel.read().map_err(failed)?;
     channel.trusted();
     channel.write(me).map_err(failed)?;
+    if let Some(error) = them.same_id(me) {
+        return Err((Some(them), error));
+    }
     if them.device == me.device {
         return Ok(None);
     }

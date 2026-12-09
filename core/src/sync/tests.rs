@@ -27,8 +27,9 @@ fn exchange(a: &str, b: &str) {
     let a = Engine::open(a).unwrap();
     let b = Engine::open(b).unwrap();
     let (da, db_) = (a.device().unwrap(), b.device().unwrap());
-    let to_b = a.export(b.watermark(&da).unwrap(), &db_).unwrap();
-    let to_a = b.export(a.watermark(&db_).unwrap(), &da).unwrap();
+    let (b_asks, a_asks) = (b.watermark(&da).unwrap(), a.watermark(&db_).unwrap());
+    // A device that finds it was restored ends the exchange (see `notice_restore`).
+    let (Ok(to_b), Ok(to_a)) = (a.export(b_asks, &db_), b.export(a_asks, &da)) else { return };
     b.take_in(&da, to_b).unwrap();
     a.take_in(&db_, to_a).unwrap();
 }
@@ -1116,4 +1117,65 @@ fn values_from_a_newer_app_wait_and_dont_break_loading() {
     assert_eq!(engine.data_version(), version, "nothing written");
     assert_eq!(a.tasks(project.id.clone()).unwrap().len(), 1);
     assert_eq!(a.projects(false).unwrap().len(), 1);
+}
+
+#[test]
+fn a_store_restored_in_place_is_asked_for_everything_again() {
+    let ((pa, a), (pb, b), _) = pair();
+    let project = a.create_project("Website".into()).unwrap();
+    exchange(&pa, &pb);
+    let backup = format!("{pa}.backup");
+    Connection::open(&pa).unwrap().execute("VACUUM INTO ?1", [&backup]).unwrap();
+    for name in ["One", "Two", "Three"] {
+        a.rename_project(project.id.clone(), name.into()).unwrap();
+        exchange(&pa, &pb);
+    }
+    drop(a);
+    // Restored over the same file (same path, same inode), as `cp` or `rsync --inplace` would.
+    for side in ["-wal", "-shm"] {
+        let _ = std::fs::remove_file(format!("{pa}{side}"));
+    }
+    std::fs::write(&pa, std::fs::read(&backup).unwrap()).unwrap();
+    let a = ProjectStore::open(pa.clone()).unwrap();
+    // The app syncs right after it starts, before much is edited.
+    exchange(&pa, &pb);
+    let lane = a.lanes(project.id.clone()).unwrap()[1].id.clone();
+    let task = a.create_task(lane, "Made after the restore".into(), false).unwrap();
+    exchange(&pa, &pb);
+    exchange(&pa, &pb);
+    assert_eq!(a.projects(false).unwrap()[0].name, "Three", "what the restore lost comes back");
+    assert!(task_on(&b, &project.id, &task.id).is_some());
+    assert_eq!(dump(&pa), dump(&pb));
+}
+
+#[test]
+fn a_file_replaced_at_its_path_is_the_same_device() {
+    let ((pa, _), _, _) = pair();
+    let original = Engine::open(&pa).unwrap().device().unwrap();
+    let fresh = format!("{pa}.fresh");
+    Connection::open(&pa).unwrap().execute("VACUUM INTO ?1", [&fresh]).unwrap();
+    for side in ["-wal", "-shm"] {
+        let _ = std::fs::remove_file(format!("{pa}{side}"));
+    }
+    std::fs::rename(&fresh, &pa).unwrap();
+    assert_eq!(Engine::open(&pa).unwrap().device().unwrap(), original);
+}
+
+#[test]
+fn two_machines_with_one_device_id_are_told_so() {
+    let ((pa, _), (pb, _), key) = pair();
+    let device = Engine::open(&pa).unwrap().device().unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let server_key = key.clone();
+    let server = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let clone = Hello { host: Some("another-mac".into()), ..Hello::new(device, "Old Mac") };
+        sync_as_server(|| Engine::open(&pb), &server_key, &clone, stream).map(|_| ())
+    });
+    let engine = Engine::open(&pa).unwrap();
+    let outcome = sync_as_client(&engine, &key, "A", address, &HashSet::new());
+    let Err((_, message)) = outcome else { panic!("expected an error") };
+    assert!(message.contains("sync reset"), "{message}");
+    let _ = server.join().unwrap();
 }
