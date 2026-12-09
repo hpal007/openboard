@@ -1429,15 +1429,13 @@ impl SyncService {
             state: Mutex::new(State::default()),
             signal: Condvar::new(),
         });
-        let device = engine.device()?;
         {
             let shared = shared.clone();
             std::thread::spawn(move || listen(&shared));
         }
         {
             let shared = shared.clone();
-            let device = device.clone();
-            std::thread::spawn(move || discover(&shared, &device));
+            std::thread::spawn(move || discover(&shared));
         }
         {
             let shared = shared.clone();
@@ -1610,10 +1608,20 @@ fn set_listening(shared: &Shared, listening: bool) {
     }
 }
 
-/// Announces this device on the local network and keeps a list of the others there.
-fn discover(shared: &Arc<Shared>, device: &str) {
+/// A random name for this launch's announcement, so nothing in it follows the device around.
+fn random_name() -> String {
+    let mut bytes = [0u8; 6];
+    let _ = getrandom::fill(&mut bytes);
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Announces this device on the local network and keeps a list of the others there. The
+/// announcement carries only the group (a hash of the key, needed to pick out the right devices)
+/// under a random name: the device's name and id travel only inside the encrypted hello.
+fn discover(shared: &Arc<Shared>) {
     let Ok(daemon) = mdns_sd::ServiceDaemon::new() else { return };
     let Ok(events) = daemon.browse(SERVICE_TYPE) else { return };
+    let instance = random_name();
     let mut announced: Option<(String, String)> = None; // (group, full name)
     while !shared.stopped() {
         let group = shared.state.lock().ok().and_then(|s| s.group.clone());
@@ -1622,9 +1630,9 @@ fn discover(shared: &Arc<Shared>, device: &str) {
                 let _ = daemon.unregister(&fullname);
             }
             if let Some(group) = group {
-                let host = format!("openboard-{}.local.", &device[..device.len().min(8)]);
-                let properties = [("g", group.as_str()), ("d", device), ("n", shared.name.as_str())];
-                if let Ok(info) = mdns_sd::ServiceInfo::new(SERVICE_TYPE, device, &host, (), PORT, &properties[..]) {
+                let host = format!("openboard-{instance}.local.");
+                let properties = [("g", group.as_str())];
+                if let Ok(info) = mdns_sd::ServiceInfo::new(SERVICE_TYPE, &instance, &host, (), PORT, &properties[..]) {
                     let info = info.enable_addr_auto();
                     let fullname = info.get_fullname().to_string();
                     if daemon.register(info).is_ok() {
@@ -1635,8 +1643,8 @@ fn discover(shared: &Arc<Shared>, device: &str) {
         }
         match events.recv_timeout(Duration::from_secs(1)) {
             Ok(mdns_sd::ServiceEvent::ServiceResolved(info)) => {
-                let peer_device = info.get_property_val_str("d").unwrap_or("").to_string();
-                if peer_device.is_empty() || peer_device == device {
+                let fullname = info.get_fullname().to_string();
+                if announced.as_ref().is_some_and(|(_, mine)| *mine == fullname) {
                     continue;
                 }
                 let port = info.get_port();
@@ -1649,7 +1657,7 @@ fn discover(shared: &Arc<Shared>, device: &str) {
                         .collect(),
                 };
                 if let Ok(mut state) = shared.state.lock() {
-                    state.lan.insert(info.get_fullname().to_string(), peer);
+                    state.lan.insert(fullname, peer);
                     state.wake = true;
                 }
                 shared.signal.notify_all();
