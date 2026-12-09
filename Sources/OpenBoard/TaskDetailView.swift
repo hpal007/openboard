@@ -211,7 +211,7 @@ struct TaskDetailView: View {
         .onChange(of: task) { old, new in
             // Another work item selected: save this one's typing, then show the new one.
             if old.id != new.id {
-                saveText()
+                saveText(from: old)
                 // Stop editing the title, so typing doesn't carry on into the next item's.
                 if let window = NSApp.keyWindow, (window.firstResponder as? NSTextView)?.isFieldEditor == true {
                     window.makeFirstResponder(nil)
@@ -236,14 +236,19 @@ struct TaskDetailView: View {
         pendingTextSave = Task {
             try? await Task.sleep(for: Self.typingPause)
             guard !Task.isCancelled else { return }
-            model.save(draft)
+            model.save(draft, from: task)
         }
     }
 
     private func saveText() {
+        saveText(from: task)
+    }
+
+    /// `base` is the task the draft was made from: `task`, except just after another one was selected.
+    private func saveText(from base: TaskItem) {
         pendingTextSave?.cancel()
         pendingTextSave = nil
-        model.save(draft)
+        model.save(draft, from: base)
     }
 
     private var breadcrumb: some View {

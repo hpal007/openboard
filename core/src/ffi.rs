@@ -201,6 +201,7 @@ fn dispatch(store: &ProjectStore, method: &str, args: &Value) -> Result<Result<V
         "tasks" => to_json(store.tasks(a.get("project_id")?)),
         "create_task" => to_json(store.create_task(a.get("lane_id")?, a.get("title")?, a.get("at_top")?)),
         "update_task" => to_json(store.update_task(a.get::<TaskItem>("task")?)),
+        "update_task_from" => to_json(store.update_task_from(a.get::<TaskItem>("base")?, a.get::<TaskItem>("task")?)),
         "move_task" => to_json(store.move_task(a.get("id")?, a.get("lane_id")?, a.get("index")?)),
         "set_task_status" => to_json(store.set_task_status(a.get("id")?, a.get::<TaskStatus>("status")?)),
         "delete_task" => to_json(store.delete_task(a.get("id")?)),
@@ -317,6 +318,12 @@ mod tests {
         let saved = ok(call(&store, "update_task", &json!({ "task": task })));
         assert_eq!(saved["priority"], "high");
         assert_eq!(saved["due_date"], "2026-12-01");
+        let mut stale = task.clone();
+        stale["priority"] = json!("none");
+        let mut renamed = stale.clone();
+        renamed["title"] = json!("Write more");
+        let patched = ok(call(&store, "update_task_from", &json!({ "base": stale, "task": renamed })));
+        assert_eq!((&patched["title"], &patched["priority"]), (&json!("Write more"), &json!("high")));
 
         let found = ok(call(&store, "search", &json!({ "query": "write", "limit": 10 })));
         assert_eq!(found["tasks"].as_array().unwrap().len(), 1);
