@@ -21,6 +21,7 @@ const MIGRATIONS: &[Migration] = &[
     add_task_archive,
     crate::sync::add_sync_tables,
     crate::sync::check_sync_clocks,
+    crate::sync::compact_sync_cell,
 ];
 
 pub(crate) const DEFAULT_LANES: [(&str, TaskStatus); 4] = [
@@ -59,6 +60,10 @@ pub(crate) fn prepare(conn: &Connection) -> Result<(), CoreError> {
         migrate(&transaction)?;
         transaction.pragma_update(None, "user_version", index as i64 + 1)?;
         transaction.commit()?;
+    }
+    if applied < MIGRATIONS.len() {
+        // A changed table needs new sync triggers before anything writes to it.
+        crate::sync::after_migrations(conn)?;
     }
     Ok(())
 }

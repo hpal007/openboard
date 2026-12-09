@@ -72,21 +72,21 @@ const TABLES: &[(&str, &[&str])] = &[
     ("pin", &["id"]),
 ];
 
-/// The wall clock in microseconds (milliseconds × 1000), so the +1 per written field in `clock_sql`
+/// The wall clock in microseconds (milliseconds × 1000), so the +1 per local write in `TICK`
 /// runs ahead of real time by 1 µs, not 1 ms: a big import stays milliseconds ahead, not minutes.
 const NOW_MS: &str = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)";
 const NOW_US: &str = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER) * 1000";
-const DEVICE_SQL: &str = "(SELECT value FROM sync_meta WHERE key = 'device')";
-const SEQ_SQL: &str = "(SELECT coalesce(max(seq), 0) + 1 FROM sync_cell)";
+/// `sync_clock` is one row: the newest clock this device knows, its newest change number, and its
+/// own id in `sync_device`. Every local write moves the clock and the number on first (`TICK`),
+/// then stamps its fields with them, so neither needs an index over every field to find.
+const TICK: &str = "UPDATE sync_clock SET hlc = max(CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER) * 1000, hlc + 1), seq = seq + 1;";
+const HLC_SQL: &str = "(SELECT hlc FROM sync_clock)";
+const SEQ_SQL: &str = "(SELECT seq FROM sync_clock)";
+const DEVICE_SQL: &str = "(SELECT device FROM sync_clock)";
 const NOT_APPLYING: &str = "(SELECT 1 FROM sync_meta WHERE key = 'applying') IS NULL";
 const CELL_COLUMNS: &str = "INSERT INTO sync_cell (tbl, row_id, col, value, hlc, device, seq)";
 const UPSERT: &str = "ON CONFLICT (tbl, row_id, col) DO UPDATE SET value = excluded.value, hlc = excluded.hlc, \
      device = excluded.device, seq = excluded.seq";
-
-/// Later than every write this device knows, and never behind the wall clock.
-fn clock_sql() -> String {
-    format!("max({NOW_US}, (SELECT coalesce(max(hlc), 0) + 1 FROM sync_cell))")
-}
 
 pub(crate) fn add_sync_tables(conn: &Connection) -> Result<(), CoreError> {
     conn.execute_batch(
@@ -132,10 +132,62 @@ pub(crate) fn check_sync_clocks(conn: &Connection) -> Result<(), CoreError> {
         CREATE INDEX sync_cell_by_seq ON sync_cell (seq);
         CREATE INDEX sync_cell_by_hlc ON sync_cell (hlc);"
     ))?;
+    // The triggers come back, and the dropped rows are recorded again, in `after_migrations`.
+    Ok(())
+}
+
+/// A smaller record: each device's id is stored once (`sync_device`) and fields refer to it by
+/// number, and the clock and change number live in one row (`sync_clock`) instead of being found
+/// through an index over every field. 4,000 tasks went from 25 MB of sync record to about half.
+pub(crate) fn compact_sync_cell(conn: &Connection) -> Result<(), CoreError> {
+    drop_triggers(conn)?;
+    conn.execute_batch(&format!(
+        "CREATE TABLE sync_device (id INTEGER PRIMARY KEY, uuid TEXT NOT NULL UNIQUE);
+        INSERT INTO sync_device (uuid) SELECT DISTINCT device FROM sync_cell;
+        INSERT OR IGNORE INTO sync_device (uuid) SELECT value FROM sync_meta WHERE key = 'device';
+        CREATE TABLE sync_clock (hlc INTEGER NOT NULL, seq INTEGER NOT NULL, device INTEGER NOT NULL);
+        INSERT INTO sync_clock SELECT
+            coalesce((SELECT max(hlc) FROM sync_cell), 0),
+            coalesce((SELECT max(seq) FROM sync_cell), 0),
+            coalesce((SELECT d.id FROM sync_device d JOIN sync_meta m ON m.key = 'device' AND m.value = d.uuid), 0);
+        CREATE TABLE sync_cell_compact (
+            tbl     TEXT NOT NULL,
+            row_id  TEXT NOT NULL,
+            col     TEXT NOT NULL,
+            value,
+            hlc     INTEGER NOT NULL CHECK (typeof(hlc) = 'integer' AND hlc >= 0 AND hlc < {MAX_HLC}),
+            device  INTEGER NOT NULL,
+            seq     INTEGER NOT NULL,
+            PRIMARY KEY (tbl, row_id, col)
+        ) WITHOUT ROWID;
+        INSERT INTO sync_cell_compact
+            SELECT c.tbl, c.row_id, c.col, c.value, c.hlc, d.id, c.seq FROM sync_cell c JOIN sync_device d ON d.uuid = c.device;
+        DROP TABLE sync_cell;
+        ALTER TABLE sync_cell_compact RENAME TO sync_cell;
+        CREATE INDEX sync_cell_by_seq ON sync_cell (seq);
+        -- A deleted row needs only its deletion mark.
+        DELETE FROM sync_cell WHERE col != '{DELETED}' AND EXISTS (SELECT 1 FROM sync_cell d
+            WHERE d.tbl = sync_cell.tbl AND d.row_id = sync_cell.row_id AND d.col = '{DELETED}' AND d.value = 1);"
+    ))?;
+    Ok(())
+}
+
+/// After an app update changed the schema: the triggers again, and anything they missed recorded.
+pub(crate) fn after_migrations(conn: &Connection) -> Result<(), CoreError> {
     if conn.query_row("SELECT 1 FROM sync_meta WHERE key = 'key'", [], |_| Ok(())).optional()?.is_some() {
-        install_triggers(conn)?;
-        reconcile(conn)?;
+        let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+        install_triggers(&tx)?;
+        reconcile(&tx)?;
+        tx.commit()?;
     }
+    Ok(())
+}
+
+/// Makes `uuid` this device's id: in `sync_meta`, in `sync_device`, and in the clock row.
+fn set_device(conn: &Connection, uuid: &str) -> Result<(), CoreError> {
+    conn.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('device', ?1)", [uuid])?;
+    conn.execute("INSERT OR IGNORE INTO sync_device (uuid) VALUES (?1)", [uuid])?;
+    conn.execute("UPDATE sync_clock SET device = (SELECT id FROM sync_device WHERE uuid = ?1)", [uuid])?;
     Ok(())
 }
 
@@ -316,11 +368,17 @@ impl Engine {
         db::prepare(&conn)?;
         let engine = Self { conn };
         // Only write when needed: opening for a status check shouldn't wait on a sync in progress.
-        if engine.meta("device")?.is_none() {
-            engine.conn.execute(
-                "INSERT OR IGNORE INTO sync_meta (key, value) VALUES ('device', ?1)",
-                [uuid::Uuid::new_v4().to_string()],
-            )?;
+        let ready: bool = engine.conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM sync_clock c JOIN sync_device d ON d.id = c.device
+                                JOIN sync_meta m ON m.key = 'device' AND m.value = d.uuid)",
+            [],
+            |row| row.get(0),
+        )?;
+        if !ready {
+            let tx = Transaction::new_unchecked(&engine.conn, TransactionBehavior::Immediate)?;
+            let uuid = engine.meta("device")?.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+            set_device(&tx, &uuid)?;
+            tx.commit()?;
         }
         Ok(engine)
     }
@@ -371,6 +429,16 @@ impl Engine {
             .unwrap_or(0)
     }
 
+    /// Whether the triggers are in place and were made for the tables as they are now.
+    fn triggers_current(&self) -> Result<bool, CoreError> {
+        let installed: i64 = self.conn.query_row(
+            "SELECT count(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'sync\\_%' ESCAPE '\\'",
+            [],
+            |row| row.get(0),
+        )?;
+        Ok(installed == 3 * TABLES.len() as i64 && self.meta("triggers")? == Some(triggers_hash(&self.conn)?))
+    }
+
     /// Starts recording edits, and records the data already there.
     fn turn_on(&self, key: &SyncKey) -> Result<(), CoreError> {
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
@@ -381,9 +449,10 @@ impl Engine {
         Ok(())
     }
 
-    /// Makes sure the triggers match the current tables, after an app update added a column.
+    /// Makes sure the triggers match the current tables, after an app update added a column. Does
+    /// nothing (and no recording again) while they already do.
     fn refresh(&self) -> Result<(), CoreError> {
-        if self.key()?.is_none() {
+        if self.key()?.is_none() || self.triggers_current()? {
             return Ok(());
         }
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
@@ -407,9 +476,8 @@ impl Engine {
     fn reset(&self) -> Result<(), CoreError> {
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
         tx.execute_batch("DELETE FROM sync_cell; DELETE FROM sync_meta WHERE key LIKE 'peer:%';")?;
-        // A new name too, so the other devices ask this one for everything again instead of
-        // waiting for change numbers it has started over below.
-        tx.execute("UPDATE sync_meta SET value = ?1 WHERE key = 'device'", [uuid::Uuid::new_v4().to_string()])?;
+        // A new id too, so the other devices ask this one for everything again.
+        set_device(&tx, &uuid::Uuid::new_v4().to_string())?;
         if tx.query_row("SELECT 1 FROM sync_meta WHERE key = 'key'", [], |_| Ok(())).optional()?.is_some() {
             install_triggers(&tx)?;
             reconcile(&tx)?;
@@ -425,9 +493,12 @@ impl Engine {
     /// The fields changed after `since`, leaving out what `peer` wrote itself.
     fn export(&self, since: i64, peer: &str) -> Result<Batch, CoreError> {
         let tx = self.conn.unchecked_transaction()?;
-        let upto: i64 = tx.query_row("SELECT coalesce(max(seq), 0) FROM sync_cell", [], |row| row.get(0))?;
+        let upto: i64 = tx.query_row(&format!("SELECT {SEQ_SQL}"), [], |row| row.get(0))?;
         let cells = tx
-            .prepare("SELECT tbl, row_id, col, value, hlc, device FROM sync_cell WHERE seq > ?1 AND device != ?2 ORDER BY seq")?
+            .prepare(
+                "SELECT c.tbl, c.row_id, c.col, c.value, c.hlc, d.uuid FROM sync_cell c JOIN sync_device d ON d.id = c.device
+                 WHERE c.seq > ?1 AND d.uuid != ?2 ORDER BY c.seq",
+            )?
             .query_map(params![since, peer], |row| {
                 Ok(Cell {
                     t: row.get(0)?,
@@ -472,8 +543,10 @@ impl Engine {
         // The newer fields of each row, by row.
         let mut incoming: BTreeMap<(usize, String), Vec<Cell>> = BTreeMap::new();
         {
-            let mut current =
-                tx.prepare("SELECT hlc, device FROM sync_cell WHERE tbl = ?1 AND row_id = ?2 AND col = ?3")?;
+            let mut current = tx.prepare(
+                "SELECT c.hlc, d.uuid FROM sync_cell c JOIN sync_device d ON d.id = c.device
+                 WHERE c.tbl = ?1 AND c.row_id = ?2 AND c.col = ?3",
+            )?;
             for cell in cells {
                 // Names from another device go into SQL, so only known tables and columns get through.
                 let Some(index) = TABLES.iter().position(|(table, _)| *table == cell.t) else {
@@ -532,7 +605,9 @@ impl Engine {
         }
 
         tx.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('applying', 1)", [])?;
-        let mut seq: i64 = tx.query_row("SELECT coalesce(max(seq), 0) FROM sync_cell", [], |row| row.get(0))?;
+        let mut seq: i64 = tx.query_row(&format!("SELECT {SEQ_SQL}"), [], |row| row.get(0))?;
+        let mut newest: i64 = 0;
+        let mut devices: HashMap<String, i64> = HashMap::new();
         let mut rows = 0;
         let mut failed = 0;
         let mut pin_conflicts = Vec::new();
@@ -546,8 +621,19 @@ impl Engine {
                 tx.execute_batch("SAVEPOINT sync_row")?;
                 let written = cells.into_iter().try_for_each(|cell| {
                     seq += 1;
+                    newest = newest.max(cell.h);
+                    let device = match devices.get(&cell.d) {
+                        Some(id) => *id,
+                        None => {
+                            tx.execute("INSERT OR IGNORE INTO sync_device (uuid) VALUES (?1)", [&cell.d])?;
+                            let id =
+                                tx.query_row("SELECT id FROM sync_device WHERE uuid = ?1", [&cell.d], |r| r.get(0))?;
+                            devices.insert(cell.d.clone(), id);
+                            id
+                        }
+                    };
                     let value: Value = cell.v.into();
-                    write.execute(params![cell.t, cell.r, cell.c, value, cell.h, cell.d, seq]).map(|_| ())
+                    write.execute(params![cell.t, cell.r, cell.c, value, cell.h, device, seq]).map(|_| ())
                 });
                 match written.and_then(|()| materialize(&tx, index, &row_id, &known[index])) {
                     Ok(()) => rows += 1,
@@ -565,6 +651,8 @@ impl Engine {
             }
         }
         tx.execute("DELETE FROM sync_meta WHERE key = 'applying'", [])?;
+        // The next local write comes after everything taken in, by clock and by number.
+        tx.execute("UPDATE sync_clock SET hlc = max(hlc, ?1), seq = max(seq, ?2)", params![newest, seq])?;
 
         resolve_pins(&tx, &pin_conflicts, &known[TABLES.iter().position(|(t, _)| *t == "pin").unwrap_or(0)])?;
         repair_references(&tx)?;
@@ -699,47 +787,68 @@ fn drop_triggers(conn: &Connection) -> Result<(), CoreError> {
     Ok(())
 }
 
-fn install_triggers(conn: &Connection) -> Result<(), CoreError> {
-    let clock = clock_sql();
+/// The triggers that record every local write of a synced table, in order. One statement per
+/// firing: move the clock on, then write all the changed fields with it.
+fn trigger_sql(conn: &Connection) -> Result<String, CoreError> {
+    let mut sql = String::new();
     for (table, keys) in TABLES {
         let cols = columns(conn, table)?;
         let new_row = row_expr("NEW", keys);
         let old_row = row_expr("OLD", keys);
-        let value_of = |row: &str, col: &str, value: &str| {
+        let write = |row: &str, fields: &str| {
             format!(
-                "{CELL_COLUMNS} VALUES ('{table}', {row}, '{col}', {value}, {clock}, {DEVICE_SQL}, {SEQ_SQL}) {UPSERT};"
+                "{CELL_COLUMNS} SELECT '{table}', {row}, c, v, {HLC_SQL}, {DEVICE_SQL}, {SEQ_SQL} FROM ({fields}) WHERE true {UPSERT};"
             )
         };
-        let mut on_insert: Vec<String> = cols.iter().map(|c| value_of(&new_row, c, &format!("NEW.\"{c}\""))).collect();
-        on_insert.push(value_of(&new_row, DELETED, "0"));
-        let on_update: Vec<String> = cols
+        let inserted: Vec<String> = cols
             .iter()
-            .map(|c| {
-                format!(
-                    "{CELL_COLUMNS} SELECT '{table}', {new_row}, '{c}', NEW.\"{c}\", {clock}, {DEVICE_SQL}, {SEQ_SQL} \
-                     WHERE OLD.\"{c}\" IS NOT NEW.\"{c}\" {UPSERT};"
-                )
-            })
+            .map(|c| format!("SELECT '{c}' AS c, NEW.\"{c}\" AS v"))
+            .chain([format!("SELECT '{DELETED}', 0")])
             .collect();
-        let on_delete = value_of(&old_row, DELETED, "1");
-        conn.execute_batch(&format!(
-            "DROP TRIGGER IF EXISTS sync_{table}_insert;
-             DROP TRIGGER IF EXISTS sync_{table}_update;
-             DROP TRIGGER IF EXISTS sync_{table}_delete;
-             CREATE TRIGGER sync_{table}_insert AFTER INSERT ON \"{table}\" WHEN {NOT_APPLYING} BEGIN {} END;
-             CREATE TRIGGER sync_{table}_update AFTER UPDATE ON \"{table}\" WHEN {NOT_APPLYING} BEGIN {} END;
-             CREATE TRIGGER sync_{table}_delete AFTER DELETE ON \"{table}\" WHEN {NOT_APPLYING} BEGIN {on_delete} END;",
-            on_insert.join(" "),
-            on_update.join(" "),
-        ))?;
+        let updated: Vec<String> = cols
+            .iter()
+            .map(|c| format!("SELECT '{c}' AS c, NEW.\"{c}\" AS v WHERE OLD.\"{c}\" IS NOT NEW.\"{c}\""))
+            .collect();
+        let changed = cols.iter().map(|c| format!("OLD.\"{c}\" IS NOT NEW.\"{c}\"")).collect::<Vec<_>>().join(" OR ");
+        sql.push_str(&format!(
+            "CREATE TRIGGER sync_{table}_insert AFTER INSERT ON \"{table}\" WHEN {NOT_APPLYING}
+                 BEGIN {TICK} {} END;
+             CREATE TRIGGER sync_{table}_update AFTER UPDATE ON \"{table}\" WHEN {NOT_APPLYING} AND ({changed})
+                 BEGIN {TICK} {} END;
+             CREATE TRIGGER sync_{table}_delete AFTER DELETE ON \"{table}\" WHEN {NOT_APPLYING}
+                 BEGIN {TICK} {CELL_COLUMNS} VALUES ('{table}', {old_row}, '{DELETED}', 1, {HLC_SQL}, {DEVICE_SQL}, {SEQ_SQL}) {UPSERT};
+                 DELETE FROM sync_cell WHERE tbl = '{table}' AND row_id = {old_row} AND col != '{DELETED}'; END;\n",
+            write(&new_row, &inserted.join(" UNION ALL ")),
+            write(&new_row, &updated.join(" UNION ALL ")),
+        ));
     }
+    Ok(sql)
+}
+
+fn hash_of(sql: &str) -> String {
+    Sha256::digest(sql.as_bytes())[..8].iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn triggers_hash(conn: &Connection) -> Result<String, CoreError> {
+    Ok(hash_of(&trigger_sql(conn)?))
+}
+
+/// Installs the triggers and remembers which tables they were made for, so `refresh` can skip
+/// recording everything again while nothing changed.
+fn install_triggers(conn: &Connection) -> Result<(), CoreError> {
+    drop_triggers(conn)?;
+    let sql = trigger_sql(conn)?;
+    conn.execute_batch(&sql)?;
+    conn.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('triggers', ?1)", [hash_of(&sql)])?;
     Ok(())
 }
 
 /// Brings the recorded fields in line with the rows: the data that was there before sync was turned
 /// on (recorded at time zero, so any real edit elsewhere wins), and anything changed while it was off.
+/// Each column's values go into a keyed temporary table first, so matching them to recorded fields
+/// is a lookup, not a scan (a label's key is two ids joined, which no index covers).
 fn reconcile(conn: &Connection) -> Result<(), CoreError> {
-    let clock = clock_sql();
+    conn.execute_batch("CREATE TEMP TABLE IF NOT EXISTS sync_rows (row_id TEXT PRIMARY KEY, value) WITHOUT ROWID;")?;
     for (table, keys) in TABLES {
         let row = row_expr("T", keys);
         let mut fields: Vec<(String, String)> =
@@ -747,25 +856,31 @@ fn reconcile(conn: &Connection) -> Result<(), CoreError> {
         fields.push(("0".to_string(), DELETED.to_string()));
         for (value, col) in &fields {
             conn.execute_batch(&format!(
-                "UPDATE sync_cell SET
-                     value = (SELECT {value} FROM \"{table}\" AS T WHERE {row} = sync_cell.row_id),
-                     hlc = {clock}, device = {DEVICE_SQL}, seq = {SEQ_SQL}
-                 WHERE tbl = '{table}' AND col = '{col}'
-                   AND EXISTS (SELECT 1 FROM \"{table}\" AS T WHERE {row} = sync_cell.row_id AND {value} IS NOT sync_cell.value);
+                "DELETE FROM temp.sync_rows;
+                 INSERT INTO temp.sync_rows SELECT {row}, {value} FROM \"{table}\" AS T;
+                 {TICK}
+                 UPDATE sync_cell SET value = r.value, hlc = {HLC_SQL}, device = {DEVICE_SQL}, seq = {SEQ_SQL}
+                     FROM temp.sync_rows AS r
+                     WHERE sync_cell.tbl = '{table}' AND sync_cell.col = '{col}' AND sync_cell.row_id = r.row_id
+                       AND r.value IS NOT sync_cell.value;
                  INSERT OR IGNORE INTO sync_cell (tbl, row_id, col, value, hlc, device, seq)
-                     SELECT '{table}', {row}, '{col}', {value}, 0, {DEVICE_SQL}, {SEQ_SQL} FROM \"{table}\" AS T;"
+                     SELECT '{table}', r.row_id, '{col}', r.value, 0, {DEVICE_SQL}, {SEQ_SQL} FROM temp.sync_rows AS r;"
             ))?;
         }
+        // `temp.sync_rows` now holds every row of the table: the recorded ones not there were deleted.
         conn.execute_batch(&format!(
             "{CELL_COLUMNS}
-                 SELECT DISTINCT '{table}', s.row_id, '{DELETED}', 1, {clock}, {DEVICE_SQL}, {SEQ_SQL} FROM sync_cell s
+                 SELECT DISTINCT '{table}', s.row_id, '{DELETED}', 1, {HLC_SQL}, {DEVICE_SQL}, {SEQ_SQL} FROM sync_cell s
                  WHERE s.tbl = '{table}'
-                   AND NOT EXISTS (SELECT 1 FROM \"{table}\" AS T WHERE {row} = s.row_id)
+                   AND NOT EXISTS (SELECT 1 FROM temp.sync_rows r WHERE r.row_id = s.row_id)
                    AND NOT EXISTS (SELECT 1 FROM sync_cell d WHERE d.tbl = '{table}' AND d.row_id = s.row_id
                                    AND d.col = '{DELETED}' AND d.value = 1)
-             {UPSERT};"
+                 {UPSERT};
+             DELETE FROM sync_cell WHERE tbl = '{table}' AND col != '{DELETED}'
+                 AND NOT EXISTS (SELECT 1 FROM temp.sync_rows r WHERE r.row_id = sync_cell.row_id);"
         ))?;
     }
+    conn.execute_batch("DELETE FROM temp.sync_rows;")?;
     Ok(())
 }
 
@@ -786,6 +901,11 @@ fn materialize(conn: &Connection, index: usize, row_id: &str, known: &HashSet<St
     };
     if deleted {
         conn.execute(&format!("DELETE FROM \"{table}\" WHERE {}", match_keys(1)), rusqlite::params_from_iter(&ids))?;
+        // A deleted row needs only its deletion mark.
+        conn.execute(
+            "DELETE FROM sync_cell WHERE tbl = ?1 AND row_id = ?2 AND col != ?3",
+            params![table, row_id, DELETED],
+        )?;
         return Ok(());
     }
     let fields: Vec<(String, Value)> =
@@ -820,8 +940,9 @@ fn materialize(conn: &Connection, index: usize, row_id: &str, known: &HashSet<St
 
 /// Records a local write of one field, as the triggers do.
 fn write_local(conn: &Connection, table: &str, row_id: &str, col: &str, value: Value) -> Result<(), CoreError> {
+    conn.execute_batch(TICK)?;
     conn.execute(
-        &format!("{CELL_COLUMNS} VALUES (?1, ?2, ?3, ?4, {}, {DEVICE_SQL}, {SEQ_SQL}) {UPSERT}", clock_sql()),
+        &format!("{CELL_COLUMNS} VALUES (?1, ?2, ?3, ?4, {HLC_SQL}, {DEVICE_SQL}, {SEQ_SQL}) {UPSERT}"),
         params![table, row_id, col, value],
     )?;
     Ok(())
@@ -1483,7 +1604,6 @@ impl SyncService {
     #[uniffi::constructor]
     pub fn start(store_path: String, device_name: String) -> Result<Arc<Self>, CoreError> {
         let engine = Engine::open(&store_path)?;
-        engine.refresh()?;
         let shared = Arc::new(Shared {
             path: store_path,
             name: device_name,
@@ -1502,7 +1622,14 @@ impl SyncService {
         }
         {
             let shared = shared.clone();
-            std::thread::spawn(move || run_rounds(&shared, engine));
+            std::thread::spawn(move || {
+                // Off the caller's (the app's main) thread: usually a quick check that the triggers
+                // still fit the tables, but recording everything again after an update takes longer.
+                if let Err(error) = engine.refresh() {
+                    log(|| format!("couldn't refresh the sync triggers: {error}"));
+                }
+                run_rounds(&shared, engine)
+            });
         }
         Ok(Arc::new(Self { shared }))
     }
@@ -2667,6 +2794,110 @@ mod tests {
         }
         assert!(service.status().key.is_none());
         service.stop();
+    }
+
+    /// `cargo test --release --lib sync_cost -- --ignored --nocapture`: store size, a task's write
+    /// time, and turning on / refreshing, with 4,000 labelled tasks.
+    #[test]
+    #[ignore]
+    fn sync_cost() {
+        let (path, store) = temp_store();
+        let project = store.create_project("Big".into()).unwrap();
+        let lanes = store.lanes(project.id.clone()).unwrap();
+        let label = store.create_label(project.id.clone(), "Bug".into(), "red".into()).unwrap();
+        for i in 0..4000 {
+            let task = store.create_task(lanes[1 + i % 3].id.clone(), format!("Task {i}"), false).unwrap();
+            store.set_task_labels(task.id, vec![label.id.clone()]).unwrap();
+        }
+        let size = |path: &str| {
+            let conn = Connection::open(path).unwrap();
+            conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE)").unwrap();
+            std::fs::metadata(path).unwrap().len() as f64 / 1e6
+        };
+        let before = size(&path);
+        let started = Instant::now();
+        for i in 0..20 {
+            store.create_task(lanes[1].id.clone(), format!("Before {i}"), false).unwrap();
+        }
+        let create_off = started.elapsed() / 20;
+        let started = Instant::now();
+        Engine::open(&path).unwrap().turn_on(&SyncKey::generate().unwrap()).unwrap();
+        let turn_on = started.elapsed();
+        let started = Instant::now();
+        Engine::open(&path).unwrap().refresh().unwrap();
+        let refresh = started.elapsed();
+        let started = Instant::now();
+        for i in 0..20 {
+            store.create_task(lanes[1].id.clone(), format!("More {i}"), false).unwrap();
+        }
+        let create = started.elapsed() / 20;
+        if std::env::var_os("SYNC_COST_KEEP").is_some() {
+            eprintln!("store at {path}");
+        }
+        eprintln!(
+            "size {before:.1} MB -> {:.1} MB, turn on {turn_on:?}, refresh {refresh:?}, create_task {create_off:?} -> {create:?}",
+            size(&path)
+        );
+    }
+
+    #[test]
+    fn the_compact_record_keeps_what_was_recorded() {
+        let conn = Connection::open_in_memory().unwrap();
+        add_sync_tables(&conn).unwrap();
+        check_sync_clocks(&conn).unwrap();
+        conn.execute_batch(
+            "INSERT INTO sync_meta VALUES ('device', 'me');
+             INSERT INTO sync_cell VALUES ('project', 'a', 'name', 'Kept', 5, 'other', 7);
+             INSERT INTO sync_cell VALUES ('project', 'a', '_del', 0, 5, 'other', 7);
+             INSERT INTO sync_cell VALUES ('project', 'b', 'name', 'Gone', 6, 'me', 8);
+             INSERT INTO sync_cell VALUES ('project', 'b', '_del', 1, 9, 'me', 9);",
+        )
+        .unwrap();
+        compact_sync_cell(&conn).unwrap();
+        let cells: Vec<(String, String, i64, String)> = conn
+            .prepare(
+                "SELECT c.row_id, c.col, c.seq, d.uuid FROM sync_cell c JOIN sync_device d ON d.id = c.device
+                 ORDER BY c.row_id, c.col",
+            )
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect();
+        let expected = [("a", "_del", 7, "other"), ("a", "name", 7, "other"), ("b", "_del", 9, "me")];
+        assert_eq!(
+            cells,
+            expected.map(|(r, c, s, d)| (r.to_string(), c.to_string(), s, d.to_string())).to_vec(),
+            "a deleted row keeps only its mark"
+        );
+        let clock: (i64, i64, String) = conn
+            .query_row("SELECT c.hlc, c.seq, d.uuid FROM sync_clock c JOIN sync_device d ON d.id = c.device", [], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+            })
+            .unwrap();
+        assert_eq!(clock, (9, 9, "me".to_string()));
+    }
+
+    #[test]
+    fn a_deleted_row_keeps_only_its_mark_and_launch_records_nothing_new() {
+        let ((pa, a), _, _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        let lane = a.lanes(project.id.clone()).unwrap()[1].id.clone();
+        let task = a.create_task(lane, "Short-lived".into(), false).unwrap();
+        a.delete_task(task.id.clone()).unwrap();
+        let engine = Engine::open(&pa).unwrap();
+        let cols: Vec<String> = engine
+            .conn
+            .prepare("SELECT col FROM sync_cell WHERE row_id = ?1")
+            .unwrap()
+            .query_map([&task.id], |r| r.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect();
+        assert_eq!(cols, vec![DELETED]);
+        let before = engine.local_seq();
+        engine.refresh().unwrap();
+        assert_eq!(engine.local_seq(), before, "the triggers already fit: nothing is recorded again");
     }
 
     #[test]
