@@ -940,3 +940,33 @@ fn turning_off_and_on_again_catches_up() {
     exchange(&pa, &pb);
     assert_eq!(b.projects(false).unwrap()[0].name, "Renamed offline");
 }
+
+#[test]
+fn the_children_of_a_held_parent_wait_with_it() {
+    let ((pa, a), (pb, b), _) = pair();
+    let project = a.create_project("Website".into()).unwrap();
+    let lanes = a.lanes(project.id.clone()).unwrap();
+    a.create_label(project.id.clone(), "Bug".into(), "red".into()).unwrap();
+    a.create_task(lanes[1].id.clone(), "Child".into(), false).unwrap();
+    // A's clock ran an hour fast for one rename: B can't write the project yet.
+    Connection::open(&pa)
+        .unwrap()
+        .execute(
+            "UPDATE sync_cell SET hlc = ?2 WHERE tbl = 'project' AND row_id = ?1 AND col = 'name'",
+            params![project.id, now_us() + 3_600_000_000],
+        )
+        .unwrap();
+    exchange(&pa, &pb);
+    exchange(&pa, &pb);
+    let deletions: i64 = Engine::open(&pb)
+        .unwrap()
+        .conn
+        .query_row(&format!("SELECT count(*) FROM sync_cell WHERE col = '{DELETED}' AND value = 1"), [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(deletions, 0, "nothing deleted on B");
+    assert_eq!(a.lanes(project.id.clone()).unwrap().len(), lanes.len());
+    assert_eq!(a.tasks(project.id.clone()).unwrap().len(), 1);
+    assert_eq!(a.labels(project.id.clone()).unwrap().len(), 1);
+    assert!(b.projects(true).unwrap().is_empty());
+    foreign_keys_hold(&pb);
+}

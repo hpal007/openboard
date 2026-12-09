@@ -590,8 +590,12 @@ impl Engine {
             .collect::<Result<_, _>>()?;
         let shapes: Vec<Shape> =
             TABLES.iter().map(|(table, keys)| Shape::of(&tx, table, keys)).collect::<Result<_, _>>()?;
+        let parents: Vec<Vec<(String, String, String)>> =
+            TABLES.iter().map(|(table, _)| parent_keys(&tx, table)).collect::<Result<_, _>>()?;
         let mut unknown = 0;
         let mut ahead = 0;
+        // Rows with a field from too far ahead wait whole, so they aren't half written.
+        let mut held: HashSet<(usize, String)> = HashSet::new();
         let mut malformed = 0;
         let latest = now_us() + MAX_AHEAD_US;
         // The newer fields of each row, by row.
@@ -613,6 +617,7 @@ impl Engine {
                 }
                 if cell.h < 0 || cell.h > latest {
                     ahead += 1;
+                    held.insert((index, cell.r.clone()));
                     continue;
                 }
                 if !shapes[index].fits(&cell) {
@@ -627,6 +632,7 @@ impl Engine {
                 }
             }
         }
+        incoming.retain(|row, _| !held.contains(row));
         // Deletions first, children before parents, so a row deleted on the other device makes room
         // (a pin, a label on a task) before the rows that replace it are written; then the rest,
         // parents first.
@@ -689,7 +695,10 @@ impl Engine {
                     let value: Value = cell.v.into();
                     write.execute(params![cell.t, cell.r, cell.c, value, cell.h, device, seq]).map(|_| ())
                 });
-                match written.and_then(|()| materialize(&tx, index, &row_id, &known[index])) {
+                let written = written
+                    .and_then(|()| materialize(&tx, index, &row_id, &known[index]))
+                    .and_then(|()| parents_here(&tx, index, &row_id, &parents[index]));
+                match written {
                     Ok(()) => rows += 1,
                     Err(error) if is_unique_violation(&error) && TABLES[index].0 == "pin" => {
                         rows += 1;
@@ -999,6 +1008,70 @@ fn materialize(conn: &Connection, index: usize, row_id: &str, known: &HashSet<St
     Ok(())
 }
 
+/// The parent table, the column here, and the column there, of each of `table`'s foreign keys.
+fn parent_keys(conn: &Connection, table: &str) -> Result<Vec<(String, String, String)>, CoreError> {
+    let mut statement = conn.prepare(&format!("PRAGMA foreign_key_list(\"{table}\")"))?;
+    let keys = statement
+        .query_map([], |row| {
+            Ok((row.get::<_, String>(2)?, row.get::<_, String>(3)?, row.get::<_, Option<String>>(4)?))
+        })?
+        .map(|row| row.map(|(parent, from, to)| (parent, from, to.unwrap_or_else(|| "id".to_string()))))
+        .collect::<Result<_, _>>()?;
+    Ok(keys)
+}
+
+/// Whether the parent a field points at was deleted: its winning deletion mark says so. A parent
+/// that isn't here and has no mark simply hasn't been written yet (it waits for its clock, or this
+/// version can't write it), and its children must wait with it rather than be settled as orphans.
+fn parent_deleted(conn: &Connection, parent: &str, id: &Value) -> rusqlite::Result<bool> {
+    Ok(conn
+        .prepare_cached("SELECT 1 FROM sync_cell WHERE tbl = ?1 AND row_id = ?2 AND col = ?3 AND value = 1")?
+        .query_row(params![parent, id, DELETED], |_| Ok(()))
+        .optional()?
+        .is_some())
+}
+
+/// Fails (so the row waits) when the row just written points at a parent that isn't here and wasn't
+/// deleted.
+fn parents_here(
+    conn: &Connection,
+    index: usize,
+    row_id: &str,
+    parents: &[(String, String, String)],
+) -> rusqlite::Result<()> {
+    let (table, keys) = TABLES[index];
+    let ids: Vec<&str> = row_id.split(SEP).collect();
+    let matching =
+        keys.iter().enumerate().map(|(i, k)| format!("\"{k}\" = ?{}", i + 1)).collect::<Vec<_>>().join(" AND ");
+    for (parent, from, to) in parents {
+        let Some(id) = conn
+            .query_row(
+                &format!("SELECT \"{from}\" FROM \"{table}\" WHERE {matching}"),
+                rusqlite::params_from_iter(&ids),
+                |row| row.get::<_, Value>(0),
+            )
+            .optional()?
+        else {
+            continue;
+        };
+        if id == Value::Null {
+            continue;
+        }
+        let here = conn
+            .prepare_cached(&format!("SELECT 1 FROM \"{parent}\" WHERE \"{to}\" = ?1"))?
+            .query_row([&id], |_| Ok(()))
+            .optional()?
+            .is_some();
+        if !here && !parent_deleted(conn, parent, &id)? {
+            return Err(rusqlite::Error::SqliteFailure(
+                rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CONSTRAINT_FOREIGNKEY),
+                Some(format!("its {parent} isn't here yet")),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Records a local write of one field, as the triggers do.
 fn write_local(conn: &Connection, table: &str, row_id: &str, col: &str, value: Value) -> Result<(), CoreError> {
     conn.execute_batch(TICK)?;
@@ -1069,6 +1142,17 @@ fn repair_references(conn: &Connection) -> Result<(), CoreError> {
             let mut lane_gone = false;
             let mut clear = Vec::new();
             for (parent, fk) in references {
+                // Only a parent that was deleted settles its children; one that hasn't arrived yet
+                // isn't a deletion, and nothing is recorded for it.
+                let Some((columns, _)) = actions.get(&fk) else { continue };
+                let id: Value = conn.query_row(
+                    &format!("SELECT \"{}\" FROM \"{table}\" WHERE rowid = ?1", columns[0]),
+                    [rowid],
+                    |row| row.get(0),
+                )?;
+                if !parent_deleted(conn, &parent, &id)? {
+                    continue;
+                }
                 match actions.get(&fk) {
                     Some((columns, action)) if action == "SET NULL" => clear.extend(columns.iter().cloned()),
                     _ if table == "task" && parent == "lane" => lane_gone = true,
