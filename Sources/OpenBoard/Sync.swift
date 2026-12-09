@@ -13,7 +13,8 @@ final class SyncController {
     @ObservationIgnored private var service: SyncService?
 
     var isAvailable: Bool { service != nil }
-    var isOn: Bool { status?.key != nil }
+    /// Read live (it comes from memory), so the menu is right even when the command turned sync on.
+    var isOn: Bool { service?.status().key != nil }
 
     func start(storePath: String) {
         guard service == nil else { return }
@@ -24,12 +25,13 @@ final class SyncController {
             return
         }
         refresh()
-        Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(3))
-                guard let self else { return }
-                self.refresh()
-            }
+    }
+
+    /// Keeps `status` current while the Sync pane is open; the status comes from memory, not the store.
+    func watch() async {
+        while !Task.isCancelled {
+            refresh()
+            try? await Task.sleep(for: .seconds(3))
         }
     }
 
@@ -99,6 +101,7 @@ struct SyncSettings: View {
             sync.refresh()
             otherDevices = (sync.status?.otherDevices ?? []).joined(separator: ", ")
         }
+        .task { await sync.watch() }
         .confirmationDialog("Turn off sync on this Mac?", isPresented: $confirmingTurnOff) {
             Button("Turn Off Sync", role: .destructive) { sync.turnOff() }
         } message: {

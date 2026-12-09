@@ -1414,6 +1414,9 @@ struct State {
     device: Option<String>,
     /// Devices talking to this one now, by address.
     sessions: HashMap<IpAddr, usize>,
+    other_devices: Vec<String>,
+    /// Whether this device is on Bonjour now (only while sync is on).
+    announcing: bool,
     listening: bool,
     tailscale_found: bool,
     wake: bool,
@@ -1442,6 +1445,18 @@ impl Shared {
             entry.last_synced_at = Some(now_secs());
         }
         entry.error = error;
+    }
+
+    /// Takes what the store says now: the key, this device's id, and the addresses to try.
+    fn load(&self, engine: &Engine) {
+        let key = engine.key().ok().flatten();
+        let device = engine.device().ok();
+        let other_devices = engine.other_devices().unwrap_or_default();
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.group = key.as_ref().map(SyncKey::group);
+        state.key = key;
+        state.device = device;
+        state.other_devices = other_devices;
     }
 
     fn sync_soon(&self) {
@@ -1476,6 +1491,7 @@ impl SyncService {
             state: Mutex::new(State::default()),
             signal: Condvar::new(),
         });
+        shared.load(&engine);
         {
             let shared = shared.clone();
             std::thread::spawn(move || listen(&shared));
@@ -1492,18 +1508,16 @@ impl SyncService {
     }
 
     pub fn status(&self) -> SyncStatus {
-        let (key, other_devices) = Engine::open(&self.shared.path)
-            .and_then(|engine| Ok((engine.key()?.map(|k| k.display()), engine.other_devices()?)))
-            .unwrap_or((None, Vec::new()));
+        // From memory only: Settings asks every few seconds while the Sync pane is open.
         let state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
         let mut peers: Vec<SyncPeer> = state.peers.values().cloned().collect();
         peers.sort_by(|a, b| a.name.cmp(&b.name));
         SyncStatus {
-            key,
+            key: state.key.as_ref().map(SyncKey::display),
             device_name: self.shared.name.clone(),
             listening: state.listening,
             tailscale_found: state.tailscale_found,
-            other_devices,
+            other_devices: state.other_devices.clone(),
             peers,
         }
     }
@@ -1511,7 +1525,9 @@ impl SyncService {
     /// Turns sync on with a new key, for the first device. Returns the key to type on the others.
     pub fn create_key(&self) -> Result<String, CoreError> {
         let key = SyncKey::generate()?;
-        Engine::open(&self.shared.path)?.turn_on(&key)?;
+        let engine = Engine::open(&self.shared.path)?;
+        engine.turn_on(&key)?;
+        self.shared.load(&engine);
         self.sync_now();
         Ok(key.display())
     }
@@ -1519,14 +1535,18 @@ impl SyncService {
     /// Turns sync on with the key from another device.
     pub fn join(&self, key: String) -> Result<(), CoreError> {
         let key = SyncKey::parse(&key)?;
-        Engine::open(&self.shared.path)?.turn_on(&key)?;
+        let engine = Engine::open(&self.shared.path)?;
+        engine.turn_on(&key)?;
+        self.shared.load(&engine);
         self.sync_now();
         Ok(())
     }
 
     /// Stops syncing. This device keeps its data.
     pub fn turn_off(&self) -> Result<(), CoreError> {
-        Engine::open(&self.shared.path)?.turn_off()?;
+        let engine = Engine::open(&self.shared.path)?;
+        engine.turn_off()?;
+        self.shared.load(&engine);
         let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
         state.peers.clear();
         Ok(())
@@ -1535,7 +1555,9 @@ impl SyncService {
     /// Host names or addresses to try besides the ones found on Wi-Fi and Tailscale.
     pub fn set_other_devices(&self, addresses: Vec<String>) -> Result<(), CoreError> {
         let joined = addresses.iter().map(|a| a.trim()).filter(|a| !a.is_empty()).collect::<Vec<_>>().join("\n");
-        Engine::open(&self.shared.path)?.set_meta("other_devices", (!joined.is_empty()).then_some(joined.as_str()))?;
+        let engine = Engine::open(&self.shared.path)?;
+        engine.set_meta("other_devices", (!joined.is_empty()).then_some(joined.as_str()))?;
+        self.shared.load(&engine);
         self.sync_now();
         Ok(())
     }
@@ -1662,62 +1684,86 @@ fn random_name() -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// Announces this device on the local network and keeps a list of the others there. The
+/// Announces this device on the local network and keeps a list of the others there, only while
+/// sync is on: with no key there is no Bonjour at all (and so no local-network prompt). The
 /// announcement carries only the group (a hash of the key, needed to pick out the right devices)
 /// under a random name: the device's name and id travel only inside the encrypted hello.
 fn discover(shared: &Arc<Shared>) {
-    let Ok(daemon) = mdns_sd::ServiceDaemon::new() else { return };
-    let Ok(events) = daemon.browse(SERVICE_TYPE) else { return };
     let instance = random_name();
-    let mut announced: Option<(String, String)> = None; // (group, full name)
     while !shared.stopped() {
-        let group = shared.state.lock().ok().and_then(|s| s.group.clone());
-        if announced.as_ref().map(|(g, _)| g) != group.as_ref() {
-            if let Some((_, fullname)) = announced.take() {
-                let _ = daemon.unregister(&fullname);
-            }
-            if let Some(group) = group {
-                let host = format!("openboard-{instance}.local.");
-                let properties = [("g", group.as_str())];
-                if let Ok(info) = mdns_sd::ServiceInfo::new(SERVICE_TYPE, &instance, &host, (), PORT, &properties[..]) {
-                    let info = info.enable_addr_auto();
-                    let fullname = info.get_fullname().to_string();
-                    if daemon.register(info).is_ok() {
-                        announced = Some((group, fullname));
-                    }
-                }
-            }
-        }
-        match events.recv_timeout(Duration::from_secs(1)) {
-            Ok(mdns_sd::ServiceEvent::ServiceResolved(info)) => {
-                let fullname = info.get_fullname().to_string();
-                if announced.as_ref().is_some_and(|(_, mine)| *mine == fullname) {
-                    continue;
-                }
-                let port = info.get_port();
-                let peer = LanPeer {
-                    group: info.get_property_val_str("g").unwrap_or("").to_string(),
-                    addresses: info
-                        .get_addresses_v4()
-                        .into_iter()
-                        .map(|ip| SocketAddr::new(IpAddr::V4(ip), port))
-                        .collect(),
-                };
-                if let Ok(mut state) = shared.state.lock() {
-                    state.lan.insert(fullname, peer);
-                    state.wake = true;
-                }
-                shared.signal.notify_all();
-            }
-            Ok(mdns_sd::ServiceEvent::ServiceRemoved(_, fullname)) => {
-                if let Ok(mut state) = shared.state.lock() {
-                    state.lan.remove(&fullname);
-                }
-            }
-            _ => {}
+        match shared.state.lock().ok().and_then(|s| s.group.clone()) {
+            Some(group) => announce(shared, &instance, &group),
+            None => std::thread::sleep(Duration::from_secs(1)),
         }
     }
+}
+
+/// Runs Bonjour for `group` until sync stops or the key changes.
+fn announce(shared: &Arc<Shared>, instance: &str, group: &str) {
+    let Ok(daemon) = mdns_sd::ServiceDaemon::new() else {
+        std::thread::sleep(Duration::from_secs(10));
+        return;
+    };
+    let mine = mdns_sd::ServiceInfo::new(
+        SERVICE_TYPE,
+        instance,
+        &format!("openboard-{instance}.local."),
+        (),
+        PORT,
+        &[("g", group)][..],
+    )
+    .map(mdns_sd::ServiceInfo::enable_addr_auto);
+    let mine = mine.ok().and_then(|info| {
+        let fullname = info.get_fullname().to_string();
+        daemon.register(info).ok().map(|_| fullname)
+    });
+    if let Ok(events) = daemon.browse(SERVICE_TYPE) {
+        set_announcing(shared, true);
+        while !shared.stopped() && shared.state.lock().ok().and_then(|s| s.group.clone()).as_deref() == Some(group) {
+            match events.recv_timeout(Duration::from_secs(1)) {
+                Ok(mdns_sd::ServiceEvent::ServiceResolved(info)) => {
+                    let fullname = info.get_fullname().to_string();
+                    if mine.as_ref() == Some(&fullname) {
+                        continue;
+                    }
+                    let port = info.get_port();
+                    let peer = LanPeer {
+                        group: info.get_property_val_str("g").unwrap_or("").to_string(),
+                        addresses: info
+                            .get_addresses_v4()
+                            .into_iter()
+                            .map(|ip| SocketAddr::new(IpAddr::V4(ip), port))
+                            .collect(),
+                    };
+                    if let Ok(mut state) = shared.state.lock() {
+                        state.lan.insert(fullname, peer);
+                        state.wake = true;
+                    }
+                    shared.signal.notify_all();
+                }
+                Ok(mdns_sd::ServiceEvent::ServiceRemoved(_, fullname)) => {
+                    if let Ok(mut state) = shared.state.lock() {
+                        state.lan.remove(&fullname);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    if let Some(fullname) = mine {
+        let _ = daemon.unregister(&fullname);
+    }
     let _ = daemon.shutdown();
+    if let Ok(mut state) = shared.state.lock() {
+        state.lan.clear();
+    }
+    set_announcing(shared, false);
+}
+
+fn set_announcing(shared: &Shared, announcing: bool) {
+    if let Ok(mut state) = shared.state.lock() {
+        state.announcing = announcing;
+    }
 }
 
 /// Syncs every so often, soon after a local change, and when asked.
@@ -1736,13 +1782,9 @@ fn run_rounds(shared: &Arc<Shared>, engine: Engine) {
                 .unwrap_or_else(|e| e.into_inner());
             std::mem::take(&mut state.wake)
         };
-        let key = engine.key().ok().flatten();
-        let device = engine.device().ok();
-        if let Ok(mut state) = shared.state.lock() {
-            state.group = key.as_ref().map(SyncKey::group);
-            state.key = key.clone();
-            state.device = device;
-        }
+        // The command can turn sync on or off while the app runs.
+        shared.load(&engine);
+        let key = shared.state.lock().unwrap_or_else(|e| e.into_inner()).key.clone();
         let Some(key) = key else { continue };
         // Something wrote the store; a round is due soon only if it was an edit made here.
         let version = engine.data_version();
@@ -2612,6 +2654,19 @@ mod tests {
         exchange(&pa, &pb);
         exchange(&pa, &pb);
         assert_eq!(versions(&watchers), before, "nothing was committed");
+    }
+
+    #[test]
+    fn nothing_listens_or_announces_without_a_key() {
+        let (path, _) = temp_store();
+        let service = SyncService::start(path, "A".into()).unwrap();
+        std::thread::sleep(Duration::from_millis(2500));
+        {
+            let state = service.shared.state.lock().unwrap();
+            assert!(!state.listening && !state.announcing);
+        }
+        assert!(service.status().key.is_none());
+        service.stop();
     }
 
     #[test]
