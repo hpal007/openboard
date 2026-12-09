@@ -10,7 +10,7 @@
 //! running `openboard sync serve`, carries changes between devices that are never on at once, but
 //! nothing depends on it.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -368,14 +368,23 @@ impl Engine {
     /// Returns how many rows changed, and whether every field was taken in: a device with a newer
     /// app can send fields this one has no column for yet.
     fn merge(&self, cells: Vec<Cell>) -> Result<Merged, CoreError> {
+        // Rows are written as their fields say, with no cascades: a lane deleted after its tasks moved
+        // out must not take their labels and pins along just because the deletion is applied first.
+        // `repair_references` then settles what is really left without a parent, as the schema says.
+        // (The pragma can't change inside a transaction, so it wraps the whole merge.)
+        self.conn.execute_batch("PRAGMA foreign_keys = OFF")?;
+        let merged = self.merge_rows(cells);
+        self.conn.execute_batch("PRAGMA foreign_keys = ON")?;
+        merged
+    }
+
+    fn merge_rows(&self, cells: Vec<Cell>) -> Result<Merged, CoreError> {
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
         let known: Vec<HashSet<String>> = TABLES
             .iter()
             .map(|(table, _)| columns(&tx, table).map(|cols| cols.into_iter().chain([DELETED.to_string()]).collect()))
             .collect::<Result<_, _>>()?;
-        tx.execute_batch(
-            "PRAGMA defer_foreign_keys = ON; INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('applying', 1);",
-        )?;
+        tx.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('applying', 1)", [])?;
         let mut seq: i64 = tx.query_row("SELECT coalesce(max(seq), 0) FROM sync_cell", [], |row| row.get(0))?;
         let mut dirty: BTreeSet<(usize, String)> = BTreeSet::new();
         let mut unknown = 0;
@@ -421,7 +430,7 @@ impl Engine {
         tx.execute("DELETE FROM sync_meta WHERE key = 'applying'", [])?;
 
         resolve_pins(&tx, &pin_conflicts, &known[TABLES.iter().position(|(t, _)| *t == "pin").unwrap_or(0)])?;
-        remove_orphans(&tx)?;
+        repair_references(&tx)?;
         fix_keys_and_numbers(&tx)?;
         tx.commit()?;
         if unknown > 0 {
@@ -614,23 +623,80 @@ fn resolve_pins(conn: &Connection, rows: &[String], known: &HashSet<String>) -> 
     Ok(())
 }
 
-/// Rows whose parent another device deleted go too, and the deletion is passed on.
-fn remove_orphans(conn: &Connection) -> Result<(), CoreError> {
+/// Rows whose parent another device deleted are settled the way the schema says, as a local write
+/// so the fix is passed on: a nullable reference is cleared (`ON DELETE SET NULL`), a task whose lane
+/// went moves to its project's Backlog (as deleting a lane here moves its tasks), and anything else
+/// goes too (`ON DELETE CASCADE`).
+fn repair_references(conn: &Connection) -> Result<(), CoreError> {
     for _ in 0..10 {
-        let orphans: Vec<(String, i64)> = conn
-            .prepare("PRAGMA foreign_key_check")?
-            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
-            .collect::<Result<_, _>>()?;
-        if orphans.is_empty() {
+        let mut broken: BTreeMap<(String, i64), Vec<(String, i64)>> = BTreeMap::new();
+        let mut check = conn.prepare("PRAGMA foreign_key_check")?;
+        let rows = check.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))?;
+        for row in rows {
+            let (table, rowid, parent, fk): (String, i64, String, i64) = row?;
+            broken.entry((table, rowid)).or_default().push((parent, fk));
+        }
+        if broken.is_empty() {
             break;
         }
-        for (table, rowid) in orphans {
-            if TABLES.iter().any(|(t, _)| *t == table) || table == "task_change" {
+        for ((table, rowid), references) in broken {
+            if !TABLES.iter().any(|(t, _)| *t == table) && table != "task_change" {
+                continue;
+            }
+            let actions = foreign_key_actions(conn, &table)?;
+            let mut delete = false;
+            let mut lane_gone = false;
+            let mut clear = Vec::new();
+            for (parent, fk) in references {
+                match actions.get(&fk) {
+                    Some((columns, action)) if action == "SET NULL" => clear.extend(columns.iter().cloned()),
+                    _ if table == "task" && parent == "lane" => lane_gone = true,
+                    _ => delete = true,
+                }
+            }
+            if lane_gone && !delete {
+                let backlog: Option<String> = conn
+                    .query_row(
+                        "SELECT l.id FROM task t JOIN lane l ON l.project_id = t.project_id AND l.status = 'backlog'
+                         WHERE t.rowid = ?1 ORDER BY l.sort_order, l.id LIMIT 1",
+                        [rowid],
+                        |row| row.get(0),
+                    )
+                    .optional()?;
+                match backlog {
+                    Some(lane) => {
+                        conn.execute(
+                            "UPDATE task SET lane_id = ?2, status = 'backlog', completed_at = NULL WHERE rowid = ?1",
+                            params![rowid, lane],
+                        )?;
+                    }
+                    None => delete = true,
+                }
+            }
+            if delete {
                 conn.execute(&format!("DELETE FROM \"{table}\" WHERE rowid = ?1"), [rowid])?;
+                continue;
+            }
+            for column in clear {
+                conn.execute(&format!("UPDATE \"{table}\" SET \"{column}\" = NULL WHERE rowid = ?1"), [rowid])?;
             }
         }
     }
     Ok(())
+}
+
+/// Each foreign key of `table` by its id: the columns it covers and its `ON DELETE` action.
+fn foreign_key_actions(conn: &Connection, table: &str) -> Result<HashMap<i64, (Vec<String>, String)>, CoreError> {
+    let mut actions: HashMap<i64, (Vec<String>, String)> = HashMap::new();
+    let mut statement = conn.prepare(&format!("PRAGMA foreign_key_list(\"{table}\")"))?;
+    let rows = statement
+        .query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(3)?, row.get::<_, String>(6)?)))?;
+    for row in rows {
+        let (id, column, action) = row?;
+        let entry = actions.entry(id).or_insert_with(|| (Vec::new(), action));
+        entry.0.push(column);
+    }
+    Ok(actions)
 }
 
 /// Two devices that made a project or a task while apart can pick the same key or number. The one
@@ -1701,6 +1767,99 @@ mod tests {
         let hello: Hello = serde_json::from_str(r#"{"device":"d","name":"Old Mac"}"#).unwrap();
         assert_eq!(hello.protocol, 1);
         assert!(hello.mismatch().is_none());
+    }
+
+    fn foreign_keys_hold(path: &str) {
+        let conn = Connection::open(path).unwrap();
+        let broken: Vec<String> = conn
+            .prepare("PRAGMA foreign_key_check")
+            .unwrap()
+            .query_map([], |row| row.get::<_, String>(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert!(broken.is_empty(), "rows with a missing parent: {broken:?}");
+    }
+
+    fn task_on(store: &ProjectStore, project: &str, id: &str) -> Option<crate::model::TaskItem> {
+        store.tasks(project.to_string()).unwrap().into_iter().find(|t| t.id == id)
+    }
+
+    #[test]
+    fn a_task_pointed_at_a_module_or_cycle_deleted_elsewhere_stays() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        let lane = a.lanes(project.id.clone()).unwrap()[1].id.clone();
+        let task = a.create_task(lane, "Keep me".into(), false).unwrap();
+        let module = a.create_module(project.id.clone(), "Launch".into(), String::new()).unwrap();
+        let cycle =
+            a.create_cycle(project.id.clone(), "Week 1".into(), "2026-01-01".into(), "2026-01-07".into()).unwrap();
+        exchange(&pa, &pb);
+        a.delete_module(module.id.clone()).unwrap();
+        a.delete_cycle(cycle.id.clone()).unwrap();
+        let mut edited = task_on(&b, &project.id, &task.id).unwrap();
+        edited.module_id = Some(module.id.clone());
+        edited.cycle_id = Some(cycle.id.clone());
+        b.update_task(edited).unwrap();
+        exchange(&pa, &pb);
+        exchange(&pa, &pb);
+        for store in [&a, &b] {
+            let kept = task_on(store, &project.id, &task.id).expect("the task survives");
+            assert_eq!((kept.module_id, kept.cycle_id), (None, None));
+        }
+        foreign_keys_hold(&pa);
+        assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn a_task_moved_into_a_lane_deleted_elsewhere_goes_to_the_backlog() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        let lanes = a.lanes(project.id.clone()).unwrap();
+        let (backlog, todo, doing) = (lanes[0].id.clone(), lanes[1].id.clone(), lanes[2].id.clone());
+        let task = a.create_task(todo.clone(), "Keep me".into(), false).unwrap();
+        exchange(&pa, &pb);
+        a.delete_lane(doing.clone(), todo.clone()).unwrap();
+        b.move_task(task.id.clone(), doing.clone(), 0).unwrap();
+        exchange(&pa, &pb);
+        exchange(&pa, &pb);
+        for store in [&a, &b] {
+            let kept = task_on(store, &project.id, &task.id).expect("the task survives");
+            assert_eq!(kept.lane_id, backlog);
+            assert_eq!(kept.status, crate::model::TaskStatus::Backlog);
+        }
+        foreign_keys_hold(&pa);
+        assert_eq!(dump(&pa), dump(&pb));
+    }
+
+    #[test]
+    fn deleting_a_lane_keeps_the_labels_pins_and_history_of_its_tasks() {
+        let ((pa, a), (pb, b), _) = pair();
+        let project = a.create_project("Website".into()).unwrap();
+        let lanes = a.lanes(project.id.clone()).unwrap();
+        let (todo, doing) = (lanes[1].id.clone(), lanes[2].id.clone());
+        let label = a.create_label(project.id.clone(), "Bug".into(), "red".into()).unwrap();
+        let task = a.create_task(doing.clone(), "Labelled".into(), false).unwrap();
+        a.set_task_labels(task.id.clone(), vec![label.id.clone()]).unwrap();
+        a.pin_item(crate::model::PinKind::Task, task.id.clone()).unwrap();
+        exchange(&pa, &pb);
+        b.move_task(task.id.clone(), todo.clone(), 0).unwrap();
+        b.move_task(task.id.clone(), doing.clone(), 0).unwrap();
+        let history = b.task_history(task.id.clone()).unwrap().len();
+        exchange(&pa, &pb);
+        a.delete_lane(doing.clone(), todo.clone()).unwrap();
+        exchange(&pa, &pb);
+        Engine::open(&pb).unwrap().refresh().unwrap();
+        exchange(&pa, &pb);
+        for store in [&a, &b] {
+            let kept = task_on(store, &project.id, &task.id).unwrap();
+            assert_eq!(kept.lane_id, todo);
+            assert_eq!(kept.label_ids, vec![label.id.clone()]);
+            assert_eq!(store.pins(project.id.clone()).unwrap().len(), 1);
+        }
+        assert_eq!(b.task_history(task.id.clone()).unwrap().len(), history);
+        foreign_keys_hold(&pb);
+        assert_eq!(dump(&pa), dump(&pb));
     }
 
     #[test]
