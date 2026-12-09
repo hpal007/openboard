@@ -1301,24 +1301,33 @@ fn tailscale_peers() -> Option<Vec<(String, IpAddr)>> {
             continue;
         }
         let Ok(status) = serde_json::from_slice::<serde_json::Value>(&output.stdout) else { continue };
-        let peers = status["Peer"].as_object().map(|peers| {
-            peers
-                .values()
-                .filter(|peer| peer["Online"].as_bool() == Some(true))
-                .filter_map(|peer| {
-                    let name = peer["HostName"].as_str().unwrap_or("").to_string();
-                    let ip = peer["TailscaleIPs"]
-                        .as_array()?
-                        .iter()
-                        .filter_map(|ip| ip.as_str()?.parse::<IpAddr>().ok())
-                        .find(IpAddr::is_ipv4)?;
-                    Some((name, ip))
-                })
-                .collect()
-        });
-        return Some(peers.unwrap_or_default());
+        return Some(own_tailnet_peers(&status));
     }
     None
+}
+
+/// The online nodes on the tailnet that belong to this person: the same user as this node, not
+/// shared in from someone else's tailnet, and not a tagged (server or shared) node. On a work
+/// tailnet, coworkers' machines aren't called.
+fn own_tailnet_peers(status: &serde_json::Value) -> Vec<(String, IpAddr)> {
+    let Some(me) = status["Self"]["UserID"].as_i64() else { return Vec::new() };
+    let Some(peers) = status["Peer"].as_object() else { return Vec::new() };
+    peers
+        .values()
+        .filter(|peer| peer["Online"].as_bool() == Some(true))
+        .filter(|peer| peer["UserID"].as_i64() == Some(me))
+        .filter(|peer| peer["ShareeNode"].as_bool() != Some(true))
+        .filter(|peer| peer["Tags"].as_array().is_none_or(Vec::is_empty))
+        .filter_map(|peer| {
+            let name = peer["HostName"].as_str().unwrap_or("").to_string();
+            let ip = peer["TailscaleIPs"]
+                .as_array()?
+                .iter()
+                .filter_map(|ip| ip.as_str()?.parse::<IpAddr>().ok())
+                .find(IpAddr::is_ipv4)?;
+            Some((name, ip))
+        })
+        .collect()
 }
 
 fn is_tailscale(ip: IpAddr) -> bool {
@@ -2515,6 +2524,33 @@ mod tests {
         let others: Vec<Session> =
             (2..20).filter_map(|i| Session::begin(&shared, format!("10.0.0.{i}").parse().unwrap())).collect();
         assert_eq!(others.len() + 1, MAX_SESSIONS, "the one held above and these");
+    }
+
+    #[test]
+    fn only_this_persons_tailnet_nodes_are_called() {
+        let node = |user: i64, online: bool, extra: serde_json::Value| {
+            let mut peer = serde_json::json!({
+                "HostName": format!("node-{user}"), "UserID": user, "Online": online,
+                "TailscaleIPs": ["100.64.0.9", "fd7a:115c:a1e0::9"],
+            });
+            for (k, v) in extra.as_object().unwrap() {
+                peer[k] = v.clone();
+            }
+            peer
+        };
+        let status = serde_json::json!({
+            "Self": { "UserID": 1 },
+            "Peer": {
+                "mine": node(1, true, serde_json::json!({})),
+                "asleep": node(1, false, serde_json::json!({})),
+                "coworker": node(2, true, serde_json::json!({})),
+                "shared-in": node(1, true, serde_json::json!({ "ShareeNode": true })),
+                "tagged": node(1, true, serde_json::json!({ "Tags": ["tag:server"] })),
+            }
+        });
+        let peers = own_tailnet_peers(&status);
+        assert_eq!(peers, vec![("node-1".to_string(), "100.64.0.9".parse().unwrap())]);
+        assert!(own_tailnet_peers(&serde_json::json!({ "Peer": {} })).is_empty());
     }
 
     #[test]
