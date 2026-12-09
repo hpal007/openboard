@@ -672,7 +672,16 @@ impl Engine {
         tx.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('applying', 1)", [])?;
         let mut seq: i64 = tx.query_row(&format!("SELECT {SEQ_SQL}"), [], |row| row.get(0))?;
         let mut newest: i64 = 0;
+        // Every sending device gets its number before any row is written: a number made inside a
+        // row's savepoint would go when that row is rolled back, and later rows would point at nothing.
         let mut devices: HashMap<String, i64> = HashMap::new();
+        for cell in incoming.values().flatten() {
+            if !devices.contains_key(&cell.d) {
+                tx.execute("INSERT OR IGNORE INTO sync_device (uuid) VALUES (?1)", [&cell.d])?;
+                let id = tx.query_row("SELECT id FROM sync_device WHERE uuid = ?1", [&cell.d], |r| r.get(0))?;
+                devices.insert(cell.d.clone(), id);
+            }
+        }
         let mut rows = 0;
         let mut failed = 0;
         let mut pin_conflicts = Vec::new();
@@ -687,16 +696,7 @@ impl Engine {
                 let written = cells.into_iter().try_for_each(|cell| {
                     seq += 1;
                     newest = newest.max(cell.h);
-                    let device = match devices.get(&cell.d) {
-                        Some(id) => *id,
-                        None => {
-                            tx.execute("INSERT OR IGNORE INTO sync_device (uuid) VALUES (?1)", [&cell.d])?;
-                            let id =
-                                tx.query_row("SELECT id FROM sync_device WHERE uuid = ?1", [&cell.d], |r| r.get(0))?;
-                            devices.insert(cell.d.clone(), id);
-                            id
-                        }
-                    };
+                    let device = devices[&cell.d];
                     let value: Value = cell.v.into();
                     write.execute(params![cell.t, cell.r, cell.c, value, cell.h, device, seq]).map(|_| ())
                 });

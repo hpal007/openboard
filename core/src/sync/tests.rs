@@ -1006,3 +1006,20 @@ fn the_backlog_repair_doesnt_beat_a_newer_move() {
     assert_eq!(dump(&pa), dump(&pb));
     assert_eq!(dump(&pa), dump(&pc));
 }
+
+#[test]
+fn rows_after_one_that_waits_are_passed_on() {
+    let ((pa, a), (pb, _), _) = pair();
+    let project = a.create_project("Website".into()).unwrap();
+    let mut batch = Engine::open(&pa).unwrap().export(0, "x").unwrap();
+    for cell in &mut batch.cells {
+        cell.d = "new-device".into();
+    }
+    // A row from the same new device that can't be written, ahead of the others.
+    let h = now_us();
+    batch.cells.insert(0, cell("project", "0000", "id", Val::S("0000".into()), h, "new-device"));
+    let b = Engine::open(&pb).unwrap();
+    b.take_in("new-device", batch).unwrap();
+    let passed_on = b.export(0, "third").unwrap();
+    assert!(passed_on.cells.iter().any(|c| c.r == project.id), "the project goes on to a third device");
+}
