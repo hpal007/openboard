@@ -48,6 +48,27 @@ pub(crate) fn prepare(conn: &Connection) -> Result<(), CoreError> {
     conn.execute_batch(
         "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA cache_size = -512;",
     )?;
+    if schema_version(conn)? < MIGRATIONS.len() {
+        // The app and the command can open an old store at once. Upgrading takes the write lock
+        // first and reads the version again under it, so only one of them migrates, and all of it
+        // (the sync triggers included) lands in one transaction or none.
+        let transaction = rusqlite::Transaction::new_unchecked(conn, rusqlite::TransactionBehavior::Immediate)?;
+        let applied = schema_version(&transaction)?;
+        for (index, migrate) in MIGRATIONS.iter().enumerate().skip(applied) {
+            migrate(&transaction)?;
+            transaction.pragma_update(None, "user_version", index as i64 + 1)?;
+        }
+        if applied < MIGRATIONS.len() {
+            // A changed table needs new sync triggers before anything writes to it.
+            crate::sync::after_migrations(&transaction)?;
+        }
+        transaction.commit()?;
+    }
+    Ok(())
+}
+
+/// How many migrations the store has had. Fails for a store from a newer app.
+fn schema_version(conn: &Connection) -> Result<usize, CoreError> {
     let applied: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
     let applied = usize::try_from(applied).unwrap_or(usize::MAX);
     if applied > MIGRATIONS.len() {
@@ -55,17 +76,7 @@ pub(crate) fn prepare(conn: &Connection) -> Result<(), CoreError> {
             message: format!("The data file was written by a newer OpenBoard (schema {applied})."),
         });
     }
-    for (index, migrate) in MIGRATIONS.iter().enumerate().skip(applied) {
-        let transaction = conn.unchecked_transaction()?;
-        migrate(&transaction)?;
-        transaction.pragma_update(None, "user_version", index as i64 + 1)?;
-        transaction.commit()?;
-    }
-    if applied < MIGRATIONS.len() {
-        // A changed table needs new sync triggers before anything writes to it.
-        crate::sync::after_migrations(conn)?;
-    }
-    Ok(())
+    Ok(applied)
 }
 
 fn create_projects_and_tasks(conn: &Connection) -> Result<(), CoreError> {
@@ -899,4 +910,39 @@ pub(crate) fn create_version_one_schema(conn: &Connection) -> Result<(), CoreErr
     create_projects_and_tasks(conn)?;
     conn.pragma_update(None, "user_version", 1)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod migration_tests {
+    use super::*;
+
+    #[test]
+    fn two_connections_upgrading_at_once_leave_a_store_that_opens() {
+        for round in 0..20 {
+            let path = std::env::temp_dir().join(format!("openboard-migrate-{}-{round}.sqlite", uuid::Uuid::new_v4()));
+            {
+                let conn = Connection::open(&path).unwrap();
+                conn.execute_batch("PRAGMA journal_mode = WAL;").unwrap();
+                for migrate in &MIGRATIONS[..9] {
+                    migrate(&conn).unwrap();
+                }
+                conn.pragma_update(None, "user_version", 9).unwrap();
+            }
+            let barrier = std::sync::Arc::new(std::sync::Barrier::new(4));
+            let threads: Vec<_> = (0..4)
+                .map(|_| {
+                    let (path, barrier) = (path.clone(), barrier.clone());
+                    std::thread::spawn(move || {
+                        let conn = Connection::open(&path).unwrap();
+                        barrier.wait();
+                        prepare(&conn)
+                    })
+                })
+                .collect();
+            for thread in threads {
+                thread.join().unwrap().unwrap();
+            }
+            prepare(&Connection::open(&path).unwrap()).unwrap();
+        }
+    }
 }

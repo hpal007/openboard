@@ -189,12 +189,11 @@ pub(crate) fn compact_sync_cell(conn: &Connection) -> Result<(), CoreError> {
 }
 
 /// After an app update changed the schema: the triggers again, and anything they missed recorded.
+/// Runs inside the migrations' transaction.
 pub(crate) fn after_migrations(conn: &Connection) -> Result<(), CoreError> {
     if conn.query_row("SELECT 1 FROM sync_meta WHERE key = 'key'", [], |_| Ok(())).optional()?.is_some() {
-        let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
-        install_triggers(&tx)?;
-        reconcile(&tx)?;
-        tx.commit()?;
+        install_triggers(conn)?;
+        reconcile(conn)?;
     }
     Ok(())
 }
