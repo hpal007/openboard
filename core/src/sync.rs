@@ -191,6 +191,20 @@ fn set_device(conn: &Connection, uuid: &str) -> Result<(), CoreError> {
     Ok(())
 }
 
+/// Which file on which disk the store is, so a copy can be told from the original.
+fn file_identity(path: &str) -> Option<String> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        std::fs::metadata(path).ok().map(|m| format!("{}:{}", m.dev(), m.ino()))
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+        None
+    }
+}
+
 fn now_us() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_micros() as i64).unwrap_or(0)
 }
@@ -374,11 +388,25 @@ impl Engine {
             [],
             |row| row.get(0),
         )?;
-        if !ready {
+        // A store copied to another Mac (Migration Assistant, a restored backup) would carry this
+        // device's id along, and the two would take each other for themselves and never sync. The
+        // file's identity on disk tells a copy apart: the copy takes a new id.
+        let file = file_identity(path);
+        let copied = ready && file.is_some() && engine.meta("device_file")?.is_some_and(|f| Some(f) != file);
+        if !ready || copied || (file.is_some() && engine.meta("device_file")?.is_none()) {
             let tx = Transaction::new_unchecked(&engine.conn, TransactionBehavior::Immediate)?;
-            let uuid = engine.meta("device")?.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+            let uuid = match engine.meta("device")? {
+                Some(uuid) if !copied => uuid,
+                _ => uuid::Uuid::new_v4().to_string(),
+            };
             set_device(&tx, &uuid)?;
+            if let Some(file) = &file {
+                tx.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('device_file', ?1)", [file])?;
+            }
             tx.commit()?;
+            if copied {
+                log(|| format!("{path} is a copy: this device is now {uuid}"));
+            }
         }
         Ok(engine)
     }
@@ -490,6 +518,14 @@ impl Engine {
         watermark_in(&self.conn, device)
     }
 
+    /// `export` for an exchange that started under `key`, which sends nothing once sync is off.
+    fn export_under(&self, key: &SyncKey, since: i64, peer: &str) -> Result<Batch, CoreError> {
+        if self.key()?.as_ref() != Some(key) {
+            return Err(CoreError::invalid("Sync was turned off or its key changed during the exchange."));
+        }
+        self.export(since, peer)
+    }
+
     /// The fields changed after `since`, leaving out what `peer` wrote itself.
     fn export(&self, since: i64, peer: &str) -> Result<Batch, CoreError> {
         let tx = self.conn.unchecked_transaction()?;
@@ -517,19 +553,27 @@ impl Engine {
     /// Takes in another device's fields, keeping the newer write of each, and updates the rows.
     /// Returns how many rows changed, and whether every field was taken in: a device with a newer
     /// app can send fields this one has no column for yet.
-    fn merge(&self, cells: Vec<Cell>, from: &str, upto: i64) -> Result<Merged, CoreError> {
+    fn merge(&self, cells: Vec<Cell>, from: &str, upto: i64, key: Option<&SyncKey>) -> Result<Merged, CoreError> {
         // Rows are written as their fields say, with no cascades: a lane deleted after its tasks moved
         // out must not take their labels and pins along just because the deletion is applied first.
         // `repair_references` then settles what is really left without a parent, as the schema says.
         // (The pragma can't change inside a transaction, so it wraps the whole merge.)
         self.conn.execute_batch("PRAGMA foreign_keys = OFF")?;
-        let merged = self.merge_rows(cells, from, upto);
+        let merged = self.merge_rows(cells, from, upto, key);
         self.conn.execute_batch("PRAGMA foreign_keys = ON")?;
         merged
     }
 
-    fn merge_rows(&self, cells: Vec<Cell>, from: &str, upto: i64) -> Result<Merged, CoreError> {
+    fn merge_rows(&self, cells: Vec<Cell>, from: &str, upto: i64, key: Option<&SyncKey>) -> Result<Merged, CoreError> {
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        // Sync may have been turned off, or the key changed, while this exchange ran.
+        if let Some(key) = key {
+            let now: Option<String> =
+                tx.query_row("SELECT value FROM sync_meta WHERE key = 'key'", [], |row| row.get(0)).optional()?;
+            if now.and_then(|text| SyncKey::parse(&text).ok()).as_ref() != Some(key) {
+                return Err(CoreError::invalid("Sync was turned off or its key changed during the exchange."));
+            }
+        }
         let known: Vec<HashSet<String>> = TABLES
             .iter()
             .map(|(table, _)| columns(&tx, table).map(|cols| cols.into_iter().chain([DELETED.to_string()]).collect()))
@@ -678,8 +722,15 @@ impl Engine {
     /// Merges a batch and moves the watermark past it, unless some fields couldn't be taken in (a
     /// column this app doesn't have yet, a row that can't be written yet): then the peer sends them
     /// again (with the rest, which merging skips) until they can be, so nothing is lost.
+    #[cfg(test)]
     fn take_in(&self, from: &str, batch: Batch) -> Result<Taken, CoreError> {
-        let merged = self.merge(batch.cells, from, batch.upto)?;
+        self.take_in_under(None, from, batch)
+    }
+
+    /// `take_in` for an exchange that started under `key`: nothing is taken in if sync has since been
+    /// turned off or given another key.
+    fn take_in_under(&self, key: Option<&SyncKey>, from: &str, batch: Batch) -> Result<Taken, CoreError> {
+        let merged = self.merge(batch.cells, from, batch.upto, key)?;
         log(|| format!("took in {} rows from {from}", merged.rows));
         let problem = if merged.ahead > 0 {
             Some("Its clock is ahead of this device's, so some of its changes wait. Check the date and time on both.")
@@ -1416,10 +1467,10 @@ fn sync_as_client(
     let want: Want = channel.read().map_err(|e| fail(e.to_string()))?;
     let since = engine.watermark(&them.device).map_err(|e| fail(e.to_string()))?;
     channel.write(&Want { since }).map_err(|e| fail(e.to_string()))?;
-    let batch = engine.export(want.since, &them.device).map_err(|e| fail(e.to_string()))?;
+    let batch = engine.export_under(key, want.since, &them.device).map_err(|e| fail(e.to_string()))?;
     channel.write_batch(batch).map_err(|e| fail(e.to_string()))?;
     let theirs = channel.read_batch().map_err(|e| fail(e.to_string()))?;
-    let taken = engine.take_in(&them.device, theirs).map_err(|e| fail(e.to_string()))?;
+    let taken = engine.take_in_under(Some(key), &them.device, theirs).map_err(|e| fail(e.to_string()))?;
     if let Some(problem) = taken.problem {
         return Err(fail(problem));
     }
@@ -1452,9 +1503,9 @@ fn sync_as_server(
     channel.write(&Want { since }).map_err(|e| fail(e.to_string()))?;
     let want: Want = channel.read().map_err(|e| fail(e.to_string()))?;
     let theirs = channel.read_batch().map_err(|e| fail(e.to_string()))?;
-    let batch = engine.export(want.since, &them.device).map_err(|e| fail(e.to_string()))?;
+    let batch = engine.export_under(key, want.since, &them.device).map_err(|e| fail(e.to_string()))?;
     channel.write_batch(batch).map_err(|e| fail(e.to_string()))?;
-    let taken = engine.take_in(&them.device, theirs).map_err(|e| fail(e.to_string()))?;
+    let taken = engine.take_in_under(Some(key), &them.device, theirs).map_err(|e| fail(e.to_string()))?;
     if let Some(problem) = taken.problem {
         return Err(fail(problem));
     }
@@ -3025,6 +3076,31 @@ mod tests {
         assert_eq!(now.display(), new);
         assert_ne!(now.group(), key.group());
         assert_eq!(a.projects(false).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_copied_store_is_another_device() {
+        let ((pa, _), _, _) = pair();
+        let original = Engine::open(&pa).unwrap().device().unwrap();
+        let copy = std::env::temp_dir().join(format!("openboard-copy-{}.sqlite", uuid::Uuid::new_v4()));
+        Connection::open(&pa).unwrap().execute("VACUUM INTO ?1", [copy.to_string_lossy()]).unwrap();
+        let copy = copy.to_string_lossy().into_owned();
+        let moved = Engine::open(&copy).unwrap().device().unwrap();
+        assert_ne!(moved, original);
+        assert_eq!(Engine::open(&copy).unwrap().device().unwrap(), moved, "and keeps its new id");
+        assert_eq!(Engine::open(&pa).unwrap().device().unwrap(), original);
+    }
+
+    #[test]
+    fn an_exchange_after_sync_was_turned_off_takes_nothing_in() {
+        let ((pa, a), (pb, b), key) = pair();
+        a.create_project("Website".into()).unwrap();
+        let (ea, eb) = (Engine::open(&pa).unwrap(), Engine::open(&pb).unwrap());
+        let batch = ea.export_under(&key, 0, &eb.device().unwrap()).unwrap();
+        eb.turn_off().unwrap();
+        assert!(eb.take_in_under(Some(&key), &ea.device().unwrap(), batch).is_err());
+        assert!(eb.export_under(&key, 0, &ea.device().unwrap()).is_err());
+        assert!(b.projects(false).unwrap().is_empty());
     }
 
     #[test]
