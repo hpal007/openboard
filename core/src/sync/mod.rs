@@ -594,18 +594,25 @@ impl Engine {
         watermark_in(&self.conn, device)
     }
 
-    /// `export` for an exchange that started under `key`, which sends nothing once sync is off.
+    /// `export` for an exchange that started under `key`, which sends nothing once sync is off or
+    /// has another key. The key is read in the same transaction as the fields, so a turn-off that
+    /// commits in between can't let one more batch out.
     fn export_under(&self, key: &SyncKey, since: i64, peer: &str) -> Result<Batch, CoreError> {
-        if self.key()?.as_ref() != Some(key) {
-            return Err(CoreError::invalid("Sync was turned off or its key changed during the exchange."));
-        }
-        self.export(since, peer)
+        self.export_checked(Some(key), since, peer)
     }
 
     /// The fields changed after `since`, leaving out what `peer` wrote itself.
+    #[cfg(test)]
     fn export(&self, since: i64, peer: &str) -> Result<Batch, CoreError> {
+        self.export_checked(None, since, peer)
+    }
+
+    fn export_checked(&self, key: Option<&SyncKey>, since: i64, peer: &str) -> Result<Batch, CoreError> {
         self.notice_restore(since)?;
         let tx = self.conn.unchecked_transaction()?;
+        if let Some(key) = key {
+            key_still(&tx, key)?;
+        }
         let upto: i64 = tx.query_row(&format!("SELECT {SEQ_SQL}"), [], |row| row.get(0))?;
         let cells = tx
             .prepare(
@@ -645,11 +652,7 @@ impl Engine {
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
         // Sync may have been turned off, or the key changed, while this exchange ran.
         if let Some(key) = key {
-            let now: Option<String> =
-                tx.query_row("SELECT value FROM sync_meta WHERE key = 'key'", [], |row| row.get(0)).optional()?;
-            if now.and_then(|text| SyncKey::parse(&text).ok()).as_ref() != Some(key) {
-                return Err(CoreError::invalid("Sync was turned off or its key changed during the exchange."));
-            }
+            key_still(&tx, key)?;
         }
         let known: Vec<HashSet<String>> = TABLES
             .iter()
@@ -879,6 +882,16 @@ fn rewind_clock(conn: &Connection) -> Result<(), CoreError> {
          UPDATE sync_clock SET hlc = max({NOW_US},
              coalesce((SELECT max(hlc) FROM sync_cell WHERE hlc <= {NOW_US} + {MAX_AHEAD_US}), 0));"
     ))?;
+    Ok(())
+}
+
+/// Fails when sync was turned off, or given another key, since an exchange under `key` started.
+fn key_still(conn: &Connection, key: &SyncKey) -> Result<(), CoreError> {
+    let now: Option<String> =
+        conn.query_row("SELECT value FROM sync_meta WHERE key = 'key'", [], |row| row.get(0)).optional()?;
+    if now.and_then(|text| SyncKey::parse(&text).ok()).as_ref() != Some(key) {
+        return Err(CoreError::invalid("Sync was turned off or its key changed during the exchange."));
+    }
     Ok(())
 }
 
