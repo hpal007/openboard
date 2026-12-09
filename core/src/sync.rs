@@ -1075,37 +1075,54 @@ fn status_follows_lane(conn: &Connection) -> Result<(), CoreError> {
     Ok(())
 }
 
-/// Two devices that made a project or a task while apart can pick the same key or number. The one
-/// with the larger id gets a new one, the same on every device.
+/// Two devices that made a project or a task while apart can pick the same key or number. The
+/// older one (by when it was made, then by id) keeps it and the newer gets the next free one, the
+/// same on every device, so work items people already know keep their ids. A task whose id changed
+/// gets a history entry saying so.
 fn fix_keys_and_numbers(conn: &Connection) -> Result<(), CoreError> {
+    let newer = |a: &str, b: &str| {
+        format!("({b}.created_at < {a}.created_at OR ({b}.created_at = {a}.created_at AND {b}.id < {a}.id))")
+    };
     let clashing_keys: Vec<(String, String)> = conn
-        .prepare(
+        .prepare(&format!(
             "SELECT p.id, p.key FROM project p
-             WHERE EXISTS (SELECT 1 FROM project q WHERE q.key = p.key AND q.id < p.id) ORDER BY p.id",
-        )?
+             WHERE EXISTS (SELECT 1 FROM project q WHERE q.key = p.key AND q.id != p.id AND {})
+             ORDER BY p.created_at, p.id",
+            newer("p", "q")
+        ))?
         .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
         .collect::<Result<_, _>>()?;
     for (id, key) in clashing_keys {
         let new_key = db::unique_key(conn, &key, &id)?;
         conn.execute("UPDATE project SET key = ?2 WHERE id = ?1", params![id, new_key])?;
+        let numbers: Vec<(String, i64)> = conn
+            .prepare("SELECT id, number FROM task WHERE project_id = ?1")?
+            .query_map([&id], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        for (task, number) in numbers {
+            renumbered(conn, &task, &format!("{key}-{number}"), &format!("{new_key}-{number}"))?;
+        }
     }
-    let clashing_numbers: Vec<(String, String)> = conn
-        .prepare(
-            "SELECT t.id, t.project_id FROM task t
-             WHERE EXISTS (SELECT 1 FROM task u WHERE u.project_id = t.project_id AND u.number = t.number AND u.id < t.id)
-             ORDER BY t.project_id, t.id",
-        )?
-        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+    let clashing_numbers: Vec<(String, String, i64)> = conn
+        .prepare(&format!(
+            "SELECT t.id, t.project_id, t.number FROM task t
+             WHERE EXISTS (SELECT 1 FROM task u WHERE u.project_id = t.project_id AND u.number = t.number
+                           AND u.id != t.id AND {})
+             ORDER BY t.project_id, t.created_at, t.id",
+            newer("t", "u")
+        ))?
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
         .collect::<Result<_, _>>()?;
-    for (id, project_id) in clashing_numbers {
-        let number: i64 = conn.query_row(
-            "SELECT max(p.next_number, coalesce((SELECT max(number) FROM task WHERE project_id = p.id), 0) + 1)
+    for (id, project_id, old) in clashing_numbers {
+        let (key, number): (String, i64) = conn.query_row(
+            "SELECT p.key, max(p.next_number, coalesce((SELECT max(number) FROM task WHERE project_id = p.id), 0) + 1)
              FROM project p WHERE p.id = ?1",
             [&project_id],
-            |row| row.get(0),
+            |row| Ok((row.get(0)?, row.get(1)?)),
         )?;
         conn.execute("UPDATE task SET number = ?2 WHERE id = ?1", params![id, number])?;
         conn.execute("UPDATE project SET next_number = ?2 WHERE id = ?1", params![project_id, number + 1])?;
+        renumbered(conn, &id, &format!("{key}-{old}"), &format!("{key}-{number}"))?;
     }
     conn.execute(
         "UPDATE project SET next_number = (SELECT max(number) + 1 FROM task WHERE project_id = project.id)
@@ -1113,6 +1130,20 @@ fn fix_keys_and_numbers(conn: &Connection) -> Result<(), CoreError> {
         [],
     )?;
     Ok(())
+}
+
+/// A history entry for a task whose id changed because another device's item had it first.
+fn renumbered(conn: &Connection, task_id: &str, old: &str, new: &str) -> Result<(), CoreError> {
+    db::record_change(
+        conn,
+        &crate::model::TaskChange {
+            task_id: task_id.to_string(),
+            at: db::now_millis(),
+            field: "id".to_string(),
+            old_value: old.to_string(),
+            new_value: new.to_string(),
+        },
+    )
 }
 
 // MARK: - Wire
@@ -2898,6 +2929,41 @@ mod tests {
         let before = engine.local_seq();
         engine.refresh().unwrap();
         assert_eq!(engine.local_seq(), before, "the triggers already fit: nothing is recorded again");
+    }
+
+    #[test]
+    fn the_older_item_keeps_its_key_and_number() {
+        let ((pa, a), (pb, b), _) = pair();
+        let first = a.create_project("Website".into()).unwrap();
+        std::thread::sleep(Duration::from_millis(5));
+        let second = b.create_project("Website".into()).unwrap();
+        let lane = b.lanes(second.id.clone()).unwrap()[1].id.clone();
+        let moved = b.create_task(lane, "Renamed".into(), false).unwrap();
+        exchange(&pa, &pb);
+        exchange(&pa, &pb);
+        for store in [&a, &b] {
+            let projects = store.projects(false).unwrap();
+            let key = |id: &str| projects.iter().find(|p| p.id == id).unwrap().key.clone();
+            assert_eq!(key(&first.id), "WEB", "the project made first keeps its key");
+            assert_ne!(key(&second.id), "WEB");
+        }
+        let history = b.task_history(moved.id.clone()).unwrap();
+        let change = history.iter().find(|c| c.field == "id").expect("the new id is in the history");
+        assert_eq!(change.old_value, "WEB-1");
+
+        let lane = a.lanes(first.id.clone()).unwrap()[1].id.clone();
+        exchange(&pa, &pb);
+        let older = a.create_task(lane.clone(), "Made first".into(), false).unwrap();
+        std::thread::sleep(Duration::from_millis(5));
+        let newer = b.create_task(lane, "Made second".into(), false).unwrap();
+        assert_eq!(older.number, newer.number);
+        exchange(&pa, &pb);
+        exchange(&pa, &pb);
+        for store in [&a, &b] {
+            assert_eq!(task_on(store, &first.id, &older.id).unwrap().number, older.number);
+            assert_ne!(task_on(store, &first.id, &newer.id).unwrap().number, older.number);
+        }
+        assert_eq!(dump(&pa), dump(&pb));
     }
 
     #[test]

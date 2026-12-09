@@ -360,12 +360,18 @@ private struct ChangeRow: View {
         case "labels": "tag"
         case "archived": "archivebox"
         case "restored": "arrow.uturn.backward"
+        case "id": "number"
         default: "pencil"
         }
     }
 
     private var title: String {
-        change.field == "created" ? "Created" : change.field.prefix(1).uppercased() + change.field.dropFirst()
+        switch change.field {
+        case "created": "Created"
+        // Sync gave the task a new id: another Mac had made one with the same id first.
+        case "id": "ID"
+        default: change.field.prefix(1).uppercased() + change.field.dropFirst()
+        }
     }
 
     var body: some View {
