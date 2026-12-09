@@ -2,7 +2,7 @@ import AppKit
 import OpenBoardCore
 import SwiftUI
 
-/// Keeps this Mac in step with the person's other Macs. The work happens in the core (`core/src/sync.rs`):
+/// Keeps this Mac in step with the person's other Macs. The work happens in the core (`core/src/sync/`):
 /// it listens, finds the other Macs on Wi-Fi and Tailscale, and syncs in the background.
 @Observable
 final class SyncController {
