@@ -89,6 +89,21 @@ extension AppModel {
         return saved
     }
 
+    /// Saves the Project Settings sheet in one go: the project, renamed labels, a label typed but not
+    /// yet added, and the linked repository (nil unlinks it). When the store refuses any of it
+    /// nothing is written, and this returns false.
+    func saveProjectSettings(
+        _ project: Project, labels: [TaskLabel], newLabelName: String, newLabelColor: String, repository: String?
+    ) -> Bool {
+        let saved = attempt {
+            try store.saveProjectSettings(
+                project: project, labels: labels, newLabelName: newLabelName, newLabelColor: newLabelColor,
+                repository: repository)
+        } != nil
+        reload()
+        return saved
+    }
+
     /// Opens the theme editor beside the sidebar, sliding to the project first if it isn't showing.
     func editTheme(of project: Project) {
         bringForward(project)

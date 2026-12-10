@@ -179,6 +179,13 @@ fn dispatch(store: &ProjectStore, method: &str, args: &Value) -> Result<Result<V
         "suggest_project_key" => to_json(store.suggest_project_key(a.get("name")?)),
         "rename_project" => to_json(store.rename_project(a.get("id")?, a.get("name")?)),
         "update_project" => to_json(store.update_project(a.get::<Project>("project")?)),
+        "save_project_settings" => to_json(store.save_project_settings(
+            a.get::<Project>("project")?,
+            a.get::<Vec<TaskLabel>>("labels")?,
+            a.get("new_label_name")?,
+            a.get("new_label_color")?,
+            a.get("repository")?,
+        )),
         "move_project" => to_json(store.move_project(a.get("id")?, a.get("index")?)),
         "set_project_archived" => to_json(store.set_project_archived(a.get("id")?, a.get("archived")?)),
         "delete_project" => to_json(store.delete_project(a.get("id")?)),
@@ -476,5 +483,19 @@ mod tests {
             ob_string_free(error);
             assert_eq!(ob_abi_version(), ABI_VERSION);
         }
+    }
+
+    #[test]
+    fn saves_project_settings_in_one_call() {
+        let store = store();
+        let project = ok(call(&store, "create_project", &json!({ "name": "Website" })));
+        let mut label =
+            ok(call(&store, "create_label", &json!({ "project_id": project["id"], "name": "Bug", "color": "red" })));
+        label["name"] = json!("Defect");
+        let args = json!({ "project": project, "labels": [label], "new_label_name": "Design", "new_label_color": "pink", "repository": null });
+        ok(call(&store, "save_project_settings", &args));
+        let labels = ok(call(&store, "labels", &json!({ "project_id": project["id"] })));
+        let names: Vec<_> = labels.as_array().unwrap().iter().map(|label| label["name"].clone()).collect();
+        assert_eq!(names, [json!("Defect"), json!("Design")]);
     }
 }

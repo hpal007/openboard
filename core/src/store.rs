@@ -107,28 +107,37 @@ impl ProjectStore {
     /// Saves name, notes, key, icon, color, and theme. The key must be unique; existing task ids
     /// follow it. Theme intensity and grain are clamped to 0...100.
     pub fn update_project(&self, project: Project) -> Result<Project, CoreError> {
-        let name = required_text(&project.name, "Project name")?;
-        let key = normalized_key(&project.key)?;
-        let connection = self.connection();
-        let saved = db::project(&connection, &project.id)?;
-        if db::key_is_taken(&connection, &key, &project.id)? {
-            return Err(CoreError::invalid(format!("Another project already uses the key {key}.")));
+        updated_project(&self.connection(), project)
+    }
+
+    /// Saves the Project Settings sheet in one transaction: the project, its labels as edited, a
+    /// label typed but not yet added (an empty name adds none), and its linked Git repository (none
+    /// unlinks it). Nothing is written unless all of it is valid, so a refused key doesn't leave
+    /// renamed labels or a new link behind.
+    pub fn save_project_settings(
+        &self,
+        project: Project,
+        labels: Vec<TaskLabel>,
+        new_label_name: String,
+        new_label_color: String,
+        repository: Option<String>,
+    ) -> Result<Project, CoreError> {
+        let repository = repository_path(repository)?;
+        let mut connection = self.connection();
+        let transaction = connection.transaction()?;
+        let saved = updated_project(&transaction, project)?;
+        for label in labels {
+            if db::label(&transaction, &label.id)?.project_id != saved.id {
+                return Err(CoreError::invalid("A label can only be saved with its own project."));
+            }
+            updated_label(&transaction, label)?;
         }
-        let updated = Project {
-            name,
-            key,
-            notes: project.notes,
-            // An empty icon is no icon: the app shows a dot, like Arc's spaces without one.
-            icon: project.icon.trim().to_string(),
-            color: if project.color.trim().is_empty() { saved.color.clone() } else { project.color },
-            theme_colors: normalized_theme_colors(&project.theme_colors)?,
-            theme_mode: project.theme_mode,
-            theme_intensity: project.theme_intensity.clamp(0, 100),
-            theme_grain: project.theme_grain.clamp(0, 100),
-            ..saved
-        };
-        db::upsert_project(&connection, &updated)?;
-        Ok(updated)
+        if !new_label_name.trim().is_empty() {
+            new_label(&transaction, saved.id.clone(), &new_label_name, new_label_color)?;
+        }
+        linked_repository(&transaction, &saved.id, repository)?;
+        transaction.commit()?;
+        Ok(saved)
     }
 
     /// Moves an active project to `index` among the active projects. Archived projects keep
@@ -156,29 +165,12 @@ impl ProjectStore {
     }
 
     pub fn create_label(&self, project_id: String, name: String, color: String) -> Result<TaskLabel, CoreError> {
-        let name = required_text(&name, "Label name")?;
-        let connection = self.connection();
-        if !db::project_exists(&connection, &project_id)? {
-            return Err(CoreError::not_found(&project_id));
-        }
-        let label = TaskLabel {
-            id: db::new_id(),
-            sort_order: db::next_label_order(&connection, &project_id)?,
-            project_id,
-            name,
-            color,
-        };
-        db::upsert_label(&connection, &label)?;
-        Ok(label)
+        new_label(&self.connection(), project_id, &name, color)
     }
 
     /// Saves a label's name and color.
     pub fn update_label(&self, label: TaskLabel) -> Result<TaskLabel, CoreError> {
-        let name = required_text(&label.name, "Label name")?;
-        let connection = self.connection();
-        let updated = TaskLabel { name, color: label.color, ..db::label(&connection, &label.id)? };
-        db::upsert_label(&connection, &updated)?;
-        Ok(updated)
+        updated_label(&self.connection(), label)
     }
 
     pub fn delete_label(&self, id: String) -> Result<(), CoreError> {
@@ -358,15 +350,10 @@ impl ProjectStore {
     }
 
     pub fn set_project_repository(&self, project_id: String, path: Option<String>) -> Result<(), CoreError> {
-        let path = path.filter(|p| !p.trim().is_empty()).map(|p| crate::git::repository(p.trim())).transpose()?;
+        let path = repository_path(path)?;
         let connection = self.connection();
         db::project(&connection, &project_id)?;
-        if let Some(path) = path {
-            connection.execute("INSERT INTO project_repository(project_id, path) VALUES (?1, ?2) ON CONFLICT(project_id) DO UPDATE SET path=excluded.path", [&project_id, &path])?;
-        } else {
-            connection.execute("DELETE FROM project_repository WHERE project_id = ?1", [project_id])?;
-        }
-        Ok(())
+        linked_repository(&connection, &project_id, path)
     }
 
     pub fn commit_details(&self, project_id: String, id: String) -> Result<crate::CommitDetails, CoreError> {
@@ -1036,6 +1023,69 @@ fn move_task(connection: &Connection, id: &str, lane_id: &str, index: u32) -> Re
     }
     end_claim_if_finished(connection, &moved)?;
     db::task(connection, id)
+}
+
+/// Saves name, notes, key, icon, color, and theme (`ProjectStore::update_project`).
+fn updated_project(connection: &Connection, project: Project) -> Result<Project, CoreError> {
+    let name = required_text(&project.name, "Project name")?;
+    let key = normalized_key(&project.key)?;
+    let saved = db::project(connection, &project.id)?;
+    if db::key_is_taken(connection, &key, &project.id)? {
+        return Err(CoreError::invalid(format!("Another project already uses the key {key}.")));
+    }
+    let updated = Project {
+        name,
+        key,
+        notes: project.notes,
+        // An empty icon is no icon: the app shows a dot, like Arc's spaces without one.
+        icon: project.icon.trim().to_string(),
+        color: if project.color.trim().is_empty() { saved.color.clone() } else { project.color },
+        theme_colors: normalized_theme_colors(&project.theme_colors)?,
+        theme_mode: project.theme_mode,
+        theme_intensity: project.theme_intensity.clamp(0, 100),
+        theme_grain: project.theme_grain.clamp(0, 100),
+        ..saved
+    };
+    db::upsert_project(connection, &updated)?;
+    Ok(updated)
+}
+
+/// A repository path as typed, checked to be a Git repository; empty is none.
+fn repository_path(path: Option<String>) -> Result<Option<String>, CoreError> {
+    path.filter(|p| !p.trim().is_empty()).map(|p| crate::git::repository(p.trim())).transpose()
+}
+
+/// Links a project to a checked repository path, or unlinks it when there is none.
+fn linked_repository(connection: &Connection, project_id: &str, path: Option<String>) -> Result<(), CoreError> {
+    if let Some(path) = path {
+        connection.execute("INSERT INTO project_repository(project_id, path) VALUES (?1, ?2) ON CONFLICT(project_id) DO UPDATE SET path=excluded.path", [project_id, path.as_str()])?;
+    } else {
+        connection.execute("DELETE FROM project_repository WHERE project_id = ?1", [project_id])?;
+    }
+    Ok(())
+}
+
+fn new_label(connection: &Connection, project_id: String, name: &str, color: String) -> Result<TaskLabel, CoreError> {
+    let name = required_text(name, "Label name")?;
+    if !db::project_exists(connection, &project_id)? {
+        return Err(CoreError::not_found(&project_id));
+    }
+    let label = TaskLabel {
+        id: db::new_id(),
+        sort_order: db::next_label_order(connection, &project_id)?,
+        project_id,
+        name,
+        color,
+    };
+    db::upsert_label(connection, &label)?;
+    Ok(label)
+}
+
+fn updated_label(connection: &Connection, label: TaskLabel) -> Result<TaskLabel, CoreError> {
+    let name = required_text(&label.name, "Label name")?;
+    let updated = TaskLabel { name, color: label.color, ..db::label(connection, &label.id)? };
+    db::upsert_label(connection, &updated)?;
+    Ok(updated)
 }
 
 #[cfg(test)]
@@ -2137,5 +2187,59 @@ mod tests {
         assert_eq!(claims, 1);
         drop(store);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn project_settings_save_whole_or_not_at_all() {
+        let store = store();
+        let web = store.create_project("Website".into()).unwrap();
+        let web = store.update_project(Project { key: "WEB".into(), ..web }).unwrap();
+        let book = store.create_project("Book".into()).unwrap();
+        let book = store.update_project(Project { key: "BOOK".into(), ..book }).unwrap();
+        let bug = store.create_label(web.id.clone(), "Bug".into(), "red".into()).unwrap();
+        let label_names = |project: &Project| -> Vec<String> {
+            store.labels(project.id.clone()).unwrap().into_iter().map(|label| label.name).collect()
+        };
+
+        // A clashing key refuses the whole save: the rename and the new label wait too.
+        let renamed = TaskLabel { name: "Defect".into(), ..bug.clone() };
+        let clash = Project { key: "BOOK".into(), ..web.clone() };
+        let error = store.save_project_settings(clash, vec![renamed.clone()], "Design".into(), "pink".into(), None);
+        assert!(error.is_err());
+        assert_eq!(label_names(&web), ["Bug"]);
+
+        // An empty name is refused, not skipped.
+        let empty = TaskLabel { name: "  ".into(), ..bug.clone() };
+        let error =
+            store.save_project_settings(web.clone(), vec![empty], String::new(), "blue".into(), None).unwrap_err();
+        assert_eq!(error.to_string(), "Label name cannot be empty.");
+
+        // A label of another project can't ride along.
+        let other = store.create_label(book.id.clone(), "Draft".into(), "blue".into()).unwrap();
+        let foreign = TaskLabel { name: "Mine".into(), ..other };
+        assert!(store.save_project_settings(web.clone(), vec![foreign], String::new(), "blue".into(), None).is_err());
+        assert_eq!(label_names(&book), ["Draft"]);
+
+        // A folder that isn't a Git repository refuses the whole save too.
+        let not_git = std::env::temp_dir().join(format!("openboard-test-{}", db::new_id()));
+        std::fs::create_dir_all(&not_git).unwrap();
+        let folder = Some(not_git.to_string_lossy().into_owned());
+        let error =
+            store.save_project_settings(web.clone(), vec![renamed.clone()], String::new(), "blue".into(), folder);
+        assert!(error.is_err());
+        assert_eq!(label_names(&web), ["Bug"]);
+        std::fs::remove_dir_all(not_git).unwrap();
+
+        let saved = store
+            .save_project_settings(
+                Project { name: "Site".into(), ..web.clone() },
+                vec![renamed],
+                " Design ".into(),
+                "pink".into(),
+                None,
+            )
+            .unwrap();
+        assert_eq!(saved.name, "Site");
+        assert_eq!(label_names(&web), ["Defect", "Design"]);
     }
 }

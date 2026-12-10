@@ -65,7 +65,7 @@ struct ProjectSettingsView: View {
                 Section {
                     LabeledContent("Theme") {
                         Button("Edit Theme…") {
-                            if saveProject() {
+                            if commit() {
                                 dismiss()
                                 model.editTheme(of: draft)
                             }
@@ -109,29 +109,33 @@ struct ProjectSettingsView: View {
             .padding(16)
         }
         .frame(width: 520, height: 660)
+        .alert("Something Went Wrong", isPresented: isPresent(model, \.errorMessage), presenting: model.errorMessage) { _ in
+            Button("OK") {}
+        } message: { message in
+            Text(message)
+        }
     }
 
-    /// Save commits everything in the sheet: renamed labels, a label typed but not yet added, and the project.
     private func save() {
-        for label in labels {
-            guard let name = labelNames[label.id]?.trimmingCharacters(in: .whitespaces),
-                  !name.isEmpty, name != label.name
-            else { continue }
+        if commit() { dismiss() }
+    }
+
+    /// Writes everything in the sheet at once: the project, renamed labels, a label typed but not
+    /// yet added, and the linked repository. If the store refuses any of it, nothing is written and the typed text stays.
+    private func commit() -> Bool {
+        let renamed = labels.compactMap { label -> TaskLabel? in
+            guard let name = labelNames[label.id], name != label.name else { return nil }
             var edited = label
             edited.name = name
-            model.updateLabel(edited)
+            return edited
         }
+        guard model.saveProjectSettings(
+            draft, labels: renamed, newLabelName: newLabelName, newLabelColor: newLabelColor,
+            repository: repositoryPath.isEmpty ? nil : repositoryPath)
+        else { return false }
         labelNames = [:]
-        addLabel()
-        if saveProject() { dismiss() }
-    }
-
-    private func saveProject() -> Bool {
-        guard model.attempt({
-            try model.store.setProjectRepository(projectId: draft.id, path: repositoryPath.isEmpty ? nil : repositoryPath)
-            return true
-        }) == true else { return false }
-        return model.updateProject(draft)
+        newLabelName = ""
+        return true
     }
 
     private func chooseRepository() {

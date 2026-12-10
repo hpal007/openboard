@@ -287,7 +287,7 @@ private struct EditedProject: Identifiable {
     var id: String { project.id }
 }
 
-private func isPresent<Value>(_ model: AppModel, _ keyPath: ReferenceWritableKeyPath<AppModel, Value?>) -> Binding<Bool> {
+func isPresent<Value>(_ model: AppModel, _ keyPath: ReferenceWritableKeyPath<AppModel, Value?>) -> Binding<Bool> {
     Binding(
         get: { model[keyPath: keyPath] != nil },
         set: { if !$0 { model[keyPath: keyPath] = nil } }
