@@ -14,6 +14,8 @@
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSLocalNetworkUsageDescription</key><string>OpenBoard finds your other Macs on this network to keep your projects in sync.</string>
+<key>NSBonjourServices</key><array><string>_openboard._tcp</string></array>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSHumanReadableCopyright</key><string>Open source. Your data stays on this Mac.</string>
 </dict></plist>

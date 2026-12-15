@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 enum SettingsTab: String, CaseIterable {
-    case general, appearance, sidebar, board, data, connectors, icon
+    case general, appearance, sidebar, board, data, connectors, sync, icon
 }
 
 /// The Settings window, laid out like System Settings: the panes in a sidebar with a search field
@@ -121,6 +121,7 @@ struct SettingsView: View {
         case .board: BoardSettings()
         case .data: DataSettings(model: model)
         case .connectors: ConnectorsSettings(model: model)
+        case .sync: SyncSettings()
         case .icon: IconSettings()
         }
     }
