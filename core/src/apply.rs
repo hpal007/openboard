@@ -310,8 +310,7 @@ fn create(conn: &Connection, line: &Line, summary: &mut Summary) -> Result<(), C
         "project" => {
             let project: Project = from_value(Value::Object(row), "project")?;
             required_name(&project.name, "A project name")?;
-            let key = db::unique_key(conn, &project.key, &project.id)?;
-            db::write_project(conn, &Project { key, ..project })?;
+            write_with_key(conn, project)?;
         }
         "lane" => {
             let lane: Lane = from_value(Value::Object(row), "lane")?;
@@ -395,6 +394,22 @@ fn require_project(conn: &Connection, id: &str) -> Result<(), CoreError> {
     if exists(conn, "project", id)? { Ok(()) } else { Err(CoreError::invalid("Its project isn't on this device.")) }
 }
 
+/// Writes a project from another device. Two devices can give different projects one key (`WEB` on
+/// both): the one made first keeps it and the other gets the next free key, on every device the same
+/// way. That's a change of this device's own, so it goes out through the feed like any edit.
+fn write_with_key(conn: &Connection, project: Project) -> Result<(), CoreError> {
+    let same_key =
+        db::projects(conn, true)?.into_iter().find(|other| other.key == project.key && other.id != project.id);
+    let Some(other) = same_key else { return db::write_project(conn, &project) };
+    let incoming_is_first = (project.created_at, &project.id) < (other.created_at, &other.id);
+    let (first, later) = if incoming_is_first { (project, other) } else { (other, project) };
+    let renamed = Project { key: db::unique_key(conn, &later.key, &later.id)?, ..later.clone() };
+    db::write_project(conn, &renamed)?;
+    db::write_project(conn, &first)?;
+    let target = feed::Target { entity: "project", id: &later.id, project_id: &later.id };
+    feed::record_row(conn, &target, Some(&later), &renamed, &[])
+}
+
 /// Two devices that made a task offline can give it the same number (`WEB-13` on both). The one made
 /// later moves to the next free number, on every device the same way, and History says so.
 fn settle_number(conn: &Connection, task: &TaskItem, clock: &str, summary: &mut Summary) -> Result<(), CoreError> {
@@ -445,10 +460,9 @@ fn set(conn: &Connection, line: &Line, summary: &mut Summary) -> Result<(), Core
                 return archive(conn, line, archived);
             }
             let saved = db::project(conn, &line.entity_id)?;
-            let mut project: Project = with_field(&saved, &line.field, &line.new, "project")?;
+            let project: Project = with_field(&saved, &line.field, &line.new, "project")?;
             required_name(&project.name, "A project name")?;
-            project.key = db::unique_key(conn, &project.key, &project.id)?;
-            db::write_project(conn, &project)?;
+            write_with_key(conn, project)?;
         }
         "lane" => {
             let saved = db::lane(conn, &line.entity_id)?;
@@ -898,6 +912,27 @@ mod tests {
         let titles: Vec<_> = history(&a, &task.id).into_iter().filter(|entry| entry.0 == "title").collect();
         assert_eq!(titles.last().unwrap().1, "Mine");
         assert!(titles.iter().any(|entry| entry.1 == "From B"));
+    }
+
+    #[test]
+    fn two_projects_made_apart_with_one_key_get_the_same_keys_on_both_devices() {
+        let (a, b) = (store(), store());
+        let older = a.create_project("Web".into()).unwrap();
+        tick();
+        let newer = b.create_project("Web".into()).unwrap();
+        assert_eq!(older.key, newer.key);
+        for _ in 0..3 {
+            sync(&a, &b);
+            sync(&b, &a);
+        }
+        let key = |store: &ProjectStore, id: &str| {
+            store.projects(true).unwrap().into_iter().find(|project| project.id == id).unwrap().key
+        };
+        for store in [&a, &b] {
+            assert_eq!(key(store, &older.id), "WEB", "the project made first keeps its key");
+            assert_eq!(key(store, &newer.id), "WEB2");
+        }
+        assert_eq!((sync(&a, &b).applied, sync(&b, &a).applied), (0, 0));
     }
 
     #[test]
