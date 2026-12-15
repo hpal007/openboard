@@ -135,7 +135,10 @@ private struct ConnectorRow: View {
             }
             buttons
         } label: {
+            // A disclosure group opens only from its arrow; the rest of the row does it here.
             header
+                .contentShape(.rect)
+                .onTapGesture { withAnimation { isExpanded.toggle() } }
         }
         .sheet(isPresented: $isShowingLog) {
             ConnectorLogSheet(name: connector.name, text: model.connectorLog(connector))
