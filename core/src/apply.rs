@@ -110,6 +110,7 @@ pub(crate) fn apply(conn: &Connection, lines: &[Value]) -> Result<Summary, CoreE
     db::in_write(conn, || {
         let device = db::device_id(conn)?;
         let mut summary = Summary::default();
+        let mut orders = Vec::new();
         for value in lines {
             let line = match Line::parse(value) {
                 Ok(line) => line,
@@ -141,6 +142,11 @@ pub(crate) fn apply(conn: &Connection, lines: &[Value]) -> Result<Summary, CoreE
                     conn.execute_batch("RELEASE apply_line")?;
                     if matches!(outcome, Outcome::Applied) {
                         summary.applied += 1;
+                        if line.op == "order" {
+                            orders
+                                .retain(|seen: &Line| (&seen.entity_id, &seen.field) != (&line.entity_id, &line.field));
+                            orders.push(line);
+                        }
                     } else {
                         summary.older += 1;
                     }
@@ -152,6 +158,9 @@ pub(crate) fn apply(conn: &Connection, lines: &[Value]) -> Result<Summary, CoreE
                     summary.refusals.push(Refusal { id: line.id.clone(), reason });
                 }
             }
+        }
+        for line in &orders {
+            settle_order(conn, line)?;
         }
         Ok(summary)
     })
@@ -592,10 +601,8 @@ fn delete(conn: &Connection, line: &Line) -> Result<Outcome, CoreError> {
 
 type OrderWriter = fn(&Connection, &[String]) -> Result<(), CoreError>;
 
-/// A new order of projects, a project's lanes or pins, or a lane's tasks. Items the line doesn't know
-/// (made here since) keep their place after the ones it lists.
-fn order(conn: &Connection, line: &Line) -> Result<(), CoreError> {
-    let wanted: Vec<String> = from_value(line.new.clone(), "order")?;
+/// The list `line` orders as it is here, and how to write it.
+fn order_here(conn: &Connection, line: &Line) -> Result<(Vec<String>, OrderWriter), CoreError> {
     let (sql, write): (&str, OrderWriter) = match (line.entity.as_str(), line.field.as_str()) {
         ("project", "projects") => {
             ("SELECT id FROM project WHERE ?1 = ?1 ORDER BY sort_order, created_at", db::write_project_order)
@@ -607,8 +614,32 @@ fn order(conn: &Connection, line: &Line) -> Result<(), CoreError> {
         ("lane", "tasks") => ("SELECT id FROM task WHERE lane_id = ?1 ORDER BY sort_order", db::write_task_order),
         (entity, field) => return Err(CoreError::invalid(format!("A {entity} has no order of {field}."))),
     };
-    let present: Vec<String> =
-        conn.prepare(sql)?.query_map([&line.entity_id], |row| row.get(0))?.collect::<Result<_, _>>()?;
+    let present = conn.prepare(sql)?.query_map([&line.entity_id], |row| row.get(0))?.collect::<Result<_, _>>()?;
+    Ok((present, write))
+}
+
+/// An order from another device doesn't name what was added here meanwhile, and that device has those
+/// items elsewhere. So they go after the ones it names, and the whole order goes out as a change of
+/// this device's own. It keeps names this device doesn't know: each answer only adds to the list, so
+/// devices that can't take in each other's items don't go on answering.
+fn settle_order(conn: &Connection, line: &Line) -> Result<(), CoreError> {
+    let named: Vec<String> = from_value(line.new.clone(), "order")?;
+    let (present, write) = order_here(conn, line)?;
+    let missing: Vec<String> = present.iter().filter(|id| !named.contains(id)).cloned().collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    let whole = [named.clone(), missing].concat();
+    write(conn, &whole.iter().filter(|id| present.contains(id)).cloned().collect::<Vec<_>>())?;
+    let target = feed::Target { entity: &line.entity, id: &line.entity_id, project_id: &line.project_id };
+    feed::record_order(conn, &target, &line.field, &named, &whole, true)
+}
+
+/// A new order of projects, a project's lanes or pins, or a lane's tasks. Items the line doesn't know
+/// (made here since) keep their place after the ones it lists.
+fn order(conn: &Connection, line: &Line) -> Result<(), CoreError> {
+    let wanted: Vec<String> = from_value(line.new.clone(), "order")?;
+    let (present, write) = order_here(conn, line)?;
     let mut ordered: Vec<String> = wanted.into_iter().filter(|id| present.contains(id)).collect();
     ordered.extend(present.into_iter().filter(|id| !ordered.contains(id)).collect::<Vec<_>>());
     write(conn, &ordered)?;
@@ -1056,5 +1087,34 @@ mod tests {
         assert!(
             history(&b, &from_b.id).iter().any(|(field, _, outcome, _)| field == "number" && outcome == "renumbered")
         );
+    }
+
+    #[test]
+    fn lists_both_devices_added_to_have_one_order() {
+        let (a, b) = (store(), store());
+        let project = a.create_project("Web".into()).unwrap();
+        let todo = lane(&a, &project, TaskStatus::Todo);
+        a.create_task(todo.id.clone(), "First".into(), false).unwrap();
+        sync(&a, &b);
+        for (store, name) in [(&a, "A"), (&b, "B"), (&a, "A again")] {
+            tick();
+            store.create_task(todo.id.clone(), name.into(), false).unwrap();
+            store.create_lane(project.id.clone(), name.into(), TaskStatus::Doing).unwrap();
+            store.create_project(name.into()).unwrap();
+        }
+        for _ in 0..3 {
+            sync(&a, &b);
+            sync(&b, &a);
+        }
+        let titles = |store: &ProjectStore| {
+            let tasks = db::task_ids_in_lane(&db::tests_connection(store), &todo.id).unwrap();
+            let lanes: Vec<_> = store.lanes(project.id.clone()).unwrap().into_iter().map(|lane| lane.id).collect();
+            let projects: Vec<_> = store.projects(true).unwrap().into_iter().map(|project| project.id).collect();
+            (tasks, lanes, projects)
+        };
+        assert_eq!(titles(&a).0.len(), 4);
+        assert_eq!(titles(&a), titles(&b));
+        // And it ends there: neither has anything more to say.
+        assert_eq!((sync(&a, &b).applied, sync(&b, &a).applied), (0, 0));
     }
 }
