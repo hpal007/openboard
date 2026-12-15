@@ -60,6 +60,7 @@ pub(crate) fn prepare(conn: &Connection) -> Result<(), CoreError> {
     conn.execute_batch(
         "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA cache_size = -512;",
     )?;
+    crate::sync::adopt_earlier_build(conn)?;
     // One migration per transaction, each reading the version inside it: the store opens its
     // connection with BEGIN IMMEDIATE, so a second process opening the file at the same moment waits
     // for the first one's migration and then sees it done, instead of running it again.

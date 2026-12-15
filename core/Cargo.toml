@@ -19,6 +19,11 @@ name = "uniffi-bindgen"
 path = "src/bin/uniffi-bindgen.rs"
 
 [dependencies]
+# Device sync (src/sync/).
+chacha20poly1305 = "0.10"
+getrandom = "0.3"
+mdns-sd = "0.22.1"
+sha2 = "0.10"
 # macOS ships SQLite (3.43 or later on macOS 15), so the app links the system library instead of
 # compiling its own copy, about 1 MB less. Elsewhere (CI on Linux) SQLite is built in.
 rusqlite = "0.43"
