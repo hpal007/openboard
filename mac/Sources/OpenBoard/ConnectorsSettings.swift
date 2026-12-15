@@ -107,6 +107,7 @@ private struct ConnectorRow: View {
     @ViewState private var answer: ConnectorAnswer?
     @ViewState private var isTesting = false
     @ViewState private var isShowingLog = false
+    @ViewState private var isShowingPermissions = false
     @ViewState private var isConfirmingRemove = false
     @ViewState private var actionRunning: String?
 
@@ -119,11 +120,6 @@ private struct ConnectorRow: View {
             }
             if connector.mode == "schedule" {
                 EveryPicker(model: model, connector: connector)
-            }
-            LabeledContent("Permissions") {
-                Text(connector.permissions.map(\.means).joined(separator: "\n"))
-                    .multilineTextAlignment(.trailing)
-                    .foregroundStyle(.secondary)
             }
             if !connector.projectSettings.isEmpty {
                 LabeledContent("Projects") {
@@ -143,6 +139,11 @@ private struct ConnectorRow: View {
         }
         .sheet(isPresented: $isShowingLog) {
             ConnectorLogSheet(name: connector.name, text: model.connectorLog(connector))
+        }
+        .alert("What \(connector.name) can do", isPresented: $isShowingPermissions) {
+            Button("OK") {}
+        } message: {
+            Text(connector.permissions.map(\.means).joined(separator: "\n"))
         }
         .confirmationDialog("Remove \(connector.name)?", isPresented: $isConfirmingRemove) {
             Button("Remove", role: .destructive) { model.removeConnector(connector) }
@@ -227,6 +228,7 @@ private struct ConnectorRow: View {
             }
             Menu {
                 Button("Show Log") { isShowingLog = true }
+                Button("Show Permissions…") { isShowingPermissions = true }
                 Button("Show in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: connector.folder)])
                 }
