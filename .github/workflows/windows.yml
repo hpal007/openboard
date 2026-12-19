@@ -1,9 +1,25 @@
+# The Windows app: Rust and C# tests, the x64 and ARM64 builds, and the UI tests. Runs when the app or
+# the core it's built on changes.
 name: Windows
 
 on:
   push:
     branches: [main]
+    paths:
+      - "windows/**"
+      - "core/**"
+      - "samples/**"
+      - "AGENTS.md"
+      - "LICENSE"
+      - ".github/workflows/windows.yml"
   pull_request:
+    paths:
+      - "windows/**"
+      - "core/**"
+      - "samples/**"
+      - "AGENTS.md"
+      - "LICENSE"
+      - ".github/workflows/windows.yml"
   workflow_dispatch:
 
 permissions:

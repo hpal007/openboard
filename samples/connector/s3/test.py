@@ -115,6 +115,13 @@ class FakeS3(http.server.BaseHTTPRequestHandler):
         FakeS3.objects[(bucket, key)] = body
         self.reply(200)
 
+    def do_DELETE(self):
+        if not self.authorized(b""):
+            return
+        bucket, key, _ = self.target()
+        FakeS3.objects.pop((bucket, key), None)
+        self.reply(204)
+
     def do_GET(self):
         if not self.authorized(b""):
             return
@@ -124,14 +131,27 @@ class FakeS3(http.server.BaseHTTPRequestHandler):
         if key:
             body = FakeS3.objects.get((bucket, key))
             return self.reply(200, body, "application/octet-stream") if body is not None else self.error(404, "NoSuchKey")
-        # ListObjectsV2, two keys a page, so paging is tested too.
+        # ListObjectsV2, two entries a page, so paging is tested too; with a delimiter, the folders
+        # right under the prefix come as CommonPrefixes.
         prefix = query.get("prefix", [""])[0]
-        keys = sorted(k for (b, k) in FakeS3.objects if b == bucket and k.startswith(prefix))
+        delimiter = query.get("delimiter", [""])[0]
+        entries = set()
+        for (b, k) in FakeS3.objects:
+            if b == bucket and k.startswith(prefix):
+                rest = k[len(prefix):]
+                entries.add(("folder", prefix + rest.split(delimiter)[0] + delimiter)
+                            if delimiter and delimiter in rest else ("key", k))
+        entries = sorted(entries, key=lambda entry: entry[1])
         start = int(query.get("continuation-token", ["0"])[0])
-        page = keys[start:start + 2]
-        more = start + 2 < len(keys)
+        page = entries[start:start + 2]
+        more = start + 2 < len(entries)
         xml = ['<?xml version="1.0"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">']
-        xml += ["<Contents><Key>{}</Key></Contents>".format(k) for k in page]
+        for kind, name in page:
+            if kind == "folder":
+                xml.append("<CommonPrefixes><Prefix>{}</Prefix></CommonPrefixes>".format(name))
+            else:
+                etag = hashlib.md5(FakeS3.objects[(bucket, name)]).hexdigest()
+                xml.append("<Contents><Key>{}</Key><ETag>&quot;{}&quot;</ETag></Contents>".format(name, etag))
         xml.append("<IsTruncated>{}</IsTruncated>".format("true" if more else "false"))
         if more:
             xml.append("<NextContinuationToken>{}</NextContinuationToken>".format(start + 2))
@@ -142,14 +162,20 @@ class FakeS3(http.server.BaseHTTPRequestHandler):
 # --- Devices ----------------------------------------------------------------------------------
 
 class Device:
-    def __init__(self, root, name, endpoint, passphrase="correct horse battery staple", secret=SECRET):
+    def __init__(self, root, name, endpoint, passphrase="correct horse battery staple", secret=SECRET, prefix=None):
         self.folder = os.path.join(root, name)
         os.makedirs(self.folder)
         self.store = os.path.join(self.folder, "store.sqlite")
         open(self.store, "w").close()
         self.ob("connector", "add", os.path.join(HERE), "--yes")
+        self.given = (name, endpoint, passphrase, secret, prefix)
+        self.setup()
+
+    def setup(self):
+        """Fills in its settings, as someone setting it up again after a reset would."""
+        name, endpoint, passphrase, secret, prefix = self.given
         for key, value in (("endpoint", endpoint), ("bucket", "boards"), ("region", "us-east-1"),
-                           ("device_name", "Mac " + name)):
+                           ("device_name", "Mac " + name)) + ((("prefix", prefix),) if prefix else ()):
             self.ob("connector", "set", "s3", key, value)
         for key, value in (("access_key", ACCESS), ("secret_key", secret), ("passphrase", passphrase)):
             self.ob("connector", "set", "s3", key, stdin=value)
@@ -167,6 +193,16 @@ class Device:
 
     def sync(self):
         return json.loads(self.ob("connector", "run", "s3").stdout)["status"]
+
+    def run(self, *flags):
+        """The whole answer of a run (or a check), error included."""
+        return json.loads(self.ob("connector", "run", "s3", *flags).stdout)
+
+    def device(self):
+        return json.loads(self.ob("apply", stdin="").stdout)["device"]
+
+    def newest_seq(self):
+        return max(json.loads(line)["seq"] for line in self.ob("changes").stdout.splitlines() if line.strip())
 
     def board(self):
         export = self.json("export")
@@ -250,6 +286,111 @@ def main():
         wrong.ob("connector", "set", "s3", "bucket", "nope")
         done = wrong.ob("connector", "run", "s3", ok=False)
         check('"setting": "bucket"' in done.stderr, "a missing bucket is named")
+
+        # Set up with another folder by mistake: check points at the folder the others are in.
+        e = Device(root, "E", endpoint, prefix="two/")
+        e.ob("import", os.path.join(REPO, "samples", "sample-data.json"))
+        e.sync()
+        f = Device(root, "F", endpoint, prefix="wrong/")
+        f.ob("project-add", "Field notes", "--key", "FLD")
+        f.ob("add", "FLD", "Made on F")
+        f.sync()
+        message = f.run("--check")["answer"]["message"]
+        check("boards/wrong/: no other devices yet" in message and "two/" in message and "openboard/" in message,
+              "check names the folders other devices sync in: " + message)
+        # Moved to the right folder, it starts over there: its base again, and the others' from theirs.
+        f.ob("connector", "set", "s3", "prefix", "two/")
+        f.sync(), e.sync()
+        check(e.board() == f.board(), "a device moved to another folder syncs there in full")
+        check(any(t[1] == "Made on F" for t in e.board()[0]), "what it made before the move comes along")
+
+        # A device whose base is gone is waited for; its next run sends it again.
+        lost = ("boards", "two/base/{}.jsonl.enc".format(e.device()))
+        del FakeS3.objects[lost]
+        e_task = e.json("tasks", "WEB")[0]["id"]
+        e.ob("edit", e_task, "--title", "While its base was gone")
+        status = f.sync()
+        check("Waiting for Mac E to send its board" in status, "a device without its base is named: " + status)
+        e.sync(), f.sync()
+        check(lost in FakeS3.objects, "the next run sends the lost base again")
+        check(f.json("show", e_task)["title"] == "While its base was gone", "and its changes arrive")
+
+        # The whole folder emptied: both send their base again and carry on.
+        for key in [key for key in FakeS3.objects if key[1].startswith("two/")]:
+            del FakeS3.objects[key]
+        e.ob("edit", e_task, "--title", "After the wipe")
+        e.sync(), f.sync(), e.sync()
+        check(f.json("show", e_task)["title"] == "After the wipe" and e.board() == f.board(),
+              "an emptied folder fills again")
+
+        # An object written with another passphrase is skipped and named; the rest still syncs.
+        bad = "changes/{}/{:012d}-{:012d}.jsonl".format(e.device(), e.newest_seq() + 1, e.newest_seq() + 1)
+        FakeS3.objects[("boards", "two/" + bad + ".enc")] = s3.seal(
+            s3.derive_keys("another passphrase", "boards", "two/"), bad, b"{}\n")
+        e.ob("edit", e_task, "--title", "Past the bad object")
+        e.ob("edit", e_task, "--priority", "low")
+        e.sync()
+        answer = f.run()
+        check("Mac E" in answer.get("error", "") and "passphrase" in answer.get("error", ""),
+              "an unreadable object is named: {}".format(answer))
+        check(f.json("show", e_task)["title"] == "Past the bad object", "and what comes after it still syncs")
+        check("error" not in f.run(), "it's skipped for good, not read again every run")
+
+        # Set up again after a reset, a device asks before it sends what was done on it meanwhile.
+        g = Device(root, "G", endpoint, prefix="three/")
+        h = Device(root, "H", endpoint, prefix="three/")
+        g.ob("project-add", "Garden", "--key", "GDN")
+        for title in ("Water", "Weed", "Prune"):
+            g.ob("add", "GDN", title)
+        check("question" not in g.run() and "question" not in h.run(), "joining the first time asks nothing")
+        check(h.board() == g.board(), "H has G's board")
+        h.ob("edit", "GDN-2", "--title", "Never mind")
+        h.sync(), g.sync()
+        h.json("connector", "reset", "s3", "--yes")
+        h.ob("delete", "GDN-1", "--yes")
+        h.ob("edit", "GDN-3", "--title", "Renamed away")
+        h.setup()
+        asked = h.run()
+        question = asked.get("question") or {}
+        check(asked["status"].startswith("Waiting for you: 2 changes"), "it waits: " + asked["status"])
+        check("Garden (GDN): 1 work item deleted, 1 changed" in question.get("message", ""),
+              "the question says what was done: {}".format(question))
+        check([choice["action"] for choice in question.get("choices", [])] == ["discard", "send"],
+              "its choices are its two actions")
+        check("question" in h.run() and g.sync() == "Up to date", "until it's answered nothing syncs")
+        discarded = h.run("--action", "discard")
+        check(discarded["status"].startswith("Discarded 2 changes made here"), "discarded: " + discarded["status"])
+        check(h.board() == g.board(), "and the shared board is back: the deleted item too")
+        check(h.json("show", "GDN-2")["title"] == "Never mind", "what it sent before it left stays")
+        check("question" not in h.run() and g.sync() == "Up to date", "then it syncs as before, asking nothing")
+        # Again, sending this time: the others get it.
+        h.json("connector", "reset", "s3", "--yes")
+        h.ob("edit", "GDN-3", "--title", "Sent after all")
+        h.setup()
+        check("question" in h.run(), "it asks again")
+        h.run("--action", "send")
+        g.sync()
+        check(g.json("show", "GDN-3")["title"] == "Sent after all", "sent: the others get it")
+
+        # Removed or reset, a device leaves the folder's list; what it sent stays for the others.
+        f_entry = ("boards", "two/devices/{}.json".format(f.device()))
+        check(f_entry in FakeS3.objects, "F is listed before it leaves")
+
+        # Reset: settings, secrets, and what it kept on the device go; it's off.
+        check(f.ob("connector", "reset", "s3", ok=False).returncode == 1, "reset asks for --yes")
+        shown = f.json("connector", "reset", "s3", "--yes")
+        check(f_entry not in FakeS3.objects and ("boards", "two/base/{}.jsonl.enc".format(f.device())) in FakeS3.objects,
+              "reset takes the device out of the list and leaves what it sent")
+        message = e.run("--check")["answer"]["message"]
+        check("no other devices yet" in message, "the others stop naming it: " + message)
+        check(not shown["enabled"] and len(shown["missing"]) == 5,
+              "reset clears the settings and secrets: {}".format(shown["missing"]))
+        state = f.json("connector-state", "s3")
+        check(state["values"] == {} and not state.get("position"), "reset clears what it kept: {}".format(state))
+        # Remove: the same, then the connector is gone.
+        e_entry = ("boards", "two/devices/{}.json".format(e.device()))
+        removed = e.json("connector", "remove", "s3", "--yes")
+        check(e_entry not in FakeS3.objects and "tidy_up_error" not in removed, "remove takes the device out of the list")
         print("all passed ({} requests)".format(FakeS3.requests))
     finally:
         server.shutdown()

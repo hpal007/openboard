@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 
 namespace OpenBoard.Core;
 
@@ -112,31 +111,89 @@ public sealed class ProjectStore : IDisposable
 
     private static uint Index(int value) => (uint)Math.Max(0, value);
 
-    private void Run(string method, object? arguments) => Answer(method, arguments);
+    private void Run(string method, object? arguments)
+    {
+        var json = arguments is null ? null : JsonSerializer.Serialize(arguments, Json.Options);
+        Native.Call(handle, method, json, utf8 => ParseAnswer<object>(method, utf8, expectValue: false));
+    }
 
     private T Call<T>(string method, object? arguments)
     {
-        var ok = Answer(method, arguments);
-        return (ok is null ? default : ok.Deserialize<T>(Json.Options)) ?? throw new CoreException(CoreErrorKind.Storage, $"The store answered {method} with nothing.");
+        var json = arguments is null ? null : JsonSerializer.Serialize(arguments, Json.Options);
+        return Native.Call(handle, method, json, utf8 => ParseAnswer<T>(method, utf8, expectValue: true))!;
     }
 
-    private JsonNode? Answer(string method, object? arguments)
+    private static T? ParseAnswer<T>(string method, ReadOnlySpan<byte> utf8, bool expectValue)
     {
-        var json = arguments is null ? null : JsonSerializer.Serialize(arguments, Json.Options);
-        var answer = JsonNode.Parse(Native.Call(handle, method, json)) as JsonObject
-            ?? throw new CoreException(CoreErrorKind.Storage, $"The store answered {method} with something other than an object.");
-        if (answer["error"] is JsonObject error)
+        var reader = new Utf8JsonReader(utf8);
+        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
         {
-            var kind = (string?)error["kind"] switch
-            {
-                "not_found" => CoreErrorKind.NotFound,
-                "invalid_input" => CoreErrorKind.InvalidInput,
-                "import" => CoreErrorKind.Import,
-                "bad_call" => CoreErrorKind.BadCall,
-                _ => CoreErrorKind.Storage,
-            };
-            throw new CoreException(kind, (string?)error["message"] ?? "The store reported an error.");
+            throw new CoreException(CoreErrorKind.Storage, $"The store answered {method} with something other than an object.");
         }
-        return answer["ok"];
+        var hasOk = false;
+        T? value = default;
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+        {
+            if (reader.TokenType != JsonTokenType.PropertyName) continue;
+            if (reader.ValueTextEquals("error"u8))
+            {
+                if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
+                {
+                    throw new CoreException(CoreErrorKind.Storage, "The store reported an error.");
+                }
+                string? kindText = null;
+                string? message = null;
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+                {
+                    if (reader.TokenType != JsonTokenType.PropertyName) continue;
+                    if (reader.ValueTextEquals("kind"u8))
+                    {
+                        reader.Read();
+                        kindText = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+                    }
+                    else if (reader.ValueTextEquals("message"u8))
+                    {
+                        reader.Read();
+                        message = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+                    }
+                    else
+                    {
+                        reader.Skip();
+                    }
+                }
+                var kind = kindText switch
+                {
+                    "not_found" => CoreErrorKind.NotFound,
+                    "invalid_input" => CoreErrorKind.InvalidInput,
+                    "import" => CoreErrorKind.Import,
+                    "bad_call" => CoreErrorKind.BadCall,
+                    _ => CoreErrorKind.Storage,
+                };
+                throw new CoreException(kind, message ?? "The store reported an error.");
+            }
+            if (reader.ValueTextEquals("ok"u8))
+            {
+                if (!reader.Read()) break;
+                hasOk = true;
+                if (expectValue && reader.TokenType != JsonTokenType.Null)
+                {
+                    value = JsonSerializer.Deserialize<T>(ref reader, Json.Options);
+                }
+                else
+                {
+                    reader.Skip();
+                }
+            }
+            else
+            {
+                reader.Read();
+                reader.Skip();
+            }
+        }
+        if (expectValue && (!hasOk || value is null))
+        {
+            throw new CoreException(CoreErrorKind.Storage, $"The store answered {method} with nothing.");
+        }
+        return value;
     }
 }

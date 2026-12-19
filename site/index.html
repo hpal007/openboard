@@ -15,6 +15,11 @@
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.1 2.5-1.8 3.1-.5 7.6 1.3 10.1.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.4-.9-2.4-3.3zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.5 2.8-1.3z"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.3 10.4 4.3v7.1H3zm8.4-1.1L21 2.9v8.5h-9.6zM3 12.6h7.4v7.1L3 18.7zm8.4 0H21v8.5l-9.6-1.3z"/></symbol>
+    <symbol id="i-linux" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 2c-2.4 0-3.8 2-3.8 4.6 0 1.5.3 2.4-.6 3.9C6.4 12.4 5 14.4 5 16.9c0 .6.1 1.1.3 1.6-.9.3-1.8.9-1.8 1.7 0 1 1.6 1.4 3.4 1.6 1 .1 1.8-.3 2.3-.8h5.6c.5.5 1.3.9 2.3.8 1.8-.2 3.4-.6 3.4-1.6 0-.8-.9-1.4-1.8-1.7.2-.5.3-1 .3-1.6 0-2.5-1.4-4.5-2.6-6.4-.9-1.5-.6-2.4-.6-3.9C15.8 4 14.4 2 12 2Zm0 9.2c-1.9 0-3.4 2.3-3.4 5.1 0 1.2.3 2.2.7 2.9h5.4c.4-.7.7-1.7.7-2.9 0-2.8-1.5-5.1-3.4-5.1ZM10.6 5.4a.8 1 0 1 0 0 2 .8 1 0 0 0 0-2Zm2.8 0a.8 1 0 1 0 0 2 .8 1 0 0 0 0-2Zm-1.4 2.7c-.8 0-1.5.4-1.5.8s.7.9 1.5.9 1.5-.5 1.5-.9-.7-.8-1.5-.8Z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5s-8.5-5-8.5-11A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 2.9c0 6-8.5 11-8.5 11z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".18"/><path d="m7.5 12.3 3 3 6-6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -37,18 +42,22 @@
   <section class="dark hero" id="top">
     <header class="nav">
       <a class="brand" href="#top"><img src="shared/icons/columns-light.png" alt="" width="28" height="28">OpenBoard</a>
-      <nav aria-label="Sections"><a href="#features">Features</a><a href="#themes">Themes</a><a href="#yours">Your data</a><a href="#build">Developers</a><a href="#faq">FAQ</a><a href="https://github.com/igorsyrbu/openboard" data-fact-href="repo"><svg class="ico"><use href="#i-github"/></svg>GitHub</a></nav>
-      <a class="btn btn-light btn-sm" href="#download"><svg class="ico"><use href="#i-apple"/></svg>Download</a>
+      <nav aria-label="Sections"><a href="#features">Features</a><a href="#themes">Themes</a><a href="#yours">Your data</a><a href="#build">Developers</a><a href="#faq">FAQ</a></nav>
+      <div class="nav-end">
+        <a class="stars" href="https://github.com/igorsyrbu/openboard" data-fact-href="repo" aria-label="OpenBoard on GitHub"><svg class="gh"><use href="#i-github"/></svg><span class="stars-count" hidden><svg class="star"><use href="#i-star"/></svg><span id="star-count"></span></span></a>
+        <a class="btn btn-donate btn-sm" href="https://ko-fi.com/igorrivera" data-fact-href="donate"><svg class="ico"><use href="#i-heart"/></svg>Donate</a>
+        <a class="btn btn-light btn-sm" href="#download">Download</a>
+      </div>
     </header>
     <div class="hero-in">
       <img class="hero-icon" src="shared/icons/columns-light.png" alt="" width="88" height="88">
       <h1><span class="sans">Plans in their place.</span> <span class="serif">Clutter out of it.</span></h1>
       <p class="hero-sub">A free, open-source project manager for the Mac, with projects as spaces, a board built for one person, and nothing to sign up for from the very first launch.</p>
       <div class="btns">
-        <a class="btn btn-light" href="https://github.com/igorsyrbu/openboard/releases/latest/download/OpenBoard.dmg" data-fact-href="dmg"><svg class="ico"><use href="#i-apple"/></svg>Download for Mac</a>
+        <a class="btn btn-light" id="hero-download" href="https://github.com/igorsyrbu/openboard/releases/latest/download/OpenBoard.dmg" data-fact-href="dmg"><svg class="ico"><use href="#i-apple"/></svg>Download for Mac</a>
         <a class="btn btn-ghost" href="https://github.com/igorsyrbu/openboard" data-fact-href="repo"><svg class="ico"><use href="#i-github"/></svg>View on GitHub</a>
       </div>
-      <p class="hero-meta"><a href="https://github.com/igorsyrbu/openboard/releases" data-fact-href="releases">What's new in <span data-fact="version">0.1.0</span></a> · Apple silicon · <span data-fact="macos">macOS 15 or later</span> · <span data-fact="appSize">3.6 MB</span></p>
+      <p class="hero-meta"><a href="https://github.com/igorsyrbu/openboard/releases" data-fact-href="releases">What's new in <span data-fact="version">0.1.0</span></a> · Apple silicon · <span data-fact="macos">macOS 15 or later</span> · <span data-fact="appSize">5.9 MB</span><br>Also for <a href="#download">Windows and Linux</a></p>
     </div>
     <div class="hero-shot">
       <video data-clip="hero" data-clip-theme="light" data-clip-label="Dragging a card from To Do to In Progress"></video>
@@ -238,9 +247,9 @@
       <p class="eyebrow">Benchmark</p>
       <h2>Light enough to <span class="serif">leave open all day.</span></h2>
       <div class="bench-grid">
-        <div><b data-fact="appSize">3.6 MB</b><span>the whole app</span></div>
-        <div><b data-fact="idleCpu">0.03%</b><span>CPU when idle</span></div>
-        <div><b data-fact="idleRam">45 MB</b><span>memory when idle</span></div>
+        <div><b data-fact="appSize">5.9 MB</b><span>the whole app</span></div>
+        <div><b data-fact="idleCpu">0.09%</b><span>CPU when idle</span></div>
+        <div><b data-fact="idleRam">46 MB</b><span>memory when idle</span></div>
         <div><b data-fact="accounts">0</b><span>accounts to make</span></div>
       </div>
       <p class="bench-note">Tested on a MacBook Air with M1 and 16 GB of RAM, with sample data; CPU and memory measured a minute after launch.</p>
@@ -278,7 +287,7 @@ openboard help</pre>
         <dt>Why does macOS stop it the first time?</dt><dd>The app isn't notarized by Apple yet, so the first time you open it, go to System Settings › Privacy &amp; Security and click Open Anyway. After that it opens like any other app. Or build it from source.</dd>
         <dt>Where does my data live?</dt><dd>In <code>~/Library/Application Support/OpenBoard/</code>, one SQLite file with a JSON backup each day. Export it from the File menu whenever you like.</dd>
         <dt>How do agents use it?</dt><dd>Run <code>openboard help</code>, or add the MCP server: <code>claude mcp add openboard -- openboard mcp</code>. The guide is built into the command, so any agent can read it.</dd>
-        <dt>Does it update itself?</dt><dd>That comes in a later release. For now, download the new DMG and replace the app; your data stays put.</dd>
+        <dt>Does it update itself?</dt><dd>That comes in a later release. For now, download the new version and replace the app; your data stays put.</dd>
         <dt>Does it work with a team?</dt><dd>No, on purpose: it's for one person's projects. Share a project by exporting it as JSON.</dd>
       </dl>
     </section>
@@ -288,13 +297,24 @@ openboard help</pre>
     <img class="get-icon" src="shared/icons/columns-light.png" alt="" width="72" height="72">
     <h2><span class="sans">Give your plans</span> <span class="serif">a home.</span></h2>
     <p class="get-sub">Free, open source, and yours. Download it, or build it from the source in about a minute.</p>
-    <div class="btns">
-      <a class="btn btn-light" href="https://github.com/igorsyrbu/openboard/releases/latest/download/OpenBoard.dmg" data-fact-href="dmg"><svg class="ico"><use href="#i-apple"/></svg>Download for Mac</a>
+    <div class="platforms">
+      <div class="platform">
+        <a class="btn btn-light" href="https://github.com/igorsyrbu/openboard/releases/latest/download/OpenBoard.dmg" data-fact-href="dmg"><svg class="ico"><use href="#i-apple"/></svg>Download for Mac</a>
+        <p>Apple silicon · <span data-fact="macos">macOS 15 or later</span></p>
+      </div>
+      <div class="platform">
+        <a class="btn btn-ghost" href="https://github.com/igorsyrbu/openboard/releases/latest/download/OpenBoard-windows-x64.zip" data-fact-href="windows"><svg class="ico"><use href="#i-windows"/></svg>Download for Windows</a>
+        <p>x64 · <a href="https://github.com/igorsyrbu/openboard/releases/latest/download/OpenBoard-windows-arm64.zip" data-fact-href="windowsArm">ARM64</a> · <span data-fact="windowsMin">Windows 10 (2004) or later</span></p>
+      </div>
+      <div class="platform">
+        <a class="btn btn-ghost" href="https://github.com/igorsyrbu/openboard/releases/latest/download/OpenBoard-linux-x86_64.tar.gz" data-fact-href="linux"><svg class="ico"><use href="#i-linux"/></svg>Download for Linux</a>
+        <p>x86_64 · <span data-fact="linuxMin">Ubuntu 24.04 or later</span></p>
+      </div>
     </div>
-    <p class="get-meta">Version <span data-fact="version">0.1.0</span> · Apple silicon · <span data-fact="macos">macOS 15 or later</span> · <a href="https://github.com/igorsyrbu/openboard/releases" data-fact-href="releases">All releases</a><br>Rather build it? <a href="https://github.com/igorsyrbu/openboard#build-from-source" data-fact-href="build">Follow the build steps</a></p>
+    <p class="get-meta">Version <span data-fact="version">0.1.0</span> · <a href="https://github.com/igorsyrbu/openboard/releases" data-fact-href="releases">All releases</a><br>Rather build it? <a href="https://github.com/igorsyrbu/openboard#build-from-source" data-fact-href="build">Follow the build steps</a></p>
     <ol class="steps">
-      <li><span>1</span><b>Install</b><p>Open the DMG and drag OpenBoard into Applications.</p></li>
-      <li><span>2</span><b>Open it once</b><p>In System Settings › Privacy &amp; Security, click Open Anyway. Only the first time.</p></li>
+      <li><span>1</span><b>Install</b><p>Mac: open the DMG and drag OpenBoard into Applications. Windows: unzip it and run OpenBoard.exe. Linux: unpack it and run ./install.sh.</p></li>
+      <li><span>2</span><b>Open it once</b><p>On a Mac, System Settings › Privacy &amp; Security › Open Anyway. On Windows, if SmartScreen asks, More info › Run anyway. Only the first time.</p></li>
       <li><span>3</span><b>Move in</b><p>Make your first project and pick its colors, or File › Import a JSON export.</p></li>
     </ol>
     <footer class="foot">

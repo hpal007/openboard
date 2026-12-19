@@ -107,7 +107,7 @@ pub(crate) fn clock_key(op: &str, field: &str) -> String {
     }
 }
 
-fn bump_clock(conn: &Connection, entity: &str, id: &str, key: &str, clock: &str) -> Result<(), CoreError> {
+pub(crate) fn bump_clock(conn: &Connection, entity: &str, id: &str, key: &str, clock: &str) -> Result<(), CoreError> {
     conn.prepare_cached(
         "INSERT INTO field_clock (entity, entity_id, field, clock) VALUES (?1, ?2, ?3, ?4)
          ON CONFLICT (entity, entity_id, field) DO UPDATE SET clock = MAX(clock, excluded.clock)",
@@ -176,7 +176,7 @@ fn fields<T: Serialize>(row: &T) -> Result<Map<String, Value>, CoreError> {
 
 /// Records a row as written: `create` with the whole row when there was none `before`, otherwise
 /// one `set` per field that changed. Fields in `apart` are recorded another way (order, labels).
-/// Archiving and restoring are their own ops (`archived_at` on tasks, `archived` on projects).
+/// Archiving and restoring are their own ops (`archived_at` on tasks, `archived` on projects and modules).
 pub(crate) fn record_row<T: Serialize>(
     conn: &Connection,
     target: &Target,

@@ -159,7 +159,14 @@ public static class TaskSheet
             e.Handled = true;
             if (Finish()) dialog.Hide();
         };
-        title.Loaded += (_, _) => title.Focus(FocusState.Programmatic);
+        dialog.Opened += (_, _) =>
+        {
+            title.Focus(FocusState.Programmatic);
+            dialog.DispatcherQueue.TryEnqueue(() =>
+            {
+                if (title.IsLoaded) title.Focus(FocusState.Programmatic);
+            });
+        };
         dialog.IsPrimaryButtonEnabled = CanFinish();
         dialog.PrimaryButtonClick += (_, e) =>
         {

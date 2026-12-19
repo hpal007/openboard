@@ -227,6 +227,50 @@ extension AppModel {
         reloadPins()
     }
 
+    // MARK: Item links
+
+    func isBlocked(_ taskID: String) -> Bool {
+        blockedTaskIDs.contains(taskID)
+    }
+
+    func links(for taskID: String) -> [ItemLink] {
+        _ = storeRevision
+        return attempt { try store.itemLinks(taskId: taskID) } ?? []
+    }
+
+    func findTask(byID id: String) -> TaskItem? {
+        if let current = tasks.first(where: { $0.id == id }) { return current }
+        return attempt { try store.task(id: id) } ?? nil
+    }
+
+    func openLinkCandidates(excluding taskID: String) -> [LinkCandidate] {
+        projects.flatMap { project -> [LinkCandidate] in
+            let items = attempt { try store.tasks(projectId: project.id) } ?? []
+            return items.compactMap { item -> LinkCandidate? in
+                guard item.id != taskID, item.status != .done else { return nil }
+                return LinkCandidate(
+                    task: item,
+                    identifier: "\(project.key)-\(item.number)",
+                    projectName: project.name
+                )
+            }
+        }
+    }
+
+    @discardableResult
+    func createItemLink(sourceItemID: String, kind: LinkKind, targetItemID: String?, targetRef: String?) -> Bool {
+        guard attempt({
+            try store.createItemLink(sourceItem: sourceItemID, kind: kind, targetItem: targetItemID, targetRef: targetRef)
+        }) != nil else { return false }
+        reloadTasks()
+        return true
+    }
+
+    func deleteItemLink(id: String) {
+        guard attempt({ try store.deleteItemLink(id: id) }) != nil else { return }
+        reloadTasks()
+    }
+
     // MARK: Export and import
 
     func exportJSON() -> String? {

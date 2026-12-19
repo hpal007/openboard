@@ -3,7 +3,7 @@ import OpenBoardCore
 import SwiftUI
 
 /// Settings › Connectors: every installed connector as a row that folds open to its settings, how it
-/// runs, Test Connection, its actions, Run Now, the log, and Remove. Add Connector… shows what a
+/// runs, Validate, its actions, Run Now, the log, Reset, and Remove. Add Connector… shows what a
 /// connector asks for before adding it.
 struct ConnectorsSettings: View {
     let model: AppModel?
@@ -109,6 +109,7 @@ private struct ConnectorRow: View {
     @ViewState private var isShowingLog = false
     @ViewState private var isShowingPermissions = false
     @ViewState private var isConfirmingRemove = false
+    @ViewState private var isConfirmingReset = false
     @ViewState private var actionRunning: String?
 
     var body: some View {
@@ -126,6 +127,31 @@ private struct ConnectorRow: View {
                     Text(projectsText)
                         .multilineTextAlignment(.trailing)
                         .foregroundStyle(.secondary)
+                }
+            }
+            if let question = connector.question, !connector.running {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label(question.title, systemImage: "questionmark.circle.fill")
+                        .font(.callout.weight(.medium))
+                        .foregroundStyle(.orange)
+                    Text(question.message)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Spacer()
+                        ForEach(question.choices, id: \.action) { choice in
+                            Button(actionRunning == choice.action ? "\(choice.label)…" : choice.label,
+                                   role: choice.destructive ? .destructive : nil) {
+                                Task {
+                                    actionRunning = choice.action
+                                    await model.answerConnector(connector, choice: choice)
+                                    actionRunning = nil
+                                }
+                            }
+                            .disabled(actionRunning != nil)
+                        }
+                    }
                 }
             }
             if let answer {
@@ -149,10 +175,23 @@ private struct ConnectorRow: View {
             Text(connector.permissions.map(\.means).joined(separator: "\n"))
         }
         .confirmationDialog("Remove \(connector.name)?", isPresented: $isConfirmingRemove) {
-            Button("Remove", role: .destructive) { model.removeConnector(connector) }
+            Button("Remove", role: .destructive) { Task { await model.removeConnector(connector) } }
         } message: {
-            Text("Its settings and saved secrets on this Mac are deleted. Work items it made stay.")
+            Text("Its settings and saved secrets on this Mac are deleted. Work items it made stay." + tidyNote)
         }
+        .confirmationDialog("Reset \(connector.name)?", isPresented: $isConfirmingReset) {
+            Button("Reset", role: .destructive) {
+                answer = nil
+                Task { await model.resetConnector(connector) }
+            }
+        } message: {
+            Text("Its settings, saved secrets, and what it keeps on this Mac (such as how far it has synced) are deleted, and it's turned off, as when it was just added. Work items stay." + tidyNote)
+        }
+    }
+
+    /// For a connector that tidies up outside OpenBoard first, like S3 Sync leaving the bucket's list.
+    private var tidyNote: String {
+        connector.onRemove && connector.missing.isEmpty ? " It tidies up outside OpenBoard first, which can take a few seconds." : ""
     }
 
     private var header: some View {
@@ -207,7 +246,7 @@ private struct ConnectorRow: View {
     private var buttons: some View {
         HStack {
             if connector.check {
-                Button(isTesting ? "Testing…" : "Test Connection") {
+                Button(isTesting ? "Validating…" : "Validate") {
                     Task {
                         isTesting = true
                         answer = await model.testConnector(connector)
@@ -239,6 +278,7 @@ private struct ConnectorRow: View {
                     Button("Open Homepage") { NSWorkspace.shared.open(url) }
                 }
                 Divider()
+                Button("Reset…", role: .destructive) { isConfirmingReset = true }
                 Button("Remove…", role: .destructive) { isConfirmingRemove = true }
             } label: {
                 Image(systemName: "ellipsis")
@@ -249,7 +289,7 @@ private struct ConnectorRow: View {
         }
     }
 
-    /// An error for a field: from Test Connection, or from the last run.
+    /// An error for a field: from Validate, or from the last run.
     private func error(for key: String) -> String? {
         if let answer, !answer.ok, answer.setting == key { return answer.message }
         if let run = connector.lastRun, run.setting == key, !run.error.isEmpty { return run.error }

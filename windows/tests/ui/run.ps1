@@ -21,6 +21,8 @@ $script:shot = 0
 Add-Type -Namespace OpenBoardTests -Name Window -MemberDefinition @'
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     public static extern bool ShowWindowAsync(System.IntPtr window, int command);
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, System.UIntPtr dwExtraInfo);
 '@
 
 function Invoke-WinApp {
@@ -37,6 +39,21 @@ function Click([string] $selector) { Ui click $selector | Out-Null }
 function Invoke-Ui([string] $selector) { Ui invoke $selector @args | Out-Null }
 function Keys([string] $keys) { Ui focus | Out-Null; Ui send-keys $keys --via send-input | Out-Null; Start-Sleep -Milliseconds 400 }
 function Set-UiValue([string] $selector, [string] $text) { Ui set-value $selector $text | Out-Null }
+function ShiftClick([string] $selector, [switch] $RightShift, [switch] $HoverFirst) {
+    $vk = if ($RightShift) { [byte]0xA1 } else { [byte]0xA0 }
+    $scan = if ($RightShift) { [byte]0x36 } else { [byte]0x2A }
+    $flags = if ($RightShift) { [uint32]1 } else { [uint32]0 }
+    Ui focus | Out-Null
+    if ($HoverFirst) { Ui hover $selector | Out-Null; Start-Sleep -Milliseconds 120 }
+    [OpenBoardTests.Window]::keybd_event($vk, $scan, $flags, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 120
+    try {
+        Click $selector
+    } finally {
+        [OpenBoardTests.Window]::keybd_event($vk, $scan, ($flags -bor 2), [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 120
+    }
+}
 
 function Shot([string] $name, [switch] $Screen) {
     $script:shot++
@@ -148,6 +165,92 @@ foreach ($theme in @('light', 'dark')) {
         Gone 'task-sheet'
         $found = Agent search 'Made by the UI test'
         if (@($found).Count -lt 1) { throw 'the new work item is not in the store' }
+    }
+
+    Step 'shift-click lane add opens full work item sheet' {
+        # Plain click still opens inline entry with repeat entry and Escape close.
+        # Use In Progress (1 card, visible even on 1024x768 CI displays) and lane headers at the top.
+        Click 'lane-new-task-In Progress'
+        Wait 'new-task-field-In Progress'
+        Set-UiValue 'new-task-field-In Progress' 'Inline repeat task'
+        Keys 'enter'
+        Start-Sleep -Milliseconds 500
+        Wait 'new-task-field-In Progress'
+        Keys 'esc'
+        Gone 'new-task-field-In Progress'
+        $inlineCreated = @(@(Agent tasks WEB --status 'In Progress') | Where-Object { $_.title -eq 'Inline repeat task' })
+        if ($inlineCreated.Count -ne 1) { throw 'inline repeat task was not created in In Progress' }
+
+        # Accessible name on header add button retains the lane name.
+        $headerName = Ui get-property 'lane-add-In Progress' --property Name
+        if ($headerName -notmatch 'Add a task to In Progress') { throw "unexpected header name: $headerName" }
+
+        # Left Shift-click on footer opens TaskSheet in target lane; Cancel writes nothing.
+        $beforeCancel = @(Agent tasks WEB --all).Count
+        ShiftClick 'lane-new-task-In Progress' -HoverFirst
+        Wait 'task-sheet'
+        $statusVal = Ui get-property 'sheet-status' --property Name
+        if ($statusVal -notmatch 'In Progress') { throw "expected In Progress in sheet-status, got: $statusVal" }
+        $focused = Ui get-focused
+        if ($focused -notmatch 'sheet-title|sheettitle') { throw "expected sheet-title focused, got: $focused" }
+        Keys 'esc'
+        Gone 'task-sheet'
+        if (@(Agent tasks WEB --all).Count -ne $beforeCancel) { throw 'canceling TaskSheet wrote a task' }
+
+        # Right Shift-click on header opens TaskSheet with module filter context and creates one task.
+        Invoke-Ui 'filter-module'
+        Invoke-Ui 'Launch' --type RadioButton
+        Keys 'esc'
+        ShiftClick 'lane-add-To Do' -RightShift
+        Wait 'task-sheet'
+        $statusVal = Ui get-property 'sheet-status' --property Name
+        if ($statusVal -notmatch 'To Do') { throw "expected To Do in sheet-status, got: $statusVal" }
+        $moduleVal = Ui get-property 'sheet-module' --property Name
+        if ($moduleVal -notmatch 'Launch') { throw "expected Launch in sheet-module, got: $moduleVal" }
+        Set-UiValue 'sheet-title' 'Shift-clicked detail task'
+        Shot 'shift-click-task-sheet' -Screen
+        Keys 'ctrl+enter'
+        Gone 'task-sheet'
+        $detailCreated = @(@(Agent tasks WEB --status 'To Do') | Where-Object { $_.title -eq 'Shift-clicked detail task' })
+        if ($detailCreated.Count -ne 1) { throw "expected 1 created task in To Do, found $($detailCreated.Count)" }
+        if ($detailCreated[0].module -ne 'Launch') { throw "expected Launch module, got '$($detailCreated[0].module)'" }
+        Invoke-Ui 'scope-clear'
+
+        # Non-empty inline draft is preserved when Shift-clicking another lane's add button.
+        Click 'lane-new-task-In Progress'
+        Wait 'new-task-field-In Progress'
+        Set-UiValue 'new-task-field-In Progress' 'Preserved inline draft'
+        ShiftClick 'lane-add-To Do' -HoverFirst
+        Wait 'task-sheet'
+        Keys 'esc'
+        Gone 'task-sheet'
+        $preserved = @(@(Agent tasks WEB --status 'In Progress') | Where-Object { $_.title -eq 'Preserved inline draft' })
+        if ($preserved.Count -ne 1) { throw 'non-empty inline draft was not preserved' }
+
+        # Explicit lane menu action works for Backlog and accessibility.
+        Invoke-Ui 'lane-menu-Backlog'
+        Invoke-Ui 'lane-new-task-details'
+        Wait 'task-sheet'
+        $statusVal = Ui get-property 'sheet-status' --property Name
+        if ($statusVal -notmatch 'Backlog') { throw "expected Backlog in sheet-status, got: $statusVal" }
+        Keys 'esc'
+        Gone 'task-sheet'
+
+        # Swimlane header Shift-click opens TaskSheet for that lane.
+        Invoke-Ui 'display-menu'
+        Invoke-Ui 'Swimlanes' --type MenuItem
+        Invoke-Ui 'Label' --type MenuItem
+        Start-Sleep -Milliseconds 400
+        ShiftClick 'lane-add-In Progress' -HoverFirst
+        Wait 'task-sheet'
+        $statusVal = Ui get-property 'sheet-status' --property Name
+        if ($statusVal -notmatch 'In Progress') { throw "expected In Progress in swimlane sheet-status, got: $statusVal" }
+        Keys 'esc'
+        Gone 'task-sheet'
+        Invoke-Ui 'display-menu'
+        Invoke-Ui 'Swimlanes' --type MenuItem
+        Invoke-Ui 'None' --type MenuItem
+        Start-Sleep -Milliseconds 400
     }
 
     Step 'drag a card to another lane' {

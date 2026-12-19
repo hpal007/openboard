@@ -1,0 +1,50 @@
+# The Linux app: formatting, lints, and tests, with GTK 4 installed for it to build against. Runs when
+# the app, the core it's built on, or the icons it carries change.
+name: Linux
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "linux/**"
+      - "core/**"
+      - "samples/**"
+      - "AGENTS.md"
+      - "site/shared/icons/**"
+      - ".github/workflows/linux.yml"
+  pull_request:
+    paths:
+      - "linux/**"
+      - "core/**"
+      - "samples/**"
+      - "AGENTS.md"
+      - "site/shared/icons/**"
+      - ".github/workflows/linux.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: GTK 4
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: linux
+      - name: Formatting
+        run: cargo fmt --check
+        working-directory: linux
+      - name: Lints
+        run: cargo clippy --locked --all-targets -- -D warnings
+        working-directory: linux
+      - name: Tests
+        run: cargo test --locked
+        working-directory: linux

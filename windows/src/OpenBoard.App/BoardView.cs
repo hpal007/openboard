@@ -19,9 +19,13 @@ public sealed class BoardView
     public const double LaneSpacing = 12;
     public const double MinLaneWidth = 240;
     public const double MaxLaneWidth = 380;
+    public const double CollapsedLaneWidth = 44;
     private const double AddLaneWidth = 36;
     private const double EdgeZone = 64;
     private const double EdgeStep = 22;
+    private const string NewTaskTooltip = "New task · Shift-click for details";
+    private const int InitialCardWindow = 24;
+    private const int CardWindowBatch = 20;
 
     private readonly MainWindow shell;
     private readonly Grid root = new() { Background = Ui.Solid(Microsoft.UI.Colors.Transparent) };
@@ -33,14 +37,17 @@ public sealed class BoardView
         VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
     };
     private readonly StackPanel lanesPanel = new() { Orientation = Orientation.Horizontal, Spacing = LaneSpacing, Padding = new Thickness(16) };
-    private readonly Dictionary<string, (Lane Lane, StackPanel Items, ScrollViewer Scroll, Border Column)> laneViews = new();
+    private readonly Dictionary<string, (Lane Lane, StackPanel Items, ScrollViewer Scroll, Border Column, bool Collapsed)> laneViews = new();
     private readonly Dictionary<string, List<WorkItemCard>> cardViews = new();
-    private readonly List<(Lane Lane, SwimlaneRow Row, StackPanel Items, Border Cell)> swimlaneCells = new();
-    private readonly List<FrameworkElement> swimlaneHeaderColumns = new();
+    private readonly List<(Lane Lane, SwimlaneRow Row, StackPanel Items, Border Cell, bool Collapsed)> swimlaneCells = new();
+    private readonly List<(Lane Lane, FrameworkElement Column)> swimlaneHeaderColumns = new();
     private readonly HashSet<string> collapsedSwimlanes = new(StringComparer.Ordinal);
     private ScrollViewer? swimlaneVerticalScroll;
     private double swimlaneVerticalOffset;
     private readonly Dictionary<string, double> laneOffsets = new();
+    private readonly Dictionary<string, int> laneRealizedCounts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string Signature, Border Column, StackPanel Items, ScrollViewer Scroll)> cachedLanes = new(StringComparer.Ordinal);
+    private string? renderedProjectId;
     private string? selectedCardId;
 
     private sealed record SwimlaneRow(
@@ -51,8 +58,13 @@ public sealed class BoardView
         Priority? PriorityValue,
         string? DotHex);
     private bool addingLane;
+    private (Lane Lane, TextBox Box, Action MarkFinished)? inlineDraft;
     private Drag? drag;
     private readonly FrameAnimation landing = new();
+    private readonly FrameAnimation doneMotion = new();
+    private DoneDisplay? lastDoneDisplay;
+    private string? lastDoneProjectId;
+    private SwimlaneGroup? lastDoneSwimlanes;
     private bool rendering;
 
     public FrameworkElement Element => root;
@@ -66,7 +78,11 @@ public sealed class BoardView
         root.Children.Add(scroll);
         root.Id("board", "Kanban board");
         root.SizeChanged += (_, _) => FitLanes();
-        root.Unloaded += (_, _) => CancelDrag();
+        root.Unloaded += (_, _) =>
+        {
+            doneMotion.Stop();
+            CancelDrag();
+        };
         root.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler((_, e) => MoveDrag(e)), true);
         root.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, e) => Release(e)), true);
         root.PointerCaptureLost += (_, e) => CaptureLost(e);
@@ -91,33 +107,81 @@ public sealed class BoardView
         };
     }
 
-    private List<Lane> Columns => Settings.Bool(SettingKey.ShowBacklogColumn) ? Model.Lanes.ToList() : Model.BoardLanes;
+    private DoneDisplay DoneMode => Settings.Choice(SettingKey.DoneDisplay, DoneDisplay.Expanded);
 
-    private double LaneWidth(int count)
+    private bool IsLaneCollapsed(Lane lane) => lane.Status == TaskStatus.Done && DoneMode == DoneDisplay.Collapsed;
+
+    private List<Lane> Columns
     {
+        get
+        {
+            var lanes = Settings.Bool(SettingKey.ShowBacklogColumn) ? Model.Lanes.ToList() : Model.BoardLanes;
+            if (DoneMode == DoneDisplay.Hidden) lanes = lanes.Where(lane => lane.Status != TaskStatus.Done).ToList();
+            return lanes;
+        }
+    }
+
+    private double LaneWidth(IReadOnlyList<Lane> columns)
+    {
+        var collapsedCount = columns.Count(IsLaneCollapsed);
+        var expandedCount = columns.Count - collapsedCount;
         var room = root.ActualWidth - lanesPanel.Padding.Left - lanesPanel.Padding.Right
-            - LaneSpacing * count - AddLaneWidth;
-        return Math.Clamp(room / Math.Max(1, count), MinLaneWidth, MaxLaneWidth);
+            - LaneSpacing * columns.Count - AddLaneWidth - collapsedCount * CollapsedLaneWidth;
+        return Math.Clamp(Math.Floor(room / Math.Max(1, expandedCount)), MinLaneWidth, MaxLaneWidth);
     }
 
     private void FitLanes()
     {
-        if (drag is not null) return;
+        if (drag is not null || doneMotion.IsRunning) return;
         var columns = Columns;
-        var width = LaneWidth(columns.Count);
-        foreach (var view in laneViews.Values) view.Column.Width = width;
-        foreach (var header in swimlaneHeaderColumns) header.Width = width;
-        foreach (var cell in swimlaneCells) cell.Cell.Width = width;
+        var width = LaneWidth(columns);
+        foreach (var view in laneViews.Values) view.Column.Width = view.Collapsed ? CollapsedLaneWidth : width;
+        foreach (var header in swimlaneHeaderColumns) header.Column.Width = IsLaneCollapsed(header.Lane) ? CollapsedLaneWidth : width;
+        foreach (var cell in swimlaneCells) cell.Cell.Width = cell.Collapsed ? CollapsedLaneWidth : width;
         if (lanesPanel.Children.LastOrDefault() is TextBox entry) entry.Width = width;
     }
 
     public void Render()
     {
         if (drag is not null) return;
+        doneMotion.Stop();
+        scroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+        var previousWidths = new Dictionary<string, double>(StringComparer.Ordinal);
+        foreach (var (id, view) in laneViews)
+        {
+            previousWidths[id] = double.IsNaN(view.Column.Width) ? view.Column.ActualWidth : view.Column.Width;
+        }
+        foreach (var (lane, col) in swimlaneHeaderColumns)
+        {
+            previousWidths[lane.Id] = double.IsNaN(col.Width) ? col.ActualWidth : col.Width;
+        }
+        var currentDone = DoneMode;
+        var projectId = Model.SelectedProject?.Id;
+        var swimlanes = Settings.Choice(SettingKey.Swimlanes, SwimlaneGroup.None);
+        var previousDone = lastDoneDisplay;
+        var animateDone = Motion.Enabled
+            && previousDone is not null
+            && previousDone.Value != currentDone
+            && lastDoneProjectId == projectId
+            && lastDoneSwimlanes == swimlanes
+            && root.ActualWidth > 0;
+        lastDoneDisplay = currentDone;
+        lastDoneProjectId = projectId;
+        lastDoneSwimlanes = swimlanes;
+
         rendering = true;
         try
         {
-            foreach (var (id, view) in laneViews) laneOffsets[id] = view.Scroll.VerticalOffset;
+            if (projectId != renderedProjectId)
+            {
+                renderedProjectId = projectId;
+                laneRealizedCounts.Clear();
+                cachedLanes.Clear();
+            }
+            foreach (var (id, view) in laneViews)
+            {
+                if (!view.Collapsed) laneOffsets[id] = view.Scroll.VerticalOffset;
+            }
             if (swimlaneVerticalScroll is not null) swimlaneVerticalOffset = swimlaneVerticalScroll.VerticalOffset;
             var horizontal = scroll.HorizontalOffset;
             laneViews.Clear();
@@ -126,21 +190,31 @@ public sealed class BoardView
             swimlaneCells.Clear();
             swimlaneHeaderColumns.Clear();
             swimlaneVerticalScroll = null;
+            inlineDraft = null;
             lanesPanel.Children.Clear();
             var columns = Columns;
-            var width = LaneWidth(columns.Count);
-            var swimlanes = Settings.Choice(SettingKey.Swimlanes, SwimlaneGroup.None);
+            var width = LaneWidth(columns);
             if (swimlanes == SwimlaneGroup.None)
             {
                 scroll.Content = lanesPanel;
+                var activeIds = new HashSet<string>(columns.Select(c => c.Id), StringComparer.Ordinal);
+                foreach (var stale in cachedLanes.Keys.Where(id => !activeIds.Contains(id)).ToList()) cachedLanes.Remove(stale);
                 foreach (var lane in columns) lanesPanel.Children.Add(LaneColumn(lane, width));
                 lanesPanel.Children.Add(AddLaneColumn(width));
             }
             else
             {
+                cachedLanes.Clear();
                 scroll.Content = BuildSwimlanesBoard(columns, width, swimlanes);
             }
-            if (horizontal > 0) scroll.ChangeView(horizontal, null, null, true);
+            if (animateDone)
+            {
+                StartDoneTransition(previousDone!.Value, currentDone, columns, width, swimlanes, previousWidths, horizontal);
+            }
+            else if (horizontal > 0)
+            {
+                scroll.ChangeView(horizontal, null, null, true);
+            }
         }
         finally
         {
@@ -148,9 +222,223 @@ public sealed class BoardView
         }
     }
 
+    private void StartDoneTransition(DoneDisplay from, DoneDisplay to, IReadOnlyList<Lane> columns, double targetExpandedWidth,
+        SwimlaneGroup swimlanes, IReadOnlyDictionary<string, double> previousWidths, double startScrollX)
+    {
+        var response = to == DoneDisplay.Expanded ? 0.32 : 0.30;
+        const double damping = 0.86;
+        scroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden;
+        if (swimlanes != SwimlaneGroup.None)
+        {
+            var headerSteps = swimlaneHeaderColumns.Select(item =>
+            {
+                var target = IsLaneCollapsed(item.Lane) ? CollapsedLaneWidth : targetExpandedWidth;
+                var start = previousWidths.TryGetValue(item.Lane.Id, out var prev) && prev > 0 ? prev : 0;
+                item.Column.Width = start;
+                if (item.Lane.Status == TaskStatus.Done) item.Column.Opacity = from == DoneDisplay.Hidden ? 0 : 1;
+                return (item.Lane, item.Column, Start: start, End: target);
+            }).ToList();
+            var cellSteps = swimlaneCells.Select(item =>
+            {
+                var target = item.Collapsed ? CollapsedLaneWidth : targetExpandedWidth;
+                var start = previousWidths.TryGetValue(item.Lane.Id, out var prev) && prev > 0 ? prev : 0;
+                item.Cell.Width = start;
+                return (item.Lane, item.Cell, Start: start, End: target);
+            }).ToList();
+            doneMotion.StartSpring(p =>
+            {
+                foreach (var step in headerSteps)
+                {
+                    step.Column.Width = Math.Max(0, step.Start + (step.End - step.Start) * p);
+                    if (step.Lane.Status == TaskStatus.Done && from == DoneDisplay.Hidden) step.Column.Opacity = Math.Clamp(p, 0, 1);
+                }
+                foreach (var step in cellSteps)
+                {
+                    step.Cell.Width = Math.Max(0, step.Start + (step.End - step.Start) * p);
+                }
+            }, () =>
+            {
+                scroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+                FitLanes();
+            }, response, damping);
+            return;
+        }
+
+        var widthSteps = new List<(Border Column, double Start, double End, RectangleGeometry? Clip)>();
+        var crossfades = new List<(Grid Host, FrameworkElement FadeIn, FrameworkElement? FadeOut, FrameworkElement? LockedContent, TranslateTransform? FadeOutShift, TranslateTransform? FadeInShift)>();
+
+        foreach (var lane in columns)
+        {
+            if (!laneViews.TryGetValue(lane.Id, out var view)) continue;
+            var target = view.Collapsed ? CollapsedLaneWidth : targetExpandedWidth;
+            var start = previousWidths.TryGetValue(lane.Id, out var prev) && prev > 0 ? prev : 0;
+            RectangleGeometry? clip = null;
+
+            if (lane.Status == TaskStatus.Done && Math.Abs(start - target) > 1)
+            {
+                clip = new RectangleGeometry { Rect = new Rect(0, 0, Math.Max(0, start), Math.Max(root.ActualHeight, 1200)) };
+                view.Column.Clip = clip;
+
+                if (view.Column.Child is FrameworkElement liveChild)
+                {
+                    view.Column.Child = null;
+                    var host = new Grid();
+                    FrameworkElement? fadeOut = null;
+                    FrameworkElement? locked = null;
+                    TranslateTransform? fadeOutShift = null;
+                    TranslateTransform? fadeInShift = null;
+
+                    if (to == DoneDisplay.Collapsed && from == DoneDisplay.Expanded)
+                    {
+                        fadeOut = BuildDonePreview(lane, start);
+                        fadeOut.IsHitTestVisible = false;
+                        fadeOut.HorizontalAlignment = HorizontalAlignment.Left;
+                        fadeOutShift = new TranslateTransform();
+                        fadeOut.RenderTransform = fadeOutShift;
+
+                        fadeInShift = new TranslateTransform { X = 6 };
+                        liveChild.RenderTransform = fadeInShift;
+                        liveChild.Opacity = 0;
+
+                        host.Children.Add(fadeOut);
+                        host.Children.Add(liveChild);
+                    }
+                    else if (to == DoneDisplay.Expanded)
+                    {
+                        locked = liveChild;
+                        locked.Width = target;
+                        locked.HorizontalAlignment = HorizontalAlignment.Left;
+                        fadeInShift = new TranslateTransform { X = 10 };
+                        locked.RenderTransform = fadeInShift;
+                        locked.Opacity = 0;
+                        host.Children.Add(locked);
+
+                        if (from == DoneDisplay.Collapsed)
+                        {
+                            var cutoff = Settings.Choice(SettingKey.DoneWindow, DoneWindow.Month).CutoffMillis();
+                            fadeOut = BuildCollapsedRailBody(lane, Model.VisibleTasks(lane, cutoff).Count);
+                            fadeOut.Width = CollapsedLaneWidth;
+                            fadeOut.HorizontalAlignment = HorizontalAlignment.Left;
+                            fadeOut.IsHitTestVisible = false;
+                            host.Children.Add(fadeOut);
+                        }
+                    }
+                    else
+                    {
+                        liveChild.Opacity = 0;
+                        host.Children.Add(liveChild);
+                    }
+
+                    view.Column.Child = host;
+                    crossfades.Add((host, liveChild, fadeOut, locked, fadeOutShift, fadeInShift));
+                }
+            }
+
+            view.Column.Width = start;
+            widthSteps.Add((view.Column, start, target, clip));
+        }
+
+        var totalFinalWidth = columns.Sum(lane => IsLaneCollapsed(lane) ? CollapsedLaneWidth : targetExpandedWidth)
+            + AddLaneWidth + LaneSpacing * columns.Count + lanesPanel.Padding.Left + lanesPanel.Padding.Right;
+        var maxScrollX = Math.Max(0, totalFinalWidth - root.ActualWidth);
+        double? targetScrollX = to == DoneDisplay.Expanded && maxScrollX > startScrollX
+            ? maxScrollX
+            : to != DoneDisplay.Expanded && startScrollX > 0
+                ? Math.Min(startScrollX, maxScrollX)
+                : null;
+
+        doneMotion.StartSpring(p =>
+        {
+            var clampedP = Math.Clamp(p, 0, 1);
+            var clipHeight = Math.Max(root.ActualHeight, 1200);
+            foreach (var step in widthSteps)
+            {
+                var currentW = Math.Max(0, step.Start + (step.End - step.Start) * p);
+                step.Column.Width = currentW;
+                if (step.Clip is not null) step.Clip.Rect = new Rect(0, 0, currentW, clipHeight);
+            }
+            foreach (var cf in crossfades)
+            {
+                if (to == DoneDisplay.Collapsed)
+                {
+                    if (cf.FadeOut is not null) cf.FadeOut.Opacity = Math.Clamp(1 - clampedP / 0.42, 0, 1);
+                    if (cf.FadeOutShift is not null) cf.FadeOutShift.X = 10 * Math.Min(1, clampedP / 0.5);
+                    var railP = Math.Clamp((clampedP - 0.44) / 0.56, 0, 1);
+                    cf.FadeIn.Opacity = railP;
+                    if (cf.FadeInShift is not null) cf.FadeInShift.X = 6 * (1 - railP);
+                }
+                else
+                {
+                    if (cf.FadeOut is not null) cf.FadeOut.Opacity = Math.Clamp(1 - clampedP / 0.30, 0, 1);
+                    var openP = Math.Clamp((clampedP - 0.28) / 0.72, 0, 1);
+                    cf.FadeIn.Opacity = openP;
+                    if (cf.FadeInShift is not null) cf.FadeInShift.X = 10 * (1 - openP);
+                }
+            }
+            if (targetScrollX is { } endScroll)
+            {
+                scroll.ChangeView(Math.Max(0, startScrollX + (endScroll - startScrollX) * clampedP), null, null, true);
+            }
+        }, () =>
+        {
+            foreach (var step in widthSteps)
+            {
+                step.Column.Clip = null;
+            }
+            foreach (var cf in crossfades)
+            {
+                if (cf.FadeOut is not null) cf.Host.Children.Remove(cf.FadeOut);
+                cf.FadeIn.Opacity = 1;
+                cf.FadeIn.RenderTransform = null;
+                if (cf.LockedContent is not null)
+                {
+                    cf.LockedContent.Width = double.NaN;
+                    cf.LockedContent.HorizontalAlignment = HorizontalAlignment.Stretch;
+                }
+            }
+            scroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+            FitLanes();
+        }, response, damping);
+    }
+
+    private FrameworkElement BuildDonePreview(Lane lane, double width)
+    {
+        var cutoff = Settings.Choice(SettingKey.DoneWindow, DoneWindow.Month).CutoffMillis();
+        var tasks = Model.VisibleTasks(lane, cutoff);
+        var density = Settings.Choice(SettingKey.Density, CardDensity.Comfortable);
+        var items = new StackPanel { Spacing = density.Spacing(), Padding = new Thickness(8, 0, 8, 8) };
+        foreach (var task in tasks.Take(6)) items.Children.Add(Card(task, isGhost: false, null, preview: true));
+        var preview = Ui.Rows("auto,*", LaneHeader(lane, tasks.Count, preview: true), items);
+        preview.Width = width;
+        return preview;
+    }
+
+
+    private string LaneSignature(Lane lane, List<TaskItem> tasks, int hidden, CardDensity density, bool adding, bool onTop)
+    {
+        var sb = new System.Text.StringBuilder(256);
+        sb.Append(lane.Id).Append('|').Append(lane.Name).Append('|').Append(lane.Status)
+            .Append('|').Append(density).Append('|').Append(Settings.Choice(SettingKey.CardStyle, CardStyle.Glass))
+            .Append('|').Append(Settings.Bool(SettingKey.ShowTaskId)).Append(Settings.Bool(SettingKey.ShowPriority))
+            .Append(Settings.Bool(SettingKey.ShowDueDate)).Append(Settings.Bool(SettingKey.ShowLabels))
+            .Append(Settings.Bool(SettingKey.ShowModule)).Append(Ui.IsDark).Append('|').Append(Ui.AccentColor)
+            .Append('|').Append(adding).Append('|').Append(onTop).Append('|').Append(hidden)
+            .Append('|').Append(Model.HasActiveFilters).Append('|').Append(Model.RenamingTaskId)
+            .Append('|').Append(Model.SelectedTaskId).Append('|').Append(tasks.Count).Append(':');
+        foreach (var task in tasks)
+        {
+            sb.Append(task.Id).Append(':').Append(task.Title).Append(':').Append(task.Kind).Append(':')
+                .Append(task.Priority).Append(':').Append(task.DueDate).Append(':').Append(task.ModuleId).Append(':')
+                .Append(task.Agent).Append(':').Append(task.AgentSession).Append(':').Append(Model.IsBlocked(task.Id)).Append(':');
+            foreach (var labelId in task.LabelIds) sb.Append(labelId).Append(',');
+            sb.Append(';');
+        }
+        return sb.ToString();
+    }
 
     private FrameworkElement LaneColumn(Lane lane, double width)
     {
+        if (IsLaneCollapsed(lane)) return CollapsedLaneColumn(lane);
         var cutoff = Settings.Choice(SettingKey.DoneWindow, DoneWindow.Month).CutoffMillis();
         var tasks = Model.VisibleTasks(lane, cutoff);
         var hidden = lane.Status == TaskStatus.Done ? Model.TasksIn(lane).Count(Model.MatchesFilters) - tasks.Count : 0;
@@ -159,9 +447,52 @@ public sealed class BoardView
         var adding = Model.AddingTaskInLaneId == lane.Id;
         var onTop = Settings.Choice(SettingKey.NewTaskPosition, NewTaskPosition.Bottom) == NewTaskPosition.Top;
 
+        var signature = LaneSignature(lane, tasks, hidden, density, adding, onTop);
+        if (!adding && cachedLanes.TryGetValue(lane.Id, out var cached) && cached.Signature == signature)
+        {
+            cached.Column.Width = width;
+            laneViews[lane.Id] = (lane, cached.Items, cached.Scroll, cached.Column, false);
+            foreach (var card in cached.Items.Children.OfType<WorkItemCard>())
+            {
+                if (card.Tag is not string id) continue;
+                if (!cardViews.TryGetValue(id, out var list))
+                {
+                    list = new List<WorkItemCard>(1);
+                    cardViews[id] = list;
+                }
+                list.Add(card);
+            }
+            return cached.Column;
+        }
+
+        var limit = laneRealizedCounts.TryGetValue(lane.Id, out var savedLimit) ? Math.Max(InitialCardWindow, savedLimit) : InitialCardWindow;
+        var focusId = Model.RenamingTaskId ?? Model.SelectedTaskId;
+        if (focusId is not null)
+        {
+            var focusIndex = tasks.FindIndex(t => t.Id == focusId);
+            if (focusIndex >= limit) limit = focusIndex + 4;
+        }
+        var shown = Math.Min(tasks.Count, limit);
+        laneRealizedCounts[lane.Id] = shown;
+
         var items = new StackPanel { Spacing = spacing, Padding = new Thickness(8, 0, 8, 8) };
         if (adding && onTop) items.Children.Add(NewTaskField(lane));
-        foreach (var task in tasks) items.Children.Add(Card(task));
+        for (var i = 0; i < shown; i++) items.Children.Add(Card(tasks[i]));
+        Button? loadMore = null;
+        if (shown < tasks.Count)
+        {
+            loadMore = new Button
+            {
+                Content = Ui.Text($"Show more ({tasks.Count - shown} remaining)", 12, FontWeights.Medium, Ui.TextSecondary),
+                Background = Ui.Transparent,
+                BorderBrush = Ui.Transparent,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(6, 4, 6, 4),
+                Tag = "more",
+            };
+            items.Children.Add(loadMore);
+        }
         if (adding && !onTop) items.Children.Add(NewTaskField(lane));
         if (tasks.Count == 0 && !adding)
         {
@@ -185,9 +516,10 @@ public sealed class BoardView
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Padding = new Thickness(6, 4, 6, 4),
+                AllowFocusOnInteraction = false,
                 Tag = "add",
-            }.Id($"lane-new-task-{lane.Name}", $"New task in {lane.Name}");
-            add.Click += (_, _) => Model.AddingTaskInLaneId = lane.Id;
+            }.Id($"lane-new-task-{lane.Name}", $"New task in {lane.Name}").Tip(NewTaskTooltip);
+            add.Click += (_, _) => ActivateLaneAdd(lane);
             items.Children.Add(add);
         }
         if (hidden > 0)
@@ -202,6 +534,41 @@ public sealed class BoardView
             VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
             HorizontalScrollMode = ScrollMode.Disabled,
         };
+        if (loadMore is not null)
+        {
+            var realized = shown;
+            void RealizeMore()
+            {
+                if (realized >= tasks.Count || loadMore is null) return;
+                var insertAt = items.Children.IndexOf(loadMore);
+                if (insertAt < 0) return;
+                var nextEnd = Math.Min(tasks.Count, realized + CardWindowBatch);
+                for (var i = realized; i < nextEnd; i++)
+                {
+                    items.Children.Insert(insertAt++, Card(tasks[i]));
+                }
+                realized = nextEnd;
+                laneRealizedCounts[lane.Id] = realized;
+                if (realized >= tasks.Count)
+                {
+                    items.Children.Remove(loadMore);
+                    loadMore = null;
+                }
+                else
+                {
+                    loadMore.Content = Ui.Text($"Show more ({tasks.Count - realized} remaining)", 12, FontWeights.Medium, Ui.TextSecondary);
+                }
+            }
+            loadMore.Click += (_, _) => RealizeMore();
+            laneScroll.ViewChanged += (_, _) =>
+            {
+                if (realized < tasks.Count && laneScroll.ScrollableHeight > 0 &&
+                    laneScroll.VerticalOffset >= laneScroll.ScrollableHeight - 280)
+                {
+                    RealizeMore();
+                }
+            };
+        }
         if (laneOffsets.TryGetValue(lane.Id, out var offset) && offset > 0) laneScroll.Loaded += (_, _) => laneScroll.ChangeView(null, offset, null, true);
         var column = new Border
         {
@@ -214,8 +581,101 @@ public sealed class BoardView
             VerticalAlignment = VerticalAlignment.Stretch,
         }.Id($"lane-{lane.Name}", lane.Name);
         column.ContextFlyout = LaneMenu(lane);
-        laneViews[lane.Id] = (lane, items, laneScroll, column);
+        laneViews[lane.Id] = (lane, items, laneScroll, column, false);
+        if (!adding) cachedLanes[lane.Id] = (signature, column, items, laneScroll);
+        else cachedLanes.Remove(lane.Id);
         return column;
+    }
+
+    private FrameworkElement CollapsedLaneColumn(Lane lane)
+    {
+        var cutoff = Settings.Choice(SettingKey.DoneWindow, DoneWindow.Month).CutoffMillis();
+        var count = Model.VisibleTasks(lane, cutoff).Count;
+        var body = BuildCollapsedRailBody(lane, count);
+
+        var column = new Border
+        {
+            Width = CollapsedLaneWidth,
+            CornerRadius = new CornerRadius(8),
+            Background = Ui.SubtleSecondary,
+            BorderBrush = Ui.CardStroke,
+            BorderThickness = new Thickness(1),
+            Child = body,
+            VerticalAlignment = VerticalAlignment.Stretch,
+        }.Tip($"Expand {lane.Name} ({count}) — drop tasks here to mark done")
+         .Id($"lane-collapsed-{lane.Name}", $"{lane.Name} (collapsed, {count})");
+        column.ContextFlyout = LaneMenu(lane);
+        column.PointerEntered += (_, _) =>
+        {
+            if (drag is null) column.BorderBrush = Ui.SurfaceStroke;
+        };
+        column.PointerExited += (_, _) =>
+        {
+            if (drag is null) column.BorderBrush = Ui.CardStroke;
+        };
+        column.Tapped += (_, e) =>
+        {
+            if (drag is not null) return;
+            Settings.Set(SettingKey.DoneDisplay, DoneDisplay.Expanded);
+            e.Handled = true;
+        };
+        laneViews[lane.Id] = (lane, new StackPanel(), new ScrollViewer(), column, true);
+        return column;
+    }
+
+    private static StackPanel BuildCollapsedRailBody(Lane lane, int count)
+    {
+        var chevron = Ui.Icon("\uE76C", 11, Ui.TextTertiary);
+        chevron.Width = 14;
+        chevron.Height = 14;
+        chevron.RenderTransformOrigin = new Point(0.5, 0.5);
+        chevron.RenderTransform = new RotateTransform { Angle = 180 };
+
+        var badge = new Border
+        {
+            MinWidth = 22,
+            Height = 18,
+            CornerRadius = new CornerRadius(9),
+            Background = Ui.SubtleTertiary,
+            Padding = new Thickness(5, 0, 5, 0),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Child = Ui.Text(count.ToString(CultureInfo.InvariantCulture), 11, FontWeights.SemiBold, Ui.TextSecondary).Center(),
+        };
+
+        var label = new TextBlock
+        {
+            Text = lane.Name,
+            FontSize = 14,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = Ui.TextSecondary,
+            Width = 140,
+            Height = 20,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            TextAlignment = TextAlignment.Left,
+            RenderTransformOrigin = new Point(0, 0),
+            RenderTransform = new RotateTransform { Angle = 90 },
+        };
+        Canvas.SetLeft(label, 31);
+        Canvas.SetTop(label, 2);
+        var labelHost = new Canvas
+        {
+            Width = 42,
+            Height = 144,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        labelHost.Children.Add(label);
+
+        var body = new StackPanel
+        {
+            Spacing = 8,
+            Padding = new Thickness(0, 12, 0, 12),
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        body.Children.Add(chevron.Center());
+        body.Children.Add(Parts.StatusIcon(lane.Status).Center());
+        body.Children.Add(badge);
+        body.Children.Add(labelHost);
+        return body;
     }
 
     private FrameworkElement BuildSwimlanesBoard(IReadOnlyList<Lane> columns, double width, SwimlaneGroup mode)
@@ -229,17 +689,56 @@ public sealed class BoardView
         var headerRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = LaneSpacing };
         foreach (var lane in columns)
         {
-            var headerCard = new Border
+            var collapsed = IsLaneCollapsed(lane);
+            FrameworkElement headerCard;
+            if (collapsed)
             {
-                Width = width,
-                CornerRadius = new CornerRadius(8),
-                Background = Ui.SubtleSecondary,
-                BorderBrush = Ui.CardStroke,
-                BorderThickness = new Thickness(1),
-                Child = LaneHeader(lane, tasksByLane[lane.Id].Count),
-            }.Id($"lane-{lane.Name}", lane.Name);
-            headerCard.ContextFlyout = LaneMenu(lane);
-            swimlaneHeaderColumns.Add(headerCard);
+                var count = tasksByLane[lane.Id].Count;
+                var collapsedHeader = new Border
+                {
+                    Width = CollapsedLaneWidth,
+                    CornerRadius = new CornerRadius(8),
+                    Background = Ui.SubtleSecondary,
+                    BorderBrush = Ui.CardStroke,
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(4, 8, 4, 8),
+                    Child = Ui.Column(4,
+                        Parts.StatusIcon(lane.Status).Center(),
+                        Ui.Text(count.ToString(CultureInfo.InvariantCulture), 11, FontWeights.SemiBold, Ui.TextSecondary).Center()),
+                }.Tip($"Expand {lane.Name} ({count})")
+                 .Id($"lane-collapsed-{lane.Name}", $"{lane.Name} (collapsed, {count})");
+                collapsedHeader.ContextFlyout = LaneMenu(lane);
+                collapsedHeader.PointerEntered += (_, _) =>
+                {
+                    if (drag is null) collapsedHeader.BorderBrush = Ui.SurfaceStroke;
+                };
+                collapsedHeader.PointerExited += (_, _) =>
+                {
+                    if (drag is null) collapsedHeader.BorderBrush = Ui.CardStroke;
+                };
+                collapsedHeader.Tapped += (_, e) =>
+                {
+                    if (drag is not null) return;
+                    Settings.Set(SettingKey.DoneDisplay, DoneDisplay.Expanded);
+                    e.Handled = true;
+                };
+                headerCard = collapsedHeader;
+            }
+            else
+            {
+                var expandedHeader = new Border
+                {
+                    Width = width,
+                    CornerRadius = new CornerRadius(8),
+                    Background = Ui.SubtleSecondary,
+                    BorderBrush = Ui.CardStroke,
+                    BorderThickness = new Thickness(1),
+                    Child = LaneHeader(lane, tasksByLane[lane.Id].Count),
+                }.Id($"lane-{lane.Name}", lane.Name);
+                expandedHeader.ContextFlyout = LaneMenu(lane);
+                headerCard = expandedHeader;
+            }
+            swimlaneHeaderColumns.Add((lane, headerCard));
             headerRow.Children.Add(headerCard);
         }
         headerRow.Children.Add(AddLaneColumn(width));
@@ -257,32 +756,57 @@ public sealed class BoardView
                 var cellsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = LaneSpacing };
                 foreach (var lane in columns)
                 {
+                    var laneCollapsed = IsLaneCollapsed(lane);
                     var cellTasks = tasksByLane[lane.Id].Where(task => MatchesSwimlane(task, row)).ToList();
                     var items = new StackPanel { Spacing = spacing, Padding = new Thickness(8) };
-                    foreach (var task in cellTasks) items.Children.Add(Card(task, false, row));
-                    if (cellTasks.Count == 0)
+                    Border cell;
+                    if (laneCollapsed)
                     {
-                        items.Children.Add(new Border
+                        cell = new Border
                         {
-                            MinHeight = 44,
-                            CornerRadius = new CornerRadius(6),
-                            BorderBrush = Ui.Divider,
+                            Width = CollapsedLaneWidth,
+                            MinHeight = 64,
+                            CornerRadius = new CornerRadius(8),
+                            Background = Ui.SubtleSecondary,
+                            BorderBrush = Ui.CardStroke,
                             BorderThickness = new Thickness(1),
-                            Opacity = 0.55,
-                            Tag = "empty",
-                        });
+                            Child = Ui.Text(cellTasks.Count > 0 ? cellTasks.Count.ToString(CultureInfo.InvariantCulture) : "·",
+                                12, FontWeights.SemiBold, cellTasks.Count > 0 ? Ui.TextSecondary : Ui.TextTertiary).Center(),
+                        }.Tip($"Expand {lane.Name} ({cellTasks.Count} in {row.Title}) — drop tasks here to mark done");
+                        cell.Tapped += (_, e) =>
+                        {
+                            if (drag is not null) return;
+                            Settings.Set(SettingKey.DoneDisplay, DoneDisplay.Expanded);
+                            e.Handled = true;
+                        };
                     }
-                    var cell = new Border
+                    else
                     {
-                        Width = width,
-                        MinHeight = 64,
-                        CornerRadius = new CornerRadius(8),
-                        Background = Ui.SubtleSecondary,
-                        BorderBrush = Ui.CardStroke,
-                        BorderThickness = new Thickness(1),
-                        Child = items,
-                    };
-                    swimlaneCells.Add((lane, row, items, cell));
+                        foreach (var task in cellTasks) items.Children.Add(Card(task, false, row));
+                        if (cellTasks.Count == 0)
+                        {
+                            items.Children.Add(new Border
+                            {
+                                MinHeight = 44,
+                                CornerRadius = new CornerRadius(6),
+                                BorderBrush = Ui.Divider,
+                                BorderThickness = new Thickness(1),
+                                Opacity = 0.55,
+                                Tag = "empty",
+                            });
+                        }
+                        cell = new Border
+                        {
+                            Width = width,
+                            MinHeight = 64,
+                            CornerRadius = new CornerRadius(8),
+                            Background = Ui.SubtleSecondary,
+                            BorderBrush = Ui.CardStroke,
+                            BorderThickness = new Thickness(1),
+                            Child = items,
+                        };
+                    }
+                    swimlaneCells.Add((lane, row, items, cell, laneCollapsed));
                     cellsRow.Children.Add(cell);
                 }
                 section.Children.Add(cellsRow);
@@ -371,7 +895,7 @@ public sealed class BoardView
         return button;
     }
 
-    private FrameworkElement LaneHeader(Lane lane, int count)
+    private FrameworkElement LaneHeader(Lane lane, int count, bool preview = false)
     {
         var badge = new Border
         {
@@ -382,9 +906,42 @@ public sealed class BoardView
             Padding = new Thickness(6, 0, 6, 0),
             Child = Ui.Text(count.ToString(CultureInfo.InvariantCulture), 11, FontWeights.SemiBold, Ui.TextSecondary).Center(),
         };
-        var add = Ui.IconButton("", $"Add a task to {lane.Name}", () => Model.AddingTaskInLaneId = lane.Id, 12).Id($"lane-add-{lane.Name}");
-        var more = Ui.IconButton("", "Lane options", () => { }, 12).Id($"lane-menu-{lane.Name}");
-        more.Flyout = LaneMenu(lane);
+        var add = Ui.IconButton("", $"Add a task to {lane.Name}", () => ActivateLaneAdd(lane), 12)
+            .Tip(NewTaskTooltip);
+        add.AllowFocusOnInteraction = false;
+        var more = Ui.IconButton("", "Lane options", () => { }, 12);
+        if (!preview)
+        {
+            add.Id($"lane-add-{lane.Name}");
+            more.Id($"lane-menu-{lane.Name}");
+            more.Flyout = LaneMenu(lane);
+        }
+        if (lane.Status == TaskStatus.Done)
+        {
+            var collapse = Ui.IconButton("\uE76C", $"Collapse {lane.Name} (Ctrl+Shift+D)",
+                () => Settings.Set(SettingKey.DoneDisplay, DoneDisplay.Collapsed), 11);
+            var titleButton = new Button
+            {
+                Content = Ui.Row(8,
+                    Parts.StatusIcon(lane.Status),
+                    Ui.Text(lane.Name, 14, FontWeights.SemiBold),
+                    badge),
+                Background = Ui.Transparent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(4, 2, 6, 2),
+                CornerRadius = new CornerRadius(4),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+            }.Tip($"Collapse {lane.Name} (Ctrl+Shift+D)");
+            if (!preview)
+            {
+                collapse.Id($"lane-collapse-{lane.Name}");
+                titleButton.Click += (_, _) => Settings.Set(SettingKey.DoneDisplay, DoneDisplay.Collapsed);
+            }
+            var doneHeader = Ui.Columns("auto,*,auto,auto,auto", titleButton, null, collapse, add, more);
+            doneHeader.Margin = new Thickness(8, 6, 6, 6);
+            return doneHeader;
+        }
         var header = Ui.Columns("auto,auto,auto,*,auto,auto",
             Parts.StatusIcon(lane.Status).Margin(0, 0, 8, 0),
             Ui.Text(lane.Name, 14, FontWeights.SemiBold).Margin(0, 0, 8, 0),
@@ -413,6 +970,11 @@ public sealed class BoardView
                 nextCard.BorderThickness = new Thickness(2);
             }
         }
+        else if (taskId is not null)
+        {
+            shell.Invalidate();
+        }
+        cachedLanes.Clear();
     }
 
     private MenuFlyout LaneMenu(Lane lane) => Ui.LazyMenu(() => BuildLaneMenu(lane));
@@ -420,6 +982,19 @@ public sealed class BoardView
     private MenuFlyout BuildLaneMenu(Lane lane)
     {
         var menu = Ui.Menu();
+        menu.Items.Add(Ui.Item("New task with details…", () => ActivateLaneAdd(lane, openDetails: true), "", "lane-new-task-details"));
+        menu.Items.Add(Ui.Separator());
+        if (lane.Status == TaskStatus.Done)
+        {
+            var collapsed = DoneMode == DoneDisplay.Collapsed;
+            menu.Items.Add(Ui.Item(collapsed ? "Expand Done Lanes" : "Collapse Done Lanes",
+                () => Settings.Set(SettingKey.DoneDisplay, collapsed ? DoneDisplay.Expanded : DoneDisplay.Collapsed),
+                collapsed ? "\uE76B" : "\uE76C", "lane-toggle-done"));
+            menu.Items.Add(Ui.Item("Hide Done Lanes",
+                () => Settings.Set(SettingKey.DoneDisplay, DoneDisplay.Hidden),
+                "\uED1A", "lane-hide-done"));
+            menu.Items.Add(Ui.Separator());
+        }
         menu.Items.Add(Ui.Item("Rename…", () => Model.LaneBeingRenamed = lane, "", "lane-rename"));
         if (lane.Status == TaskStatus.Backlog) return menu;
         var countsAs = Ui.Submenu("Counts As", "", Names.BoardKinds.Select(status =>
@@ -478,10 +1053,37 @@ public sealed class BoardView
         return button;
     }
 
+    private void FlushInlineDraft()
+    {
+        if (inlineDraft is not { } draft) return;
+        inlineDraft = null;
+        draft.MarkFinished();
+        var title = draft.Box.Text.Trim();
+        if (title.Length > 0) Model.AddTask(title, draft.Lane);
+    }
+
+    private void ActivateLaneAdd(Lane lane, bool? openDetails = null)
+    {
+        var wantsDetails = openDetails ?? MainWindow.ShiftIsDown();
+        if (!wantsDetails && inlineDraft is { } current && current.Lane.Id == lane.Id)
+        {
+            current.Box.Focus(FocusState.Programmatic);
+            return;
+        }
+        FlushInlineDraft();
+        Model.BeginTaskFromLane(lane, wantsDetails);
+    }
+
     private FrameworkElement NewTaskField(Lane lane)
     {
-        var box = new TextBox { PlaceholderText = "Task title", AcceptsReturn = false }.Id($"new-task-field-{lane.Name}");
+        var box = new TextBox
+        {
+            PlaceholderText = "Task title",
+            AcceptsReturn = false,
+            TextWrapping = TextWrapping.Wrap,
+        }.Id($"new-task-field-{lane.Name}");
         var finished = false;
+        inlineDraft = (lane, box, () => finished = true);
         box.KeyDown += (_, e) =>
         {
             if (e.Key == VirtualKey.Enter)
@@ -491,16 +1093,19 @@ public sealed class BoardView
                 if (title.Length == 0)
                 {
                     finished = true;
+                    inlineDraft = null;
                     Model.AddingTaskInLaneId = null;
                     return;
                 }
                 finished = true;
+                inlineDraft = null;
                 Model.AddTask(title, lane);
             }
             if (e.Key == VirtualKey.Escape)
             {
                 e.Handled = true;
                 finished = true;
+                inlineDraft = null;
                 Model.AddingTaskInLaneId = null;
             }
         };
@@ -508,21 +1113,26 @@ public sealed class BoardView
         {
             if (finished || rendering || box.XamlRoot is null) return;
             finished = true;
+            inlineDraft = null;
             var title = box.Text.Trim();
             if (title.Length > 0) Model.AddTask(title, lane);
             Model.AddingTaskInLaneId = null;
         };
         box.Loaded += (_, _) => box.Focus(FocusState.Programmatic);
+        box.Unloaded += (_, _) =>
+        {
+            if (inlineDraft?.Box == box) inlineDraft = null;
+        };
         return box;
     }
 
 
-    public FrameworkElement Card(TaskItem task, bool isGhost = false) => Card(task, isGhost, null);
+    public FrameworkElement Card(TaskItem task, bool isGhost = false) => Card(task, isGhost, null, preview: false);
 
-    private FrameworkElement Card(TaskItem task, bool isGhost, SwimlaneRow? swimlane)
+    private FrameworkElement Card(TaskItem task, bool isGhost, SwimlaneRow? swimlane, bool preview = false)
     {
         var density = Settings.Choice(SettingKey.Density, CardDensity.Comfortable);
-        var selected = !isGhost && Model.SelectedTaskId == task.Id;
+        var selected = !isGhost && !preview && Model.SelectedTaskId == task.Id;
         var labels = Model.LabelsOf(task);
         var module = Model.ModuleOf(task);
         var showsPriority = Settings.Bool(SettingKey.ShowPriority) && task.Priority != Priority.None;
@@ -539,10 +1149,10 @@ public sealed class BoardView
             var left = showsId
                 ? (UIElement)Ui.Row(5, Parts.KindIcon(task.Kind, 12), Ui.Text(Model.Identifier(task), 11, FontWeights.Medium, Ui.TextTertiary))
                 : new Grid();
-            var right = showsPriority ? Parts.PriorityIcon(task.Priority, 12) : null;
+            var right = showsPriority ? Parts.PriorityIcon(task.Priority, 12, isDone) : null;
             column.Children.Add(Ui.Columns("*,auto", left, right));
         }
-        if (!isGhost && Model.RenamingTaskId == task.Id)
+        if (!isGhost && !preview && Model.RenamingTaskId == task.Id)
         {
             column.Children.Add(TitleField(task));
         }
@@ -558,7 +1168,7 @@ public sealed class BoardView
                 MaxLines = 4,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             }.Tip(task.Title);
-            if (!isGhost)
+            if (!isGhost && !preview)
             {
                 title.Tapped += (_, e) =>
                 {
@@ -611,6 +1221,7 @@ public sealed class BoardView
             card.Translation = new System.Numerics.Vector3(0, 0, 24);
             return card;
         }
+        if (preview) return card;
         card.Id($"card-{Model.Identifier(task)}", task.Title);
         card.Activate = () =>
         {
@@ -701,6 +1312,7 @@ public sealed class BoardView
         public required UIElement CaptureOwner;
         public FrameworkElement? Ghost;
         public Border? Placeholder;
+        public Border? HighlightedTarget;
         public string? TargetLane;
         public SwimlaneRow? SourceSwimlane;
         public SwimlaneRow? TargetSwimlane;
@@ -711,6 +1323,12 @@ public sealed class BoardView
 
     private void Press(WorkItemCard card, TaskItem task, SwimlaneRow? swimlane, PointerRoutedEventArgs e)
     {
+        if (doneMotion.IsRunning)
+        {
+            doneMotion.Stop();
+            scroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+            FitLanes();
+        }
         var point = e.GetCurrentPoint(card);
         if (!point.Properties.IsLeftButtonPressed || drag is not null || Model.RenamingTaskId == task.Id) return;
         drag = new Drag
@@ -818,7 +1436,19 @@ public sealed class BoardView
             ResetDropSlot(drag);
             return;
         }
-        var items = laneViews[laneId].Items;
+        var targetView = laneViews[laneId];
+        if (targetView.Collapsed)
+        {
+            if (drag.TargetLane == laneId && ReferenceEquals(drag.HighlightedTarget, targetView.Column)) return;
+            drag.TargetLane = laneId;
+            drag.Slot = 0;
+            (placeholder.Parent as Panel)?.Children.Remove(placeholder);
+            HighlightDropTarget(drag, targetView.Column);
+            drag.Card.Visibility = Visibility.Collapsed;
+            return;
+        }
+        HighlightDropTarget(drag, null);
+        var items = targetView.Items;
         var slot = 0;
         foreach (var child in items.Children.OfType<WorkItemCard>())
         {
@@ -857,7 +1487,7 @@ public sealed class BoardView
     private void UpdateSwimlaneTarget(Point position, Border placeholder)
     {
         if (drag is null) return;
-        (Lane Lane, SwimlaneRow Row, StackPanel Items, Border Cell)? best = null;
+        (Lane Lane, SwimlaneRow Row, StackPanel Items, Border Cell, bool Collapsed)? best = null;
         var bestDistance = double.MaxValue;
         foreach (var cell in swimlaneCells)
         {
@@ -881,6 +1511,18 @@ public sealed class BoardView
             ResetDropSlot(drag);
             return;
         }
+        if (target.Collapsed)
+        {
+            if (target.Lane.Id == drag.TargetLane && target.Row.Key == drag.TargetSwimlane?.Key && ReferenceEquals(drag.HighlightedTarget, target.Cell)) return;
+            drag.TargetLane = target.Lane.Id;
+            drag.TargetSwimlane = target.Row;
+            drag.Slot = 0;
+            (placeholder.Parent as Panel)?.Children.Remove(placeholder);
+            HighlightDropTarget(drag, target.Cell);
+            drag.Card.Visibility = Visibility.Collapsed;
+            return;
+        }
+        HighlightDropTarget(drag, null);
         var items = target.Items;
         var slot = 0;
         foreach (var child in items.Children.OfType<WorkItemCard>())
@@ -917,10 +1559,29 @@ public sealed class BoardView
         drag.Card.Visibility = Visibility.Collapsed;
     }
 
+    private static void HighlightDropTarget(Drag current, Border? target)
+    {
+        if (ReferenceEquals(current.HighlightedTarget, target)) return;
+        if (current.HighlightedTarget is { } previous)
+        {
+            previous.BorderBrush = Ui.CardStroke;
+            previous.BorderThickness = new Thickness(1);
+            previous.Background = Ui.SubtleSecondary;
+        }
+        current.HighlightedTarget = target;
+        if (target is not null)
+        {
+            target.BorderBrush = Ui.Accent;
+            target.BorderThickness = new Thickness(1.5);
+            target.Background = Ui.Solid(Ui.AccentColor with { A = 0x1A });
+        }
+    }
+
     private static void ResetDropSlot(Drag current)
     {
         current.TargetLane = null;
         current.TargetSwimlane = null;
+        HighlightDropTarget(current, null);
         if (current.Placeholder?.Parent is Panel panel) panel.Children.Remove(current.Placeholder);
         current.Card.Visibility = Visibility.Visible;
     }
@@ -951,7 +1612,7 @@ public sealed class BoardView
             var ratio = Math.Clamp((position.X - (bounds.Right - EdgeZone)) / EdgeZone, 0.25, 1.5);
             scroll.ChangeView(scroll.HorizontalOffset + EdgeStep * ratio, null, null, true);
         }
-        if (drag?.TargetLane is { } laneId && laneViews.TryGetValue(laneId, out var laneView))
+        if (drag?.TargetLane is { } laneId && laneViews.TryGetValue(laneId, out var laneView) && !laneView.Collapsed)
         {
             var laneBounds = laneView.Scroll.TransformToVisual(shell.Overlay).TransformBounds(new Rect(0, 0, laneView.Scroll.ActualWidth, laneView.Scroll.ActualHeight));
             if (position.Y < laneBounds.Top + EdgeZone)
@@ -997,7 +1658,9 @@ public sealed class BoardView
         root.UpdateLayout();
         var target = current.Placeholder is { Parent: not null } slot
             ? slot.TransformToVisual(shell.Overlay).TransformPoint(new Point(0, 0))
-            : current.Card.TransformToVisual(shell.Overlay).TransformPoint(new Point(0, 0));
+            : current.HighlightedTarget is { } collapsedTarget
+                ? collapsedTarget.TransformToVisual(shell.Overlay).TransformPoint(new Point(4, 12))
+                : current.Card.TransformToVisual(shell.Overlay).TransformPoint(new Point(0, 0));
         var from = new Point(Canvas.GetLeft(ghost), Canvas.GetTop(ghost));
         landing.Start(185, progress =>
         {
@@ -1009,6 +1672,7 @@ public sealed class BoardView
     private void Finish(Drag finished)
     {
         drag = null;
+        HighlightDropTarget(finished, null);
         Model.IsDragging = false;
         if (finished.TargetSwimlane is { } targetRow && finished.TargetLane is { } targetLaneId)
         {

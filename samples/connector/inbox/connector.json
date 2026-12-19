@@ -1,7 +1,7 @@
 {
   "id": "inbox",
   "name": "Inbox File",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "author": "OpenBoard",
   "homepage": "https://github.com/igorsyrbu/openboard/blob/main/CONNECTORS.md",
   "run": { "macos": "bin/inbox", "linux": "bin/inbox", "windows": "bin/inbox.cmd" },
@@ -9,10 +9,13 @@
   "every": "1m",
   "permissions": ["read", "write-tasks"],
   "check": true,
-  "project_settings": [
+  "settings": [
     { "key": "file", "label": "Inbox file", "type": "file", "required": true,
       "help": "Each line becomes a work item; the file is emptied after." },
-    { "key": "lane", "label": "New items go to", "type": "lane", "default": "todo" }
+    { "key": "project", "label": "Project", "type": "project", "required": true,
+      "help": "Where the new work items go." },
+    { "key": "lane", "label": "New items go to", "type": "text", "default": "todo",
+      "help": "A lane's name, or todo, doing, or done." }
   ],
   "contract": 1
 }

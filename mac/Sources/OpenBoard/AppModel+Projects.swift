@@ -218,6 +218,11 @@ extension AppModel {
         return saved
     }
 
+    func setModuleArchived(_ module: Module, archived: Bool) {
+        attempt { try store.setModuleArchived(id: module.id, archived: archived) }
+        reloadTasks()
+    }
+
     func deleteModule(_ module: Module) {
         attempt { try store.deleteModule(id: module.id) }
         reloadTasks()

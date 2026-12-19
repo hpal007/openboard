@@ -163,6 +163,9 @@ fn restore_item_entry(store: &ProjectStore, seq: i64) -> Result<(), CoreError> {
     match (entity.as_str(), entry.field.as_str()) {
         ("project", "archived") => store.set_project_archived(id, true).map(drop),
         ("project", "restored") if exists => store.set_project_archived(id, false).map(drop),
+        ("module", "archived" | "restored") if exists => {
+            store.set_module_archived(id, entry.field == "archived").map(drop)
+        }
         ("project", "deleted") if exists => bring_back_project(store, &id),
         (_, "deleted") if exists => Err(CoreError::invalid(format!("That {entity} is here already."))),
         ("project" | "task", "deleted") => {

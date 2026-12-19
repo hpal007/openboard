@@ -1,0 +1,46 @@
+# The Mac app, built the way the release's DMG job builds it, signed ad hoc, so a break shows before a
+# tag does. Runs when the app or the core it's built on changes.
+name: Mac
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mac/**"
+      - "core/**"
+      - "samples/**"
+      - "AGENTS.md"
+      - ".github/workflows/mac.yml"
+  pull_request:
+    paths:
+      - "mac/**"
+      - "core/**"
+      - "samples/**"
+      - "AGENTS.md"
+      - ".github/workflows/mac.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Mac runners are scarce: a newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      # The runner's default Xcode can be older than the one the app is written against.
+      - name: Use the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          echo "::notice title=Toolchain::$(basename "$xcode"), $(swift --version 2>&1 | head -1)"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+      - name: Build the app
+        run: SIGN_IDENTITY=- mac/build.sh

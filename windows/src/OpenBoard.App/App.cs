@@ -43,8 +43,17 @@ public sealed class App : Application, IXamlMetadataProvider
         catch (Exception error) when (error is CoreException or DllNotFoundException or InvalidOperationException)
         {
             Program.Log($"store failed: {error}");
+            Ui.IsDark = Application.Current.RequestedTheme == ApplicationTheme.Dark;
             var failed = new Window { Title = "OpenBoard" };
-            failed.Content = Ui.Unavailable("", "Your data could not be opened.", $"{error.Message}\n\n{launch.StorePath}");
+            failed.Content = new Grid
+            {
+                Background = Ui.SolidBase,
+                RequestedTheme = Ui.IsDark ? ElementTheme.Dark : ElementTheme.Light,
+                Children =
+                {
+                    Ui.Unavailable("", "Your data could not be opened.", $"{error.Message}\n\n{launch.StorePath}"),
+                },
+            };
             failed.Activate();
             return;
         }

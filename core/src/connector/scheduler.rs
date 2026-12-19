@@ -64,7 +64,8 @@ pub enum Event {
 type Listener = Box<dyn Fn(Event) + Send + Sync>;
 
 struct Shared {
-    root: PathBuf,
+    /// The registry, secrets backend included (a test's stays a file).
+    connectors: Connectors,
     store: Arc<ProjectStore>,
     store_path: String,
     helper: PathBuf,
@@ -101,13 +102,14 @@ pub struct Scheduler {
 
 impl Scheduler {
     pub fn start(
-        root: PathBuf,
+        connectors: Connectors,
         store: Arc<ProjectStore>,
         store_path: String,
         helper: PathBuf,
         timing: Timing,
         listener: impl Fn(Event) + Send + Sync + 'static,
     ) -> Result<Scheduler, CoreError> {
+        let root = connectors.root().to_path_buf();
         std::fs::create_dir_all(&root)?;
         let lock =
             std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(root.join(".scheduler.lock"))?;
@@ -117,7 +119,7 @@ impl Scheduler {
             ));
         }
         let shared = Arc::new(Shared {
-            root,
+            connectors,
             store,
             store_path,
             helper,
@@ -198,7 +200,7 @@ impl Shared {
 }
 
 fn tick(shared: &Arc<Shared>) {
-    let connectors = Connectors::at(shared.root.clone());
+    let connectors = &shared.connectors;
     let Ok(installed) = connectors.list() else { return };
     let latest = shared.store.latest_change().unwrap_or(0);
     let mut state = shared.lock();
@@ -280,7 +282,7 @@ fn spawn_run(shared: &Arc<Shared>, id: String, stop: Arc<AtomicBool>, mode: Mode
     std::thread::spawn(move || {
         (shared.listener)(Event::Started { id: id.clone() });
         let started = Instant::now();
-        let connectors = Connectors::at(shared.root.clone());
+        let connectors = &shared.connectors;
         let projects =
             shared.store.projects(false).map(|projects| projects.into_iter().map(|p| (p.id, p.key)).collect());
         let outcome = projects.and_then(|projects| {
@@ -357,7 +359,6 @@ mod tests {
         let (scheduled, connectors) =
             fixture(manifest("every", "schedule"), "#!/bin/sh\necho '{\"status\": \"tick\"}'\n");
         connectors.add(&scheduled).unwrap();
-        let root = connectors.root().to_path_buf();
         let base = scheduled.parent().unwrap().to_path_buf();
         for (id, mode, script) in [
             ("keeper", "always", "#!/bin/sh\nexit 1\n"),
@@ -375,13 +376,19 @@ mod tests {
         let project = store.create_project("Web".into()).unwrap();
         let (sender, events) = mpsc::channel();
         let sender = Mutex::new(sender);
-        let scheduler =
-            Scheduler::start(root, Arc::clone(&store), ":memory:".into(), "/bin/echo".into(), timing(), move |event| {
+        let scheduler = Scheduler::start(
+            connectors.clone(),
+            Arc::clone(&store),
+            ":memory:".into(),
+            "/bin/echo".into(),
+            timing(),
+            move |event| {
                 let _ = sender.lock().unwrap().send(event);
-            })
-            .unwrap();
+            },
+        )
+        .unwrap();
         let again = Scheduler::start(
-            connectors.root().to_path_buf(),
+            connectors.clone(),
             Arc::clone(&store),
             ":memory:".into(),
             "/bin/echo".into(),
@@ -402,7 +409,7 @@ mod tests {
         scheduler.run_now("button");
         let pressed = wait_for(&events, 1, ended("button"));
         assert!(matches!(&pressed[0], Event::Ended { outcome: Ok(outcome), .. } if outcome.status == "pressed"));
-        let last = Connectors::at(connectors.root().to_path_buf()).get("every").unwrap().last_run.unwrap();
+        let last = connectors.get("every").unwrap().last_run.unwrap();
         assert_eq!(last.status, "tick");
         scheduler.shutdown();
         std::fs::remove_dir_all(base).unwrap();
@@ -417,7 +424,7 @@ mod tests {
         let (sender, events) = mpsc::channel();
         let sender = Mutex::new(sender);
         let scheduler = Scheduler::start(
-            connectors.root().to_path_buf(),
+            connectors.clone(),
             store,
             ":memory:".into(),
             "/bin/echo".into(),

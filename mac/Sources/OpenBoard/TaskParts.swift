@@ -40,6 +40,19 @@ struct DueChip: View {
     }
 }
 
+struct BlockedChip: View {
+    var body: some View {
+        Chip {
+            Image(systemName: "exclamationmark.octagon.fill")
+                .foregroundStyle(.red)
+            Text("Blocked")
+                .foregroundStyle(.red)
+        }
+        .help("Blocked by an unfinished work item")
+        .accessibilityLabel("Blocked by an unfinished work item")
+    }
+}
+
 /// A board card: id, title, then a row of property chips. Which properties show is a display setting.
 struct TaskCard: View {
     let task: TaskItem
@@ -47,6 +60,7 @@ struct TaskCard: View {
     let labels: [TaskLabel]
     var module: Module?
     let isSelected: Bool
+    var isBlocked = false
     /// In-place rename: the card shows a text field while `isRenaming`; a click on the title calls
     /// `onTitleClick`, and the field reports the new title (or `nil` for Escape) to `onRename`.
     var isRenaming = false
@@ -78,7 +92,8 @@ struct TaskCard: View {
     }
 
     private var hasProperties: Bool {
-        priorityShown
+        isBlocked
+            || priorityShown
             || (showsDueDate && task.dueDate != nil)
             || (showsLabels && !labels.isEmpty)
             || (showsModule && module != nil)
@@ -112,6 +127,9 @@ struct TaskCard: View {
             }
             if hasProperties {
                 FlowLayout(spacing: 4) {
+                    if isBlocked {
+                        BlockedChip()
+                    }
                     if priorityShown {
                         Chip { PriorityIcon(priority: task.priority) }
                     }
@@ -218,6 +236,9 @@ struct TaskMenu: View {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(model.identifier(of: task), forType: .string)
         }
+        Button("Add Link…") {
+            model.taskAddingLink = task
+        }
         Divider()
         if task.agentSession.holds {
             Button("Release from \(task.agent)") { model.releaseTask(task) }
@@ -227,26 +248,24 @@ struct TaskMenu: View {
     }
 }
 
-/// A one-line field that adds tasks to `lane` on Return and closes on Escape or when emptied and left.
+/// A wrapping field that adds tasks to `lane` on Return and closes on Escape or when emptied and left.
 struct NewTaskField: View {
     let model: AppModel
     let lane: Lane
     var cardStyle = true
     @ViewState private var title = ""
-    @FocusState private var isFocused: Bool
 
     var body: some View {
-        TextField("Task title", text: $title)
-            .textFieldStyle(.plain)
-            .font(.system(size: 13, weight: .medium))
-            .focused($isFocused)
-            .onSubmit {
+        PlainTextField(
+            placeholder: "Task title", text: $title,
+            font: .systemFont(ofSize: 13, weight: .medium),
+            wraps: true, focusesOnAppear: true,
+            onSubmit: {
                 if model.addTask(titled: title, in: lane) { title = "" }
-                isFocused = true
-            }
-            .onExitCommand { close() }
-            .onChange(of: isFocused) { if !isFocused && title.isEmpty { close() } }
-            .onAppear { isFocused = true }
+            },
+            onCancel: close,
+            onEndEditing: { if title.isEmpty { close() } }
+        )
             .padding(cardStyle ? 12 : 0)
             .background {
                 if cardStyle {

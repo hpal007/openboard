@@ -152,6 +152,10 @@ public static class Names
         _ => 0,
     };
 
+    /// Urgent badge fill: gray when the task is done (fades with the title), otherwise red.
+    public static string UrgentBadgeHex(this Priority priority, bool done) =>
+        Palette.Hex(priority == Priority.Urgent && done ? "gray" : "red");
+
     public static string HistoryGlyph(string field) => field switch
     {
         "created" => "",

@@ -1,0 +1,45 @@
+# Checks the Rust core's formatting and lints and runs its tests. The core holds all the rules, so
+# this catches most mistakes; it runs on Linux because it's fast and free. Each app has its own
+# workflow (mac.yml, linux.yml, windows.yml) that runs only when its folder or the core changes.
+name: Core
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "core/**"
+      - "samples/**"
+      - "AGENTS.md"
+      - ".github/workflows/core.yml"
+  pull_request:
+    paths:
+      - "core/**"
+      - "samples/**"
+      - "AGENTS.md"
+      - ".github/workflows/core.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+      - name: Formatting
+        run: cargo fmt --check
+        working-directory: core
+      - name: Lints
+        run: cargo clippy --locked --all-targets -- -D warnings
+        working-directory: core
+      - name: Tests
+        run: cargo test --locked
+        working-directory: core

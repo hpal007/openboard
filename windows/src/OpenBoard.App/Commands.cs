@@ -126,8 +126,16 @@ public static class Commands
             view.Add(C($"go-{target.Key}", $"Go to {target.Name}", null, VirtualKey.Number1 + index, Alt, Always,
                 () => model.Pager.Show(target.Id, model)));
         }
+        var doneDisplay = shell.Settings.Choice(SettingKey.DoneDisplay, DoneDisplay.Expanded);
         view.AddRange(new[]
         {
+            null,
+            C("toggle-done", doneDisplay == DoneDisplay.Expanded ? "Collapse Done Lanes" : "Expand Done Lanes",
+                doneDisplay == DoneDisplay.Expanded ? "\uE76C" : "\uE76B", VirtualKey.D, CtrlShift, HasProject,
+                () => shell.Settings.Set(SettingKey.DoneDisplay, doneDisplay == DoneDisplay.Expanded ? DoneDisplay.Collapsed : DoneDisplay.Expanded)),
+            C("hide-done", doneDisplay == DoneDisplay.Hidden ? "Show Done Lanes" : "Hide Done Lanes",
+                doneDisplay == DoneDisplay.Hidden ? "\uE7B3" : "\uED1A", VirtualKey.None, None, HasProject,
+                () => shell.Settings.Set(SettingKey.DoneDisplay, doneDisplay == DoneDisplay.Hidden ? DoneDisplay.Expanded : DoneDisplay.Hidden)),
             null,
             C("frame", model.ShowsPageFrame ? "Hide Page Frame" : "Show Page Frame", "", VirtualKey.F, CtrlAlt, Always,
                 () => model.ShowsPageFrame = !model.ShowsPageFrame),

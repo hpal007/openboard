@@ -65,6 +65,17 @@ kbd { box-shadow: 0 1px 0 rgba(17, 22, 51, 0.15); background: #fff; }
 .nav nav a { display: inline-flex; align-items: center; gap: 6px; }
 .nav nav a:hover { color: #fff; }
 .nav nav .ico { width: 15px; height: 15px; }
+/* Space between the section links and the buttons: grows with the window, within limits. */
+.nav-end { display: flex; align-items: center; gap: 12px; margin-left: clamp(8px, 6vw - 40px, 72px); }
+.stars { display: inline-flex; align-items: center; gap: 10px; margin-right: 6px; color: rgba(255, 255, 255, 0.85); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stars:hover { color: #fff; }
+.stars .gh { width: 24px; height: 24px; }
+.stars-count { display: inline-flex; align-items: center; gap: 5px; }
+.stars-count[hidden] { display: none; }
+.stars .star { width: 14px; height: 14px; }
+.btn-donate { background: #ffb33f; color: var(--ink); }
+.btn-donate:hover { background: #ffbf5c; }
+.btn-donate .ico { color: #c2410c; }
 .hero { display: flow-root; --shot: min(1152px, calc(100vw - 40px)); --spill: calc(var(--shot) * 0.28); }
 .hero-in { max-width: 900px; margin: 0 auto; padding: 48px 20px 0; text-align: center; }
 .hero-icon { margin: 0 auto 22px; border-radius: 20px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 50px -10px rgba(0, 0, 0, 0.6); }
@@ -269,6 +280,11 @@ h2 .serif { font-size: 1.07em; }
 .get h2 { font-size: clamp(42px, 5.4vw, 67px); }
 .get h2 .serif { font-size: 1.07em; }
 .get-sub { max-width: 480px; margin: 20px auto 0; color: rgba(255, 255, 255, 0.72); font-size: 17px; }
+.platforms { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 22px; margin-top: 34px; }
+.platform { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.platform .btn { min-width: 236px; justify-content: center; }
+.platform p { color: rgba(255, 255, 255, 0.5); font-size: 12.5px; }
+.platform p a { text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.3); text-underline-offset: 3px; }
 .get-meta { margin-top: 20px; color: rgba(255, 255, 255, 0.5); font-size: 13px; line-height: 1.8; }
 .get-meta a { text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.3); text-underline-offset: 3px; }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 760px; margin: 52px auto 0; text-align: left; }
@@ -297,7 +313,10 @@ h2 .serif { font-size: 1.07em; }
 }
 @media (max-width: 620px) {
   .row, .row-flip, .themes, .only, .rest, .bench, .faq { padding-left: 16px; padding-right: 16px; }
-  .nav { padding: 16px; }
+  .nav { padding: 16px; gap: 12px; }
+  .nav-end { gap: 8px; }
+  .stars { margin-right: 2px; }
+  .brand { font-size: 0; gap: 0; }
   .hero-in { padding-top: 32px; }
   .hero { --shot: calc(100vw - 24px); }
   .hero-shot { padding: 0 12px; margin-top: 40px; }

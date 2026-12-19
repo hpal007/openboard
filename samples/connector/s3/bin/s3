@@ -3,14 +3,17 @@
 bucket (Cloudflare R2, Backblaze B2, MinIO, AWS S3, ...). No server of ours, no packages: only
 Python 3.9 or newer.
 
-Called as `s3 run` or `s3 check`, with its settings as JSON on stdin. See README.md beside
-this folder and CONNECTORS.md in the OpenBoard repository.
+Called as `s3 run`, `s3 check`, `s3 remove` (before it's removed or reset), or `s3 action send` and
+`s3 action discard` (the answers to its question about changes made here while it wasn't syncing),
+with its settings as JSON on stdin. See README.md beside this folder and CONNECTORS.md in the
+OpenBoard repository.
 
 What the bucket holds, under the folder setting (`openboard/`). Each device writes only its own
 objects, so two devices never write the same one and nothing needs a lock:
 
     devices/<device>.json                       name, last seen (not encrypted, no board data)
-    base/<device>.jsonl.enc                     what the device had when it joined, written once
+    base/<device>.jsonl.enc                     what the device had when it joined (sent again when
+                                                the folder lost it, or the device moved here)
     changes/<device>/<first>-<last>.jsonl.enc   its change lines, seq <first> to <last>
 
 Every .enc object is compressed and encrypted on this device before upload.
@@ -44,6 +47,14 @@ class Stop(Exception):
         self.setting = setting
 
 
+class Unreadable(Stop):
+    """An object this device can't read: written with another passphrase, or damaged. A run skips
+    it and goes on with the rest."""
+
+    def __init__(self, message):
+        super().__init__(message, "passphrase")
+
+
 def say(**message):
     print(json.dumps(message), flush=True)
 
@@ -67,8 +78,10 @@ def load_state():
     return json.loads(openboard("connector-state", ME))
 
 
-def save_state(position=None, **values):
+def save_state(position=None, clear=False, **values):
     args = ["connector-state", ME]
+    if clear:
+        args.append("--clear")
     if position is not None:
         args += ["--position", str(position)]
     for key, value in values.items():
@@ -142,7 +155,7 @@ class Bucket:
             with urllib.request.urlopen(request, timeout=30) as answer:
                 return answer.read()
         except urllib.error.HTTPError as error:
-            if method == "GET" and error.code == 404 and key:
+            if method in ("GET", "DELETE") and error.code == 404 and key:
                 return None
             raise self.refusal(error)
         except urllib.error.URLError as error:
@@ -165,25 +178,38 @@ class Bucket:
     def put(self, key, body):
         self.request("PUT", key, body=body)
 
-    def list(self, prefix):
-        keys, token = [], None
+    def delete(self, key):
+        self.request("DELETE", key)
+
+    def list(self, prefix, delimiter=None):
+        """The objects under `prefix` as (key, version) pairs, the version being the ETag (or the
+        time it was written) so a rewritten object shows; with `delimiter`, also the folders right
+        under `prefix`."""
+        objects, folders, token = [], [], None
+        local = lambda element: element.tag.rsplit("}", 1)[-1]
         while True:
             query = {"list-type": "2", "prefix": prefix}
+            if delimiter:
+                query["delimiter"] = delimiter
             if token:
                 query["continuation-token"] = token
             root = ElementTree.fromstring(self.request("GET", query=query))
-            local = lambda element: element.tag.rsplit("}", 1)[-1]
             token = None
             truncated = False
-            for element in root.iter():
-                if local(element) == "Key":
-                    keys.append(element.text or "")
-                elif local(element) == "NextContinuationToken":
+            for element in root:
+                name = local(element)
+                if name == "Contents":
+                    fields = {local(child): child.text or "" for child in element}
+                    version = fields.get("ETag", "").strip('"') or fields.get("LastModified", "")
+                    objects.append((fields.get("Key", ""), version))
+                elif name == "CommonPrefixes":
+                    folders += [child.text or "" for child in element if local(child) == "Prefix"]
+                elif name == "NextContinuationToken":
                     token = element.text
-                elif local(element) == "IsTruncated":
+                elif name == "IsTruncated":
                     truncated = (element.text or "").strip() == "true"
             if not (truncated and token):
-                return keys
+                return objects, folders
 
 
 # --- Encryption: a passphrase-derived key, encrypt-then-MAC ----------------------------------
@@ -223,12 +249,14 @@ def seal(keys, name, data):
 def unseal(keys, name, sealed):
     secret, mac = keys
     if sealed[:4] != MAGIC or len(sealed) < 4 + 16 + 32:
-        raise Stop("{} isn't an S3 Sync object.".format(name))
+        raise Unreadable("{} isn't an S3 Sync object.".format(name))
     nonce, body, tag = sealed[4:20], sealed[20:-32], sealed[-32:]
     if not hmac.compare_digest(tag, hmac.digest(mac, MAGIC + name.encode() + b"\0" + nonce + body, "sha256")):
-        raise Stop("Can't read {}: the passphrase differs from the one it was written with.".format(name),
-                   "passphrase")
-    return zlib.decompress(xor(body, keystream(secret, nonce, len(body))))
+        raise Unreadable("Can't read {}: the passphrase differs from the one it was written with.".format(name))
+    try:
+        return zlib.decompress(xor(body, keystream(secret, nonce, len(body))))
+    except zlib.error:
+        raise Unreadable("{} is damaged.".format(name))
 
 
 # --- Sync ------------------------------------------------------------------------------------
@@ -242,6 +270,28 @@ class Sync:
         self.keys = derive_keys(settings["passphrase"], self.bucket.name, self.prefix)
         self.name = (settings.get("device_name") or "").strip() or platform.node().split(".")[0] or "A device"
 
+    def where(self):
+        """The bucket and folder, as people see them."""
+        return "{}/{}".format(self.bucket.name, self.prefix)
+
+    def place(self):
+        """Names where and how this device syncs: endpoint, bucket, folder, and passphrase (through
+        a key derived from it, so the passphrase can't be read back)."""
+        where = "\0".join([self.bucket.scheme, self.bucket.host, self.bucket.base, self.bucket.name, self.prefix])
+        return hmac.new(self.keys[1], where.encode(), "sha256").hexdigest()[:16]
+
+    def settle(self):
+        """What this connector saved counts only for the place it saved it for. After a change of
+        endpoint, bucket, folder, or passphrase it starts over there: it sends its base again (which
+        carries what it sent before) and reads every other device from its base. Only its place in
+        its own feed stays."""
+        state = load_state()
+        place = self.place()
+        if state["values"].get("place") != place:
+            if state["values"]:
+                log("syncing somewhere new (another endpoint, bucket, folder, or passphrase): starting over there")
+            save_state(position=state.get("position") or 0, clear=True, place=place)
+
     def put(self, name, lines):
         text = "".join(json.dumps(line, separators=(",", ":")) + "\n" for line in lines)
         self.bucket.put(self.prefix + name + ".enc", seal(self.keys, name, text.encode()))
@@ -251,25 +301,32 @@ class Sync:
         sealed = self.bucket.get(key)
         if sealed is None:
             return []
-        return [json.loads(line) for line in unseal(self.keys, name, sealed).decode().splitlines() if line]
+        try:
+            return [json.loads(line) for line in unseal(self.keys, name, sealed).decode().splitlines() if line]
+        except (UnicodeDecodeError, ValueError):
+            raise Unreadable("{} is damaged.".format(name))
 
     def layout(self):
-        """Who is in the bucket: each device's base object, if any, and change objects by last seq."""
+        """Who is in the folder: each device's base object (and its version, which changes when it's
+        sent again), its change objects by last seq, and whether it announced itself."""
         devices = {}
-        for key in self.bucket.list(self.prefix):
+
+        def entry(device):
+            return devices.setdefault(device, {"base": None, "version": "", "changes": [], "announced": False})
+
+        for key, version in self.bucket.list(self.prefix)[0]:
             rest = key[len(self.prefix):]
             found = re.fullmatch(r"base/([0-9a-f]{16})\.jsonl\.enc", rest)
             if found:
-                devices.setdefault(found.group(1), {"base": None, "changes": []})["base"] = key
+                entry(found.group(1)).update(base=key, version=version or key)
                 continue
             found = re.fullmatch(r"changes/([0-9a-f]{16})/(\d{12})-(\d{12})\.jsonl\.enc", rest)
             if found:
-                entry = devices.setdefault(found.group(1), {"base": None, "changes": []})
-                entry["changes"].append((int(found.group(3)), key))
+                entry(found.group(1))["changes"].append((int(found.group(3)), key))
                 continue
             found = re.fullmatch(r"devices/([0-9a-f]{16})\.json", rest)
             if found:
-                devices.setdefault(found.group(1), {"base": None, "changes": []})
+                entry(found.group(1))["announced"] = True
         return devices
 
     def base_lines(self, device):
@@ -303,10 +360,11 @@ class Sync:
                     line("task", row, project_id, op="set", field="label_ids", new=sorted(labels), counter=1)
         return lines
 
-    def send(self, device):
-        """Uploads this device's new change lines as one object, then moves its place in the feed."""
+    def send(self, device, layout):
+        """Uploads this device's new change lines as one object, then moves its place in the feed.
+        Its base goes first when it never went, or when the folder no longer has it (emptied, say)."""
         state = load_state()
-        if not state["values"].get("base_sent"):
+        if not state["values"].get("base_sent") or not layout.get(device, {}).get("base"):
             self.put("base/{}.jsonl".format(device), self.base_lines(device))
             save_state(base_sent=True)
         lines = [json.loads(line) for line in openboard("changes", "--connector", ME).splitlines() if line.strip()]
@@ -319,22 +377,40 @@ class Sync:
         save_state(position=max(line["seq"] for line in lines))
         return len(mine)
 
-    def receive(self, device):
-        """Applies what other devices wrote since last time, oldest clock first."""
+    def receive(self, device, layout):
+        """Applies what other devices wrote since last time, oldest clock first. An object it can't
+        read is skipped (and named), so the rest still syncs; a device whose base it can't read or
+        doesn't find yet is left for a later run, since its changes need its base."""
         values = load_state()["values"]
-        incoming, read = [], {}
-        for other, entry in sorted(self.layout().items()):
-            if other == device or entry["base"] is None:
-                continue  # A device's changes need its base first; it comes on a later run.
-            if not values.get("base." + other):
-                incoming += self.read(entry["base"])
-                read["base." + other] = True
+        incoming, read, waiting, unreadable = [], {}, [], []
+        for other, entry in sorted(layout.items()):
+            if other == device:
+                continue
+            if entry["base"] is None:
+                waiting.append(other)
+                continue
+            base = []
+            if values.get("base." + other) != entry["version"]:
+                try:
+                    base = self.read(entry["base"])
+                except Unreadable as problem:
+                    log(str(problem))
+                    unreadable.append(other)
+                    continue
+                read["base." + other] = entry["version"]
             done = values.get("read." + other, 0)
             newest = done
+            changes = []
             for last, key in sorted(entry["changes"]):
                 if last > done:
-                    incoming += [line for line in self.read(key) if line["seq"] > done]
+                    try:
+                        changes += [line for line in self.read(key) if line["seq"] > done]
+                    except Unreadable as problem:
+                        log("skipped: " + str(problem))
+                        if other not in unreadable:
+                            unreadable.append(other)
                     newest = max(newest, last)
+            incoming += base + changes
             if newest != done:
                 read["read." + other] = newest
         result = {"applied": 0, "older": 0, "refused": 0, "skipped": 0}
@@ -348,55 +424,203 @@ class Sync:
                 log("refused {}: {}".format(refusal["id"], refusal["reason"]))
         if read:
             save_state(**read)
+        result["waiting"], result["unreadable"] = waiting, unreadable
         return result
 
     def announce(self, device):
         record = {"device": device, "name": self.name, "last_seen": int(time.time() * 1000)}
         self.bucket.put(self.prefix + "devices/{}.json".format(device), json.dumps(record).encode())
 
-    def others(self, device):
+    def names(self, devices):
+        """The names devices gave themselves, in order; the start of an id for one that didn't."""
         names = []
-        for key in self.bucket.list(self.prefix + "devices/"):
-            if key.endswith("/{}.json".format(device)):
-                continue
-            raw = self.bucket.get(key)
+        for device in devices:
+            raw = self.bucket.get(self.prefix + "devices/{}.json".format(device))
             try:
                 names.append(json.loads(raw)["name"])
             except (TypeError, ValueError, KeyError):
-                continue
+                names.append("device " + device[:6])
         return names
 
+    def other_folders(self):
+        """Folders beside this one where other devices sync: the same bucket with another folder,
+        which syncs apart from this one."""
+        if not self.prefix:
+            return []
+        parent = self.prefix[:-1].rpartition("/")[0]
+        parent = parent + "/" if parent else ""
+        found = []
+        for folder in self.bucket.list(parent, "/")[1][:20]:
+            if folder != self.prefix and self.bucket.list(folder + "devices/")[0]:
+                found.append(folder)
+        return found
 
-def run(settings):
+
+def listed(names):
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def plural(count, one, many=None):
+    return "{} {}".format(count, one if count == 1 else (many or one + "s"))
+
+
+# --- Coming back: changes made here while this device wasn't syncing -----------------------
+
+
+def unsent(sync, device, layout):
+    """When this device comes back to a folder it synced in before (its connector removed or reset,
+    then set up again), the changes it made here since its last send, and where they start. Sending
+    them would carry out there whatever was done here meanwhile (deleting a project included), so
+    the person chooses first. A device that's new here, or never left, has nothing to ask."""
+    state = load_state()
+    if state["values"].get("base_sent"):
+        return None
+    mine = layout.get(device)
+    if not mine or not (mine["base"] or mine["changes"]):
+        return None
+    start = max([last for last, _ in mine["changes"]] + [state.get("position") or 0])
+    # What it sent before is in the folder already: never again.
+    save_state(position=start)
+    lines = [json.loads(line) for line in openboard("changes", "--since", str(start)).splitlines() if line.strip()]
+    ours = [line for line in lines if line["device"] == device and not line.get("origin")]
+    return (ours, start) if ours else None
+
+
+def described(lines):
+    """What the changes did, a line each, the ones that remove things first."""
+    export = json.loads(openboard("export"))
+    names = {row["id"]: "{} ({})".format(row["name"], row["key"]) for row in export.get("projects", [])}
+    deleted = [line["entity_id"] for line in lines if line["entity"] == "project" and line["op"] == "delete"]
+    if [project for project in deleted if project not in names]:
+        # Gone from the board: its name is in the feed, from when it was made or renamed.
+        for line in openboard("changes").splitlines():
+            line = json.loads(line) if line.strip() else {}
+            if line.get("entity") == "project" and line.get("entity_id") in deleted:
+                row = line.get("new") if line.get("op") == "create" else {}
+                if isinstance(row, dict) and row.get("name"):
+                    names[line["entity_id"]] = "{} ({})".format(row["name"], row.get("key", ""))
+    per_project = {}
+    for line in lines:
+        project = line.get("project_id") or (line["entity_id"] if line["entity"] == "project" else "")
+        if project in deleted:
+            continue
+        counts = per_project.setdefault(project, {"added": set(), "deleted": set(), "changed": set(), "other": 0})
+        if line["entity"] == "task":
+            kind = {"create": "added", "delete": "deleted"}.get(line["op"], "changed")
+            counts[kind].add(line["entity_id"])
+        else:
+            counts["other"] += 1
+    found = ["Deleted project {}".format(names.get(project, "")).rstrip() for project in deleted]
+    for project, counts in per_project.items():
+        changed = counts["changed"] - counts["added"] - counts["deleted"]
+        parts = [(len(found), what) for found, what in (
+            (counts["deleted"], "deleted"), (counts["added"], "added"), (changed, "changed")) if found]
+        # "2 work items deleted, 1 changed": the noun once.
+        parts = [plural(count, "work item") + " " + what if index == 0 else "{} {}".format(count, what)
+                 for index, (count, what) in enumerate(parts)]
+        if counts["other"]:
+            parts.append(plural(counts["other"], "other change"))
+        found.append("{}: {}".format(names.get(project, "Other projects"), ", ".join(parts)))
+    return found, [names.get(project, "a project").split(" (")[0] for project in deleted]
+
+
+def ask(sync, device, layout, lines):
+    """Stops before syncing and asks: send what was done here, or discard it and take the shared board."""
+    here = "This Mac" if platform.system() == "Darwin" else "This computer"
+    found, deleted = described(lines)
+    shown = found[:5] + (["and {} more".format(len(found) - 5)] if len(found) > 5 else [])
+    others = sorted(sync.names([other for other in layout if other != device and layout[other]["announced"]]))
+    send = "Send them, and {} {} too".format(
+        "your other devices ({})".format(", ".join(others)) if others else "devices that join later", "get them")
+    if deleted:
+        send += ": {} {} deleted there as well.".format(listed(deleted), "is" if len(deleted) == 1 else "are")
+    else:
+        send += "."
+    discard = "Discard them, and {} takes the shared board back{}. They stay in History.".format(
+        here[0].lower() + here[1:],
+        ": {} {} back here".format(listed(deleted), "comes" if len(deleted) == 1 else "come") if deleted else "")
+    message = "While S3 Sync wasn't syncing here, {} {} made on {}:\n{}\n\n{}\n{}".format(
+        plural(len(lines), "change"), "was" if len(lines) == 1 else "were", here[0].lower() + here[1:],
+        "\n".join("  • " + line for line in shown), send, discard)
+    say(status="Waiting for you: {} made here {} never synced".format(
+        plural(len(lines), "change"), "was" if len(lines) == 1 else "were"))
+    say(question={
+        "title": "{} has changes that were never synced".format(here),
+        "message": message,
+        "choices": [
+            {"action": "discard", "label": "Discard on " + here},
+            {"action": "send", "label": "Send to Other Devices", "destructive": bool(deleted)},
+        ],
+    })
+
+
+def run(settings, decision=None):
     sync = Sync(settings)
     device = this_device()
-    sent = sync.send(device)
-    got = sync.receive(device)
+    sync.settle()
+    layout = sync.layout()
+    parts = []
+    waiting = unsent(sync, device, layout)
+    if waiting and decision not in ("send", "discard"):
+        ask(sync, device, layout, waiting[0])
+        return
+    if waiting and decision == "discard":
+        done = json.loads(openboard("discard-changes", "--after", str(waiting[1])))
+        parts.append("discarded {} made here".format(plural(done["discarded"], "change")))
+        if done.get("not_restored"):
+            parts.append("{} couldn't be put back (see History)".format(done["not_restored"]))
+    sent = sync.send(device, layout)
+    got = sync.receive(device, layout)
     sync.announce(device)
     log("sent {}, received {}".format(sent, json.dumps(got)))
-    parts = []
     if sent:
         parts.append("sent {} change{}".format(sent, "" if sent == 1 else "s"))
     if got["applied"]:
         parts.append("received {}".format(got["applied"]))
     if got["refused"]:
         parts.append("{} refused (see the log)".format(got["refused"]))
-    say(status=(", ".join(parts) or "up to date").capitalize())
+    if got["waiting"]:
+        parts.append("waiting for {} to send {} board".format(
+            listed(sync.names(got["waiting"])), "its" if len(got["waiting"]) == 1 else "their"))
+    status = ", ".join(parts) or "up to date"
+    say(status=status[0].upper() + status[1:])
+    if got["unreadable"]:
+        # The rest synced; this stays on screen until the passphrases match.
+        say(error="Can't read what {} sent: its passphrase differs from this one's. The rest synced; "
+                  "see the log.".format(listed(sync.names(got["unreadable"]))), setting="passphrase")
 
 
 def check(settings):
     sync = Sync(settings)
     device = this_device()
-    devices = sync.layout()
-    # Read one object, if there is one, so a wrong passphrase shows now rather than on the first run.
-    for other, entry in devices.items():
-        if entry["base"]:
-            sync.read(entry["base"])
-            break
-    names = sync.others(device)
-    others = "no other devices yet" if not names else "{} other device{} ({})".format(
-        len(names), "" if len(names) == 1 else "s", ", ".join(sorted(names)))
-    say(ok=True, message="Connected to {}: {}.".format(sync.bucket.name, others))
+    layout = sync.layout()
+    # Read every other device's base, so a passphrase that differs shows now, not on the first run.
+    unreadable = []
+    for other, entry in sorted(layout.items()):
+        if other != device and entry["base"]:
+            try:
+                sync.read(entry["base"])
+            except Unreadable:
+                unreadable.append(other)
+    if unreadable:
+        raise Stop("Can't read what {} sent to {}: the passphrase differs from theirs.".format(
+            listed(sync.names(unreadable)), sync.where()), "passphrase")
+    others = sorted(sync.names([other for other in layout if other != device and layout[other]["announced"]]))
+    message = "Connected to {}: {}.".format(sync.where(), "no other devices yet" if not others else "{} other device{} ({})".format(
+        len(others), "" if len(others) == 1 else "s", ", ".join(others)))
+    elsewhere = sync.other_folders()
+    if elsewhere:
+        message += " Devices also sync in {}, apart from this folder.".format(listed(elsewhere))
+    say(ok=True, message=message)
+
+
+def leave(settings):
+    """Before this connector is removed or reset: takes this device out of the folder's list, so the
+    others stop naming it. What it sent stays, since the others built on it and a device that joins
+    later still needs it."""
+    sync = Sync(settings)
+    sync.bucket.delete(sync.prefix + "devices/{}.json".format(this_device()))
+    say(status="Left {}".format(sync.where()))
 
 
 def main():
@@ -407,6 +631,10 @@ def main():
             run(given["settings"])
         elif call == "check":
             check(given["settings"])
+        elif call == "remove":
+            leave(given["settings"])
+        elif call == "action" and len(sys.argv) > 2 and sys.argv[2] in ("send", "discard"):
+            run(given["settings"], decision=sys.argv[2])
         else:
             log("s3 doesn't know '{}'".format(call))
             return 2

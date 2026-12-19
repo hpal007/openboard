@@ -70,6 +70,20 @@ pub const TOOLS: &[Tool] = &[
         },
     },
     Tool {
+        name: "next_task",
+        description: "Return the top open work item in To Do, ordered by priority (urgent first), earliest due date, and board position. Pass project to limit to one project, or omit to pick across all projects.",
+        schema: || {
+            json!({
+                "type": "object",
+                "properties": {
+                    "project": { "type": "string", "description": "Optional project key, like WEB" },
+                    "label": { "type": "string" },
+                    "module": { "type": "string" }
+                }
+            })
+        },
+    },
+    Tool {
         name: "get_task",
         description: "Get one work item by id (WEB-12), with its notes and its change history.",
         schema: || json!({ "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] }),
@@ -331,7 +345,7 @@ fn batch_call(
         .get("tool")
         .and_then(Value::as_str)
         .ok_or_else(|| CoreError::invalid("Each line is {\"tool\": …, \"args\": {…}}."))?;
-    if ["delete_task", "export_data", "import_data"].contains(&tool) {
+    if ["delete_task", "export_data", "import_data", "import_file"].contains(&tool) {
         return Err(CoreError::invalid(format!(
             "'{tool}' isn't batched: archive instead of deleting, and export or import on their own."
         )));
@@ -380,6 +394,7 @@ pub fn call(store: &Arc<ProjectStore>, tool: &str, args: &Value) -> Result<Value
         }
         "list_projects" => list_projects(store),
         "list_tasks" => list_tasks(store, &args),
+        "next_task" => next_task(store, &args),
         "get_task" => get_task(store, &args),
         "search_tasks" => search_tasks(store, &args),
         "create_task" => create_task(store, &args),
@@ -393,11 +408,23 @@ pub fn call(store: &Arc<ProjectStore>, tool: &str, args: &Value) -> Result<Value
         "restore_task" => restore_task(store, &args),
         "link_task" => link_task(store, &args),
         "unlink_task" => unlink_task(store, &args),
+        "import_file" => import_file(store, &args),
         "get_history" => get_history(store, &args),
         // Connector links are on the command only until connectors get permissions; agents see
         // them read-only in `get_task`.
         "connect_task" => connect_task(store, &args),
         "connector_state" => connector_state(store, &args),
+        // For sync connectors, on the command only: see `discard`.
+        "discard_changes" => {
+            let after = match args.0.get("after") {
+                Some(Value::String(text)) => text.trim().parse::<i64>().ok(),
+                Some(other) => other.as_i64(),
+                None => None,
+            }
+            .filter(|after| *after >= 0)
+            .ok_or_else(|| CoreError::invalid("--after takes a change number (`seq`), 0 or more."))?;
+            Ok(serde_json::to_value(store.discard_changes(after)?).unwrap_or_default())
+        }
         // Projects, lanes, and edits of labels and modules: for connectors and people, on the
         // command and in batches; not MCP tools yet.
         "create_project" => create_project(store, &args),
@@ -1202,6 +1229,78 @@ fn create_module(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> 
     Ok(json!({ "id": module.id, "project": project.key, "name": module.name, "description": module.description }))
 }
 
+fn next_task(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
+    let single_project = projects_single(args);
+    let projects = match args.text("project").filter(|text| !text.trim().is_empty()) {
+        Some(wanted) => vec![project_by_key(store, &wanted)?],
+        None => store.projects(false)?,
+    };
+    let label_filter = args.text("label").filter(|text| !text.trim().is_empty());
+    let module_filter = args.text("module").filter(|text| !text.trim().is_empty());
+
+    let priority_rank = |priority: Priority| match priority {
+        Priority::Urgent => 0_u8,
+        Priority::High => 1,
+        Priority::Medium => 2,
+        Priority::Low => 3,
+        _ => 4,
+    };
+
+    type RankKey = (u8, u8, String, i64, i64);
+    let mut best: Option<(RankKey, Value)> = None;
+    for project in projects {
+        let context = Context::load(store, project)?;
+        let label_id = match (&label_filter, single_project) {
+            (Some(name), true) => context.label_ids(std::slice::from_ref(name))?.into_iter().next(),
+            (Some(name), false) => {
+                context.labels.iter().find(|l| l.name.eq_ignore_ascii_case(name.trim())).map(|l| l.id.clone())
+            }
+            (None, _) => None,
+        };
+        if label_filter.is_some() && label_id.is_none() {
+            continue;
+        }
+        let module_id = match (&module_filter, single_project) {
+            (Some(name), true) => context.module_id(name)?,
+            (Some(name), false) => {
+                context.modules.iter().find(|m| m.name.eq_ignore_ascii_case(name.trim())).map(|m| m.id.clone())
+            }
+            (None, _) => None,
+        };
+        if module_filter.is_some() && module_id.is_none() {
+            continue;
+        }
+        let todo_lane_ids: Vec<&str> =
+            context.lanes.iter().filter(|lane| lane.status == TaskStatus::Todo).map(|lane| lane.id.as_str()).collect();
+        for task in store.tasks(context.project.id.clone())? {
+            if task.archived_at.is_some() || !todo_lane_ids.contains(&task.lane_id.as_str()) {
+                continue;
+            }
+            if let Some(ref id) = label_id
+                && !task.label_ids.contains(id)
+            {
+                continue;
+            }
+            if let Some(ref id) = module_id
+                && task.module_id.as_ref() != Some(id)
+            {
+                continue;
+            }
+            let due_missing = u8::from(task.due_date.is_none());
+            let due_key = task.due_date.clone().unwrap_or_default();
+            let key = (priority_rank(task.priority), due_missing, due_key, task.sort_order, task.created_at);
+            if best.as_ref().is_none_or(|(best_key, _)| key < *best_key) {
+                best = Some((key, context.task_json(&task, true)));
+            }
+        }
+    }
+    Ok(best.map(|(_, value)| value).unwrap_or(Value::Null))
+}
+
+fn projects_single(args: &Args) -> bool {
+    args.text("project").is_some_and(|text| !text.trim().is_empty())
+}
+
 fn archive_task(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
     let (context, task) = find_task(store, &args.required("id")?)?;
     Ok(context.task_json(&store.archive_task(task.id)?, true))
@@ -1352,6 +1451,15 @@ fn unlink_task(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
     }
     store.delete_item_link(link_id.clone())?;
     Ok(json!({ "unlinked": link_id }))
+}
+
+fn import_file(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
+    let project = project_by_key(store, &args.required("project")?)?;
+    let path = args.required("path")?;
+    let content =
+        std::fs::read_to_string(&path).map_err(|err| CoreError::invalid(format!("Could not read '{path}': {err}")))?;
+    let imported = store.import_external(project.id, content)?;
+    Ok(json!({ "project": project.key, "imported": imported }))
 }
 
 fn delete_task(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
@@ -1578,6 +1686,12 @@ pub fn parse_command(args: &[String]) -> Result<Command, CoreError> {
             options.insert("path".into(), json!(positional[1]));
             "set_project_repository"
         }
+        "import-file" => {
+            need(2, "import-file <PROJECT> <PATH>")?;
+            options.insert("project".into(), json!(positional[0]));
+            options.insert("path".into(), json!(positional[1..].join(" ")));
+            "import_file"
+        }
         "tasks" => {
             need(1, "tasks <PROJECT> [--status S] [--label L] [--module M] [--agent A] [--session S] [--all]")?;
             options.insert("project".into(), json!(positional[0]));
@@ -1585,6 +1699,17 @@ pub fn parse_command(args: &[String]) -> Result<Command, CoreError> {
                 options.insert("include_done".into(), json!(true));
             }
             "list_tasks"
+        }
+        "next" => {
+            if let Some(project) = positional.first() {
+                options.insert("project".into(), json!(project));
+            }
+            if let Some(Value::Array(labels)) = options.remove("labels")
+                && let Some(first) = labels.into_iter().next()
+            {
+                options.insert("label".into(), first);
+            }
+            "next_task"
         }
         "show" => {
             exactly(1, "show <ID>")?;
@@ -1788,6 +1913,10 @@ pub fn parse_command(args: &[String]) -> Result<Command, CoreError> {
                 )));
             }
             return Ok(Command::Apply);
+        }
+        "discard-changes" => {
+            exactly(0, "discard-changes --after SEQ")?;
+            "discard_changes"
         }
         "connector-state" => {
             exactly(1, "connector-state <CONNECTOR> [--position SEQ] [--set KEY=VALUE]… [--unset KEY]… [--clear]")?;
@@ -2523,6 +2652,7 @@ mod tests {
                 "set_project_repository",
                 "list_projects",
                 "list_tasks",
+                "next_task",
                 "get_task",
                 "search_tasks",
                 "create_task",
@@ -2703,5 +2833,51 @@ mod tests {
         assert!(batch_err.to_string().contains("tasks[1]"));
         let after = store.tasks(store.projects(false).unwrap()[0].id.clone()).unwrap().len();
         assert_eq!(before, after);
+    }
+
+    #[test]
+    fn next_task_picks_top_todo_by_priority_due_and_position() {
+        let store = ProjectStore::open(":memory:".into()).unwrap();
+        store.create_project("Web".into()).unwrap();
+
+        // Empty board returns null
+        assert_eq!(call(&store, "next_task", &json!({ "project": "WEB" })).unwrap(), Value::Null);
+
+        // Backlog, doing, done tasks are ignored
+        call(
+            &store,
+            "create_task",
+            &json!({ "project": "WEB", "title": "Backlog urgent", "status": "backlog", "priority": "urgent" }),
+        )
+        .unwrap();
+        call(
+            &store,
+            "create_task",
+            &json!({ "project": "WEB", "title": "Doing urgent", "status": "doing", "priority": "urgent" }),
+        )
+        .unwrap();
+        call(
+            &store,
+            "create_task",
+            &json!({ "project": "WEB", "title": "Done urgent", "status": "done", "priority": "urgent" }),
+        )
+        .unwrap();
+        assert_eq!(call(&store, "next_task", &json!({ "project": "WEB" })).unwrap(), Value::Null);
+
+        // Priority wins over due date
+        call(&store, "create_task", &json!({ "project": "WEB", "title": "Medium soon", "status": "todo", "priority": "medium", "due": "2026-01-01" })).unwrap();
+        call(&store, "create_task", &json!({ "project": "WEB", "title": "High later", "status": "todo", "priority": "high", "due": "2026-12-31" })).unwrap();
+        call(&store, "create_task", &json!({ "project": "WEB", "title": "High earlier", "status": "todo", "priority": "high", "due": "2026-06-01" })).unwrap();
+
+        let next = call(&store, "next_task", &json!({ "project": "WEB" })).unwrap();
+        assert_eq!(next["title"], "High earlier");
+
+        // Works across all projects when project is omitted
+        let any = call(&store, "next_task", &json!({})).unwrap();
+        assert_eq!(any["title"], "High earlier");
+
+        // CLI parses `openboard next WEB --label Bug`
+        let parsed = parse_command(&["next".into(), "WEB".into(), "--label".into(), "Bug".into()]).unwrap();
+        assert_eq!(parsed, Command::Tool("next_task", json!({ "project": "WEB", "label": "Bug" })));
     }
 }

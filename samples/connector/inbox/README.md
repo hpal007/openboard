@@ -5,12 +5,14 @@ line you write into a text file becomes a work item.
 
 ## What it does
 
-- Each project that turns it on picks a text file and a lane (To Do unless you pick another).
+- Its settings are all in Settings › Connectors, in its row: the file (type a path or choose one),
+  the project its items go to, and a lane (To Do unless you name another). It isn't listed in
+  Project Settings.
 - Every minute, each non-empty line in the file becomes a work item in that lane, with the line as
   its title. A file's items are added in one batch, so either all of them are added or none are.
   Then the file is emptied.
 - The connector's row shows "Added 3 items" or "Nothing new".
-- Test Connection checks that each project's file exists.
+- Validate checks that the file exists.
 - It asks only for `read` and `write-tasks`. Its edits show in History as `inbox`.
 
 ## Try it
@@ -18,9 +20,9 @@ line you write into a text file becomes a work item.
 ```bash
 touch ~/inbox.txt
 openboard connector add samples/connector/inbox --yes
-openboard connector set inbox file ~/inbox.txt --project WEB
-openboard connector set inbox lane "In Progress" --project WEB   # optional
-openboard connector enable inbox --project WEB
+openboard connector set inbox file ~/inbox.txt
+openboard connector set inbox project WEB
+openboard connector set inbox lane "In Progress"   # optional
 openboard connector enable inbox
 echo "Call the printer people" >> ~/inbox.txt
 openboard connector run inbox
@@ -31,8 +33,8 @@ shows what each run did.
 
 ## How it's built
 
-- [`connector.json`](connector.json): its id, schedule (`every: 1m`), permissions, and the two
-  project settings (`file`, `lane`).
+- [`connector.json`](connector.json): its id, schedule (`every: 1m`), permissions, and its
+  settings (`file`, `project`, `lane`).
 - [`bin/inbox`](bin/inbox): Python 3, no packages. It reads its settings as JSON on stdin, and
   sends `create_task` calls to `$OPENBOARD batch`. It prints `{"status": …}` or
   `{"error": …, "setting": "file"}` lines for the app, and writes the rest to stderr, which goes

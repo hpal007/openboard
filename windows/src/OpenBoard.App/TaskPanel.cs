@@ -47,6 +47,10 @@ public sealed class TaskPanel
     private bool? renderedDark;
     private bool syncing;
     private bool showsHistory;
+    private long dataRevision;
+    private string? lastRenderKey;
+    private string? cachedHistoryKey;
+    private IReadOnlyList<TaskChange>? cachedHistory;
 
     public FrameworkElement Element => root;
     private AppModel Model => shell.Model;
@@ -54,6 +58,7 @@ public sealed class TaskPanel
     public TaskPanel(MainWindow shell)
     {
         this.shell = shell;
+        Model.Reloaded += () => dataRevision++;
         notes = new MarkdownEditor(shell) { Placeholder = "Add notes…" };
         root.Id("task-panel", "Work item panel");
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -232,9 +237,22 @@ public sealed class TaskPanel
     {
         detailsScroll.Visibility = showsHistory ? Visibility.Collapsed : Visibility.Visible;
         historyScroll.Visibility = showsHistory ? Visibility.Visible : Visibility.Collapsed;
-        if (showsHistory && Model.SelectedTask is { } task) RenderHistory(task);
+        if (showsHistory && Model.SelectedTask is { } task) RenderHistory(HistoryFor(task));
     }
 
+    private IReadOnlyList<TaskChange> HistoryFor(TaskItem task)
+    {
+        var key = $"{task.Id}|{dataRevision}";
+        if (key == cachedHistoryKey && cachedHistory is not null) return cachedHistory;
+        cachedHistoryKey = key;
+        cachedHistory = Model.History(task);
+        return cachedHistory;
+    }
+
+    public void FlushPending()
+    {
+        if (taskId is not null) SaveText();
+    }
 
     public void Render()
     {
@@ -243,10 +261,16 @@ public sealed class TaskPanel
             if (taskId is not null) SaveText();
             root.Visibility = Visibility.Collapsed;
             taskId = null;
+            lastRenderKey = null;
+            cachedHistoryKey = null;
+            cachedHistory = null;
             return;
         }
         root.Visibility = Visibility.Visible;
         var isNew = task.Id != taskId;
+        var renderKey = $"{task.Id}|{dataRevision}|{Ui.IsDark}|{showsHistory}";
+        if (!isNew && renderKey == lastRenderKey) return;
+        lastRenderKey = renderKey;
         if (isNew && taskId is not null) SaveText();
         taskId = task.Id;
         syncing = true;
@@ -306,7 +330,7 @@ public sealed class TaskPanel
             RenderLabels(task);
             RenderAgent(task);
             RenderLinks(task);
-            var history = Model.History(task);
+            var history = HistoryFor(task);
             RenderDates(task, history);
             UpdateSaveButtons();
             if (showsHistory) RenderHistory(history);
@@ -372,14 +396,15 @@ public sealed class TaskPanel
                 (LinkKind.Relates, _) => "Relates to",
                 _ => "Evidence",
             };
+            var otherId = outgoing ? link.TargetItem : link.SourceItem;
+            var targetTask = link.Kind == LinkKind.Evidence || string.IsNullOrEmpty(otherId)
+                ? null
+                : Model.FindTaskById(otherId);
             var labelText = link.Kind == LinkKind.Evidence
                 ? link.TargetRef ?? ""
-                : (link.TargetItem is { } tid && outgoing ? Model.FindTaskById(tid) : Model.FindTaskById(link.SourceItem)) is { } other
-                    ? $"{Model.Identifier(other)} · {other.Title}"
-                    : (outgoing ? link.TargetItem : link.SourceItem) ?? "";
-            var targetTask = link.Kind == LinkKind.Evidence
-                ? null
-                : Model.FindTaskById(outgoing ? link.TargetItem ?? "" : link.SourceItem);
+                : targetTask is not null
+                    ? $"{Model.Identifier(targetTask)} · {targetTask.Title}"
+                    : otherId ?? "";
             var targetRef = link.TargetRef;
 
             var openBtn = new Button

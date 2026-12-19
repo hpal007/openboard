@@ -12,6 +12,7 @@ nonisolated struct BoardMoveResult: Sendable {
     /// A failed follow-up read must not turn a successful commit into a rejected move.
     let destination: [TaskItem]?
     var swimlaneChange: BoardSwimlaneChange? = nil
+    var blockedIDs: Set<String>? = nil
 }
 
 /// Board drops cross this boundary before entering synchronous Rust/SQLite code.
@@ -22,36 +23,19 @@ actor BoardMoveWriter {
     init(store: ProjectStore) {
         operation = { taskID, laneID, index, swimlaneChange in
             Result {
-                var task = try store.moveTask(id: taskID, laneId: laneID, index: UInt32(max(index, 0)))
-                if let swimlaneChange {
-                    switch swimlaneChange {
-                    case .module(let moduleID):
-                        if task.moduleId != moduleID {
-                            var edited = task
-                            edited.moduleId = moduleID
-                            task = try store.updateTaskFrom(base: task, edited: edited)
-                        }
-                    case .priority(let priority):
-                        if task.priority != priority {
-                            var edited = task
-                            edited.priority = priority
-                            task = try store.updateTaskFrom(base: task, edited: edited)
-                        }
-                    case .label(let fromID, let toID):
-                        var ids = Set(task.labelIds)
-                        if let toID {
-                            if let fromID { ids.remove(fromID) }
-                            ids.insert(toID)
-                        } else {
-                            ids.removeAll()
-                        }
-                        if ids != Set(task.labelIds) {
-                            task = try store.setTaskLabels(taskId: task.id, labelIds: Array(ids))
-                        }
+                let swimlaneMove = swimlaneChange.map { change -> SwimlaneMove in
+                    switch change {
+                    case .module(let moduleID): .module(moduleId: moduleID)
+                    case .priority(let priority): .priority(priority: priority)
+                    case .label(let fromID, let toID): .label(fromLabelId: fromID, toLabelId: toID)
                     }
                 }
+                let task = try store.moveTaskToSwimlane(
+                    id: taskID, laneId: laneID, index: UInt32(max(index, 0)), swimlane: swimlaneMove
+                )
                 let destination = try? store.tasks(projectId: task.projectId).filter { $0.laneId == laneID }
-                return BoardMoveResult(task: task, destination: destination, swimlaneChange: swimlaneChange)
+                let blockedIDs = (try? store.blockedTaskIds(projectId: task.projectId)).map(Set.init)
+                return BoardMoveResult(task: task, destination: destination, swimlaneChange: swimlaneChange, blockedIDs: blockedIDs)
             }
         }
     }

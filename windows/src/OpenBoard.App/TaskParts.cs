@@ -63,7 +63,7 @@ public static class Parts
     private static Brush SymbolColor(string hex) =>
         Ui.Solid(Ui.IsDark ? Ui.Lighten(Ui.Hex(hex), 0.28) : Ui.Darken(Ui.Hex(hex), 0.12));
 
-    public static FrameworkElement PriorityIcon(Priority priority, double size = 14)
+    public static FrameworkElement PriorityIcon(Priority priority, double size = 14, bool done = false)
     {
         if (priority == Priority.Urgent)
         {
@@ -72,7 +72,7 @@ public static class Parts
                 Width = size,
                 Height = size,
                 CornerRadius = new CornerRadius(3),
-                Background = Ui.HexBrush(Palette.Hex("red")),
+                Background = Ui.HexBrush(priority.UrgentBadgeHex(done)),
                 Child = new TextBlock
                 {
                     Text = "!",
@@ -89,6 +89,7 @@ public static class Parts
         }
         var bars = new StackPanel { Orientation = Orientation.Horizontal, Spacing = size * 0.12, VerticalAlignment = VerticalAlignment.Center, Height = size };
         var filled = priority.Bars();
+        var active = done ? Ui.TextTertiary : Ui.TextSecondary;
         for (var index = 0; index < 3; index++)
         {
             bars.Children.Add(new Rectangle
@@ -98,7 +99,7 @@ public static class Parts
                 RadiusX = 1,
                 RadiusY = 1,
                 VerticalAlignment = VerticalAlignment.Bottom,
-                Fill = index < filled ? Ui.TextSecondary : Ui.Divider,
+                Fill = index < filled ? active : Ui.Divider,
             });
         }
         if (priority == Priority.None)

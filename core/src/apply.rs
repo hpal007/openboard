@@ -21,6 +21,27 @@ use crate::model::{
     TaskStatus, normalize_agent,
 };
 
+thread_local! {
+    /// While `discard` undoes and rebuilds, the writes it borrows from here keep no History of their own.
+    static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Keeps History quiet until it's dropped, error or not.
+pub(crate) struct Quiet;
+
+impl Quiet {
+    pub(crate) fn start() -> Self {
+        QUIET.with(|quiet| quiet.set(true));
+        Self
+    }
+}
+
+impl Drop for Quiet {
+    fn drop(&mut self) {
+        QUIET.with(|quiet| quiet.set(false));
+    }
+}
+
 /// One change line, read from JSON.
 #[derive(Debug, Clone)]
 pub(crate) struct Line {
@@ -99,7 +120,7 @@ pub struct Refusal {
     pub reason: String,
 }
 
-enum Outcome {
+pub(crate) enum Outcome {
     Applied,
     Older,
     Refused(String),
@@ -157,7 +178,7 @@ pub(crate) fn apply(conn: &Connection, lines: &[Value]) -> Result<Summary, CoreE
     })
 }
 
-fn apply_line(conn: &Connection, line: &Line, summary: &mut Summary) -> Result<Outcome, CoreError> {
+pub(crate) fn apply_line(conn: &Connection, line: &Line, summary: &mut Summary) -> Result<Outcome, CoreError> {
     let seen = Clock::parse(&line.clock).ok_or_else(|| CoreError::invalid("The change has no clock."))?;
     db::see_clock(conn, &seen)?;
     let key = feed::clock_key(&line.op, &line.field);
@@ -219,12 +240,12 @@ fn older(conn: &Connection, line: &Line) -> Result<Outcome, CoreError> {
     Ok(Outcome::Older)
 }
 
-fn exists(conn: &Connection, entity: &str, id: &str) -> Result<bool, CoreError> {
+pub(crate) fn exists(conn: &Connection, entity: &str, id: &str) -> Result<bool, CoreError> {
     let sql = format!("SELECT 1 FROM {} WHERE id = ?1", table(entity)?);
     Ok(conn.query_row(&sql, [id], |_| Ok(())).optional()?.is_some())
 }
 
-fn table(entity: &str) -> Result<&'static str, CoreError> {
+pub(crate) fn table(entity: &str) -> Result<&'static str, CoreError> {
     Ok(match entity {
         "project" => "project",
         "lane" => "lane",
@@ -435,7 +456,7 @@ fn settle_number(conn: &Connection, task: &TaskItem, clock: &str, summary: &mut 
 
 // MARK: Set
 
-fn set(conn: &Connection, line: &Line, summary: &mut Summary) -> Result<(), CoreError> {
+pub(crate) fn set(conn: &Connection, line: &Line, summary: &mut Summary) -> Result<(), CoreError> {
     let shown = shown(conn, line)?;
     match line.entity.as_str() {
         "task" => set_task(conn, line, summary)?,
@@ -547,7 +568,7 @@ fn set_task(conn: &Connection, line: &Line, summary: &mut Summary) -> Result<(),
 
 // MARK: Archive, delete, order
 
-fn archive(conn: &Connection, line: &Line, archived: bool) -> Result<(), CoreError> {
+pub(crate) fn archive(conn: &Connection, line: &Line, archived: bool) -> Result<(), CoreError> {
     let field = if archived { "archived" } else { "restored" };
     match line.entity.as_str() {
         "task" => {
@@ -560,6 +581,10 @@ fn archive(conn: &Connection, line: &Line, archived: bool) -> Result<(), CoreErr
         "project" => {
             let saved = db::project(conn, &line.entity_id)?;
             db::write_project(conn, &Project { archived, ..saved })?;
+        }
+        "module" => {
+            let saved = db::module(conn, &line.entity_id)?;
+            db::write_module(conn, &Module { archived, ..saved })?;
         }
         other => return Err(CoreError::invalid(format!("A {other} can't be archived."))),
     }
@@ -594,7 +619,7 @@ type OrderWriter = fn(&Connection, &[String]) -> Result<(), CoreError>;
 
 /// A new order of projects, a project's lanes or pins, or a lane's tasks. Items the line doesn't know
 /// (made here since) keep their place after the ones it lists.
-fn order(conn: &Connection, line: &Line) -> Result<(), CoreError> {
+pub(crate) fn order(conn: &Connection, line: &Line) -> Result<(), CoreError> {
     let wanted: Vec<String> = from_value(line.new.clone(), "order")?;
     let (sql, write): (&str, OrderWriter) = match (line.entity.as_str(), line.field.as_str()) {
         ("project", "projects") => {
@@ -622,7 +647,7 @@ fn order(conn: &Connection, line: &Line) -> Result<(), CoreError> {
 
 /// What History shows for a change: its field name there and both values as people read them, with
 /// the raw values kept beside them for restoring.
-struct Shown {
+pub(crate) struct Shown {
     field: String,
     old: String,
     new: String,
@@ -631,11 +656,11 @@ struct Shown {
 }
 
 impl Shown {
-    fn text(field: &str, old: &str, new: &str) -> Self {
+    pub(crate) fn text(field: &str, old: &str, new: &str) -> Self {
         Self { field: field.into(), old: old.into(), new: new.into(), old_raw: String::new(), new_raw: String::new() }
     }
 
-    fn raw(line: &Line) -> Self {
+    pub(crate) fn raw(line: &Line) -> Self {
         let show = |value: &Value| match value {
             Value::Null => String::new(),
             Value::String(text) => text.clone(),
@@ -653,7 +678,7 @@ impl Shown {
 }
 
 /// How History shows `line`'s change on this device, before it's applied.
-fn shown(conn: &Connection, line: &Line) -> Result<Shown, CoreError> {
+pub(crate) fn shown(conn: &Connection, line: &Line) -> Result<Shown, CoreError> {
     if line.entity != "task" || line.op != "set" {
         let mut shown = Shown::raw(line);
         if line.op == "set" {
@@ -734,7 +759,16 @@ fn row_map(conn: &Connection, entity: &str, id: &str) -> Result<Map<String, Valu
 
 /// Keeps a History entry for an incoming change: on the task when it's a task here, otherwise in
 /// `entity_change`. Field changes a task's History doesn't show (status, order, times) are left out.
-fn record(conn: &Connection, line: &Line, outcome: &str, shown: Shown, reason: &str) -> Result<(), CoreError> {
+pub(crate) fn record(
+    conn: &Connection,
+    line: &Line,
+    outcome: &str,
+    shown: Shown,
+    reason: &str,
+) -> Result<(), CoreError> {
+    if QUIET.with(std::cell::Cell::get) {
+        return Ok(());
+    }
     if line.entity == "task" && line.op == "set" && ["status", "completed_at"].contains(&line.field.as_str()) {
         return Ok(());
     }
@@ -823,6 +857,31 @@ mod tests {
             .unwrap()
             .map(Result::unwrap)
             .collect()
+    }
+
+    #[test]
+    fn module_archive_changes_sync_and_can_be_restored() {
+        let (source, copy) = (store(), store());
+        let project = source.create_project("Website".into()).unwrap();
+        let module = source.create_module(project.id.clone(), "Launch".into(), String::new()).unwrap();
+        sync(&source, &copy);
+
+        source.set_module_archived(module.id.clone(), true).unwrap();
+        sync(&source, &copy);
+        assert!(copy.modules(project.id.clone()).unwrap()[0].archived);
+        let archived: i64 = copy
+            .connection()
+            .query_row("SELECT seq FROM entity_change WHERE entity = 'module' AND field = 'archived'", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+
+        source.set_module_archived(module.id, false).unwrap();
+        sync(&source, &copy);
+        assert!(!copy.modules(project.id.clone()).unwrap()[0].archived);
+
+        copy.restore_change(format!("e{archived}")).unwrap();
+        assert!(copy.modules(project.id).unwrap()[0].archived);
     }
 
     #[test]

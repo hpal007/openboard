@@ -78,7 +78,17 @@ struct ConnectorFieldRow: View {
         case "lane", "label", "module":
             // A menu of the project's names; typed when the setting is the connector's own.
             projectID == nil ? AnyView(TextSettingField(label: label, prompt: prompt, text: currentText, save: saveText)) : nil
-        case "toggle", "choice", "project", "folder", "file", "mapping":
+        case "folder", "file":
+            // Typed (a full path, or one starting with ~) or chosen in an Open panel.
+            AnyView(HStack(spacing: 8) {
+                TextSettingField(label: label, prompt: field.kind == "folder" ? "/path/to/folder" : "/path/to/file",
+                                 text: currentText) { text in
+                    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    saveText(trimmed.isEmpty ? "" : (trimmed as NSString).expandingTildeInPath)
+                }
+                Button("Choose…", action: choosePath)
+            })
+        case "toggle", "choice", "project", "mapping":
             nil
         default:
             AnyView(TextSettingField(label: label, prompt: prompt, text: currentText, save: saveText))
@@ -110,8 +120,6 @@ struct ConnectorFieldRow: View {
                     }
                 }
             }
-        case "folder", "file":
-            PathField(label: label, path: currentText, isFolder: field.kind == "folder", save: saveText)
         case "mapping":
             MappingField(label: label, mapping: (current as? [String: Any])?.compactMapValues { $0 as? String } ?? [:]) {
                 save($0.isEmpty ? nil : json($0))
@@ -144,6 +152,20 @@ struct ConnectorFieldRow: View {
         }
     }
 
+    private func choosePath() {
+        let panel = NSOpenPanel()
+        let isFolder = field.kind == "folder"
+        panel.canChooseDirectories = isFolder
+        panel.canChooseFiles = !isFolder
+        panel.canCreateDirectories = isFolder
+        panel.allowsMultipleSelection = false
+        if !currentText.isEmpty {
+            let current = URL(fileURLWithPath: currentText)
+            panel.directoryURL = isFolder ? current : current.deletingLastPathComponent()
+        }
+        if panel.runModal() == .OK, let url = panel.url { saveText(url.path) }
+    }
+
     private func saveText(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         save(trimmed.isEmpty ? nil : json(trimmed))
@@ -164,8 +186,11 @@ enum ConnectorInput {
     static let width: CGFloat = 300
 }
 
-/// Text that saves on Return or when the field loses focus, not on every keystroke.
-private struct TextSettingField: View {
+/// Text that saves on Return or when the field loses focus, not on every keystroke. What was typed
+/// is also saved when the field goes away (its row folds, the pane changes) and when its window
+/// closes or the app is left: closing Settings with the caret still in the field reports no lost
+/// focus, and the typed value used to be dropped.
+struct TextSettingField: View {
     let label: String
     let prompt: String
     let text: String
@@ -183,6 +208,9 @@ private struct TextSettingField: View {
             .focused($isFocused)
             .onSubmit(commit)
             .onChange(of: isFocused) { if !isFocused { commit() } }
+            .onDisappear(perform: commit)
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { _ in commit() }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in commit() }
     }
 
     private func commit() {

@@ -25,7 +25,7 @@ struct SidebarSearchField: NSViewRepresentable {
     func updateNSView(_ field: NSSearchField, context: Context) {
         context.coordinator.parent = self
         field.placeholderString = placeholder
-        if field.stringValue != text { field.stringValue = text }
+        if !field.isComposing, field.stringValue != text { field.stringValue = text }
         if context.coordinator.focusRequest != focusRequest {
             context.coordinator.focusRequest = focusRequest
             DispatchQueue.main.async { [weak field] in
@@ -49,7 +49,7 @@ struct SidebarSearchField: NSViewRepresentable {
         }
 
         func controlTextDidChange(_ note: Notification) {
-            guard let field = note.object as? NSSearchField else { return }
+            guard let field = note.object as? NSSearchField, !field.isComposing else { return }
             parent.text = field.stringValue
         }
 

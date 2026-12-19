@@ -19,7 +19,7 @@ fn needs(tool: &str) -> Option<Permission> {
         "create_project" | "update_project" | "create_lane" | "update_lane" | "create_label" | "update_label"
         | "create_module" | "update_module" => Permission::Create,
         "delete_task" => Permission::Delete,
-        "import_data" => Permission::Apply,
+        "import_data" | "discard_changes" => Permission::Apply,
         _ => return None,
     })
 }

@@ -25,6 +25,7 @@ enum ProjectTab: String, CaseIterable, Identifiable {
 struct DraggedTask: Equatable {
     let taskID: String
     let height: CGFloat
+    var sourceTargetKey: String? = nil
     var sourceSwimlaneKey: String? = nil
     var target: DropTarget?
     /// Released: the lifted card is gliding home and the real card waits, unseen, in its final spot.
@@ -80,6 +81,8 @@ final class AppModel {
     let defaults: UserDefaults
     /// Installed connectors: their settings, and the scheduler that runs them while the app is open.
     let connectorHub: ConnectorHub
+    /// Questions put off with Decide Later, by connector and text.
+    @ObservationIgnored var putOffQuestions: Set<String> = []
     private(set) var connectors: [ConnectorInfo] = []
     /// False when `openboard connector serve` runs the connectors, so the app only shows them.
     private(set) var runsConnectors = false
@@ -100,6 +103,8 @@ final class AppModel {
     private(set) var storeRevision: UInt64 = 0
     /// Sidebar pins of every active project.
     private(set) var pinsByProject: [String: [Pin]] = [:]
+    /// Open task IDs blocked by an unfinished, unarchived blocker.
+    private(set) var blockedTaskIDs: Set<String> = []
 
     var destination: Destination? = .home {
         didSet {
@@ -159,6 +164,9 @@ final class AppModel {
     var taskDraft: TaskDraft? {
         didSet { if taskDraft != nil { opened(.newTask) } }
     }
+    var taskAddingLink: TaskItem? {
+        didSet { if taskAddingLink != nil { opened(.addLink) } }
+    }
     /// The project being set up on the sidebar's New Project page. Saved only by Create.
     var projectDraft: Project?
     /// Whether the key on the New Project page was typed rather than suggested from the name.
@@ -201,6 +209,11 @@ final class AppModel {
     }
     var taskPendingDeletion: TaskItem? {
         didSet { if taskPendingDeletion != nil { opened(.taskDeletion) } }
+    }
+    /// A connector whose last run asked a question, shown over the window until it's answered or
+    /// put off (`AppModel+Connectors.swift`).
+    var connectorAsking: ConnectorInfo? {
+        didSet { if connectorAsking != nil { opened(.connectorQuestion) } }
     }
     var moduleBeingEdited: Module? {
         didSet { if moduleBeingEdited != nil { opened(.moduleEditor) } }
@@ -248,6 +261,7 @@ final class AppModel {
     func reloadConnectors() {
         seenConnectorGeneration = connectorHub.generation()
         connectors = attempt { try connectorHub.list() } ?? connectors
+        offerConnectorQuestion()
         SettingEntry.connectorEntries = connectors.flatMap { connector in
             [SettingEntry(id: SettingEntry.connectorID(connector.id, ""), pane: .connectors, title: connector.name,
                           keywords: "connector sync integration " + connector.id)]
@@ -432,11 +446,13 @@ final class AppModel {
             labels = attempt { try store.labels(projectId: id) } ?? []
             modules = attempt { try store.modules(projectId: id) } ?? []
             tasks = attempt { try store.tasks(projectId: id) } ?? []
+            blockedTaskIDs = Set(attempt { try store.blockedTaskIds(projectId: id) } ?? [])
         case .home, nil:
             lanes = []
             labels = []
             modules = []
             tasks = projects.flatMap { project in attempt { try store.tasks(projectId: project.id) } ?? [] }
+            blockedTaskIDs = Set(attempt { try store.blockedTaskIds(projectId: nil) } ?? [])
         }
         labelFilter = labelFilter.filter { id in labels.contains { $0.id == id } }
         if let moduleFilter, !modules.contains(where: { $0.id == moduleFilter }) { self.moduleFilter = nil }
@@ -511,9 +527,18 @@ final class AppModel {
 
     /// Takes a saved task back from the store.
     func replaceLocally(_ task: TaskItem, at index: Int) {
+        let statusChanged = tasks[index].status != task.status
         taskRevision &+= 1
         tasks[index] = task
         tasksByLane = Dictionary(grouping: tasks, by: \.laneId)
+        if statusChanged {
+            reloadBlockedTaskIDs()
+        }
+    }
+
+    private func reloadBlockedTaskIDs() {
+        let projectID = if case .project(let id) = destination { id } else { String?.none }
+        blockedTaskIDs = Set(attempt { try store.blockedTaskIds(projectId: projectID) } ?? [])
     }
 
     /// Publish only the fields owned by a move. Preserve any title/label edits made while the
@@ -526,6 +551,7 @@ final class AppModel {
         guard let taskIndex = tasks.firstIndex(where: { $0.id == saved.id }) else { return }
         taskRevision &+= 1
         var moved = tasks[taskIndex]
+        let statusChanged = moved.status != saved.status
         moved.laneId = saved.laneId
         moved.status = saved.status
         moved.completedAt = saved.completedAt
@@ -543,13 +569,19 @@ final class AppModel {
         }
         tasks.sort { $0.sortOrder < $1.sortOrder }
         tasksByLane = Dictionary(grouping: tasks, by: \.laneId)
+        if let blockedIDs = result.blockedIDs {
+            blockedTaskIDs = blockedIDs
+        } else if statusChanged {
+            reloadBlockedTaskIDs()
+        }
     }
 
     // MARK: One thing open at a time
 
     enum Presentation {
-        case commit, search, newTask, themeEditor, iconEditor, manageProjects, archive, projectSettings
+        case commit, search, newTask, addLink, themeEditor, iconEditor, manageProjects, archive, projectSettings
         case projectDeletion, laneRename, laneDeletion, taskDeletion, moduleEditor, newModule, projectList
+        case connectorQuestion
     }
 
     @ObservationIgnored private var isClosingPresentations = false
@@ -563,6 +595,7 @@ final class AppModel {
         if kept != .commit { commitBeingViewed = nil }
         if kept != .search { isSearching = false }
         if kept != .newTask { taskDraft = nil }
+        if kept != .addLink { taskAddingLink = nil }
         if kept != .themeEditor { themeEditorProjectID = nil }
         if kept != .iconEditor { iconEditorProjectID = nil }
         if kept != .manageProjects { isManagingProjects = false }
@@ -575,6 +608,17 @@ final class AppModel {
         if kept != .moduleEditor { moduleBeingEdited = nil }
         if kept != .newModule { isCreatingModule = false }
         if kept != .projectList { isShowingProjectList = false }
+        if kept != .connectorQuestion { connectorAsking = nil }
+    }
+
+    /// Something is open over the window (a sheet, a prompt, search), so a question waits its turn
+    /// rather than closing it.
+    var isPresentingSomething: Bool {
+        commitBeingViewed != nil || isSearching || taskDraft != nil || themeEditorProjectID != nil
+            || iconEditorProjectID != nil || isManagingProjects || archiveProjectID != nil || projectBeingEdited != nil
+            || projectPendingDeletion != nil || laneBeingRenamed != nil || lanePendingDeletion != nil
+            || taskPendingDeletion != nil || moduleBeingEdited != nil || isCreatingModule || isShowingProjectList
+            || connectorAsking != nil || errorMessage != nil
     }
 
     /// Runs a store call. A failure is shown to the user (`errorMessage`) and returns nil, so callers

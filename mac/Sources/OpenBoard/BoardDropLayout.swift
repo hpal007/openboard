@@ -12,8 +12,8 @@ struct BoardDropLayout {
         indices = Dictionary(uniqueKeysWithValues: ids.enumerated().map { ($0.element, $0.offset) })
     }
 
-    func slot(at y: CGFloat, excluding draggedID: String, frames: [String: CGRect], viewport: CGRect) -> Int? {
-        let draggedIndex = indices[draggedID]
+    func slot(at y: CGFloat, excluding draggedID: String?, frames: [String: CGRect], viewport: CGRect) -> Int? {
+        let draggedIndex = draggedID.flatMap { indices[$0] }
         let count = ids.count - (draggedIndex == nil ? 0 : 1)
         if count == 0 { return 0 }
         // Only realised cards intersecting the lane viewport participate. Their original indices

@@ -9,8 +9,9 @@ use crate::db;
 use crate::error::CoreError;
 use crate::model::{
     AgentSession, Cycle, ItemLink, Lane, LinkKind, Module, NewProject, OutsideLink, PROJECT_COLORS, Pin, PinKind,
-    Priority, Project, TaskChange, TaskItem, TaskKind, TaskLabel, TaskStatus, normalize_agent, normalize_claim_key,
-    normalized_key, normalized_theme_colors, required_text, suggested_key, validate_cycle_dates, validate_date,
+    Priority, Project, SwimlaneMove, TaskChange, TaskItem, TaskKind, TaskLabel, TaskStatus, normalize_agent,
+    normalize_claim_key, normalized_key, normalized_theme_colors, required_text, suggested_key, validate_cycle_dates,
+    validate_date,
 };
 use crate::search::{SearchIndex, SearchResults};
 use crate::transfer::{self, ImportMode, ImportSummary};
@@ -192,38 +193,7 @@ impl ProjectStore {
     pub fn set_task_labels(&self, task_id: String, label_ids: Vec<String>) -> Result<TaskItem, CoreError> {
         let mut connection = self.connection();
         let transaction = db::write(&mut connection)?;
-        let task = db::task(&transaction, &task_id)?;
-        for label_id in &label_ids {
-            if db::label(&transaction, label_id)?.project_id != task.project_id {
-                return Err(CoreError::invalid("A task can only use labels from its own project."));
-            }
-        }
-        db::set_task_labels(&transaction, &task_id, &label_ids)?;
-        let updated = db::task(&transaction, &task_id)?;
-        let names = |ids: &[String]| -> Result<String, CoreError> {
-            let mut names = ids
-                .iter()
-                .map(|id| db::label(&transaction, id).map(|label| label.name))
-                .collect::<Result<Vec<_>, _>>()?;
-            names.sort();
-            Ok(names.join(", "))
-        };
-        let (before, after) = (names(&task.label_ids)?, names(&updated.label_ids)?);
-        if before != after {
-            let ids = |ids: &[String]| {
-                let mut ids = ids.to_vec();
-                ids.sort();
-                serde_json::json!(ids)
-            };
-            record_raw(
-                &transaction,
-                &task_id,
-                "labels",
-                (&before, ids(&task.label_ids)),
-                (&after, ids(&updated.label_ids)),
-                &self.current_actor(),
-            )?;
-        }
+        let updated = set_task_labels_in_tx(&transaction, &task_id, &label_ids, &self.current_actor())?;
         transaction.commit()?;
         Ok(updated)
     }
@@ -360,6 +330,15 @@ impl ProjectStore {
     /// Every task in the project, ordered within its lane.
     pub fn tasks(&self, project_id: String) -> Result<Vec<TaskItem>, CoreError> {
         db::tasks_in_project(&self.connection(), &project_id)
+    }
+
+    /// Returns a work item by id, active or archived, or `None` when absent.
+    pub fn task(&self, id: String) -> Result<Option<TaskItem>, CoreError> {
+        match db::task(&self.connection(), &id) {
+            Ok(task) => Ok(Some(task)),
+            Err(CoreError::NotFound { .. }) => Ok(None),
+            Err(error) => Err(error),
+        }
     }
 
     /// Repository paths belong to this machine and are deliberately excluded from exports.
@@ -552,6 +531,7 @@ impl ProjectStore {
             project_id,
             name,
             description: description.trim().to_string(),
+            archived: false,
         };
         db::upsert_module(&connection, &module)?;
         Ok(module)
@@ -560,11 +540,26 @@ impl ProjectStore {
     /// Saves a module's name and description.
     pub fn update_module(&self, module: Module) -> Result<Module, CoreError> {
         let name = required_text(&module.name, "Module name")?;
-        let connection = self.connection();
-        let updated =
-            Module { name, description: module.description.trim().to_string(), ..db::module(&connection, &module.id)? };
-        db::upsert_module(&connection, &updated)?;
+        let mut connection = self.connection();
+        let transaction = db::write(&mut connection)?;
+        let updated = Module {
+            name,
+            description: module.description.trim().to_string(),
+            ..db::module(&transaction, &module.id)?
+        };
+        db::upsert_module(&transaction, &updated)?;
+        transaction.commit()?;
         Ok(updated)
+    }
+
+    /// Archives or unarchives the module without changing its task assignments or pins.
+    pub fn set_module_archived(&self, id: String, archived: bool) -> Result<Module, CoreError> {
+        let mut connection = self.connection();
+        let transaction = db::write(&mut connection)?;
+        let module = Module { archived, ..db::module(&transaction, &id)? };
+        db::upsert_module(&transaction, &module)?;
+        transaction.commit()?;
+        Ok(module)
     }
 
     /// Deletes the module; its tasks stay and leave the module.
@@ -583,6 +578,58 @@ impl ProjectStore {
         let moved = move_task(&transaction, &id, &lane_id, index, &self.current_actor())?;
         transaction.commit()?;
         Ok(moved)
+    }
+
+    /// Atomically moves `id` to `lane_id` at `index` and applies an optional swimlane attribute change.
+    pub fn move_task_to_swimlane(
+        &self,
+        id: String,
+        lane_id: String,
+        index: u32,
+        swimlane: Option<SwimlaneMove>,
+    ) -> Result<TaskItem, CoreError> {
+        let mut connection = self.connection();
+        let transaction = db::write(&mut connection)?;
+        let actor = self.current_actor();
+        let mut current = move_task(&transaction, &id, &lane_id, index, &actor)?;
+        if let Some(swimlane) = swimlane {
+            match swimlane {
+                SwimlaneMove::Module { module_id } => {
+                    if current.module_id != module_id {
+                        let patch = TaskItem { module_id, ..current.clone() };
+                        current = write_task_edit(&transaction, &current, patch, true, &actor)?;
+                    }
+                }
+                SwimlaneMove::Priority { priority } => {
+                    if current.priority != priority {
+                        let patch = TaskItem { priority, ..current.clone() };
+                        current = write_task_edit(&transaction, &current, patch, true, &actor)?;
+                    }
+                }
+                SwimlaneMove::Label { from_label_id, to_label_id } => {
+                    let next_labels = match to_label_id {
+                        Some(to_id) => {
+                            let mut ids: Vec<String> = current
+                                .label_ids
+                                .iter()
+                                .filter(|existing| from_label_id.as_deref() != Some(existing.as_str()))
+                                .cloned()
+                                .collect();
+                            if !ids.contains(&to_id) {
+                                ids.push(to_id);
+                            }
+                            ids
+                        }
+                        None => Vec::new(),
+                    };
+                    if next_labels != current.label_ids {
+                        current = set_task_labels_in_tx(&transaction, &id, &next_labels, &actor)?;
+                    }
+                }
+            }
+        }
+        transaction.commit()?;
+        Ok(current)
     }
 
     /// Moves the task to the top of the first lane with `status` in its project.
@@ -1121,6 +1168,10 @@ impl ProjectStore {
     pub fn import_json(&self, json: String, mode: ImportMode) -> Result<ImportSummary, CoreError> {
         transfer::import(&mut self.connection(), &json, mode)
     }
+
+    pub fn import_external(&self, project_id: String, content: String) -> Result<i64, CoreError> {
+        crate::external_import::import_external(self, &project_id, &content)
+    }
 }
 
 impl ProjectStore {
@@ -1150,6 +1201,11 @@ impl ProjectStore {
     /// Applies change lines from another device or a connector (see `apply`).
     pub(crate) fn apply_changes(&self, lines: &[serde_json::Value]) -> Result<crate::apply::Summary, CoreError> {
         crate::apply::apply(&self.connection(), lines)
+    }
+
+    /// Takes back this device's own changes after `after` that were never sent (see `discard`).
+    pub(crate) fn discard_changes(&self, after: i64) -> Result<crate::discard::Discarded, CoreError> {
+        crate::discard::discard(&self.connection(), after)
     }
 
     #[cfg(test)]
@@ -1523,6 +1579,45 @@ fn task_name(connection: &Connection, task: &TaskItem) -> String {
     }
 }
 
+fn set_task_labels_in_tx(
+    connection: &Connection,
+    task_id: &str,
+    label_ids: &[String],
+    actor: &str,
+) -> Result<TaskItem, CoreError> {
+    let task = db::task(connection, task_id)?;
+    for label_id in label_ids {
+        if db::label(connection, label_id)?.project_id != task.project_id {
+            return Err(CoreError::invalid("A task can only use labels from its own project."));
+        }
+    }
+    db::set_task_labels(connection, task_id, label_ids)?;
+    let updated = db::task(connection, task_id)?;
+    let names = |ids: &[String]| -> Result<String, CoreError> {
+        let mut names =
+            ids.iter().map(|id| db::label(connection, id).map(|label| label.name)).collect::<Result<Vec<_>, _>>()?;
+        names.sort();
+        Ok(names.join(", "))
+    };
+    let (before, after) = (names(&task.label_ids)?, names(&updated.label_ids)?);
+    if before != after {
+        let ids = |ids: &[String]| {
+            let mut ids = ids.to_vec();
+            ids.sort();
+            serde_json::json!(ids)
+        };
+        record_raw(
+            connection,
+            task_id,
+            "labels",
+            (&before, ids(&task.label_ids)),
+            (&after, ids(&updated.label_ids)),
+            actor,
+        )?;
+    }
+    Ok(updated)
+}
+
 fn move_task(connection: &Connection, id: &str, lane_id: &str, index: u32, actor: &str) -> Result<TaskItem, CoreError> {
     let task = db::task(connection, id)?;
     let lane = db::lane(connection, lane_id)?;
@@ -1748,11 +1843,96 @@ mod tests {
         assert_eq!(moved.status, TaskStatus::Done);
         assert!(moved.completed_at.is_some());
         assert_eq!(titles_in(&store, &done), ["Shipped", "A"]);
+        assert_eq!(store.task(a.id.clone()).unwrap().map(|task| task.id), Some(a.id.clone()));
+        assert_eq!(store.task("missing".into()).unwrap(), None);
 
-        let back = store.move_task(a.id, todo.id.clone(), 0).unwrap();
+        let back = store.move_task(a.id.clone(), todo.id.clone(), 0).unwrap();
         assert_eq!(back.status, TaskStatus::Todo);
         assert_eq!(back.completed_at, None);
         assert_eq!(titles_in(&store, &todo), ["A"]);
+
+        store.archive_task(a.id.clone()).unwrap();
+        assert!(store.task(a.id).unwrap().and_then(|task| task.archived_at).is_some());
+    }
+
+    #[test]
+    fn move_task_to_swimlane_is_atomic() {
+        let store = store();
+        let project = store.create_project("Website".into()).unwrap();
+        let other_project = store.create_project("Other".into()).unwrap();
+        let todo = lane(&store, &project, TaskStatus::Todo);
+        let doing = lane(&store, &project, TaskStatus::Doing);
+        let module_a = store.create_module(project.id.clone(), "Core".into(), String::new()).unwrap();
+        let module_b = store.create_module(project.id.clone(), "API".into(), String::new()).unwrap();
+        let foreign_module = store.create_module(other_project.id.clone(), "Foreign".into(), String::new()).unwrap();
+        let label_a = store.create_label(project.id.clone(), "Bug".into(), "red".into()).unwrap();
+        let label_b = store.create_label(project.id.clone(), "UI".into(), "blue".into()).unwrap();
+        let foreign_label = store.create_label(other_project.id.clone(), "Alien".into(), "gray".into()).unwrap();
+
+        let mut task = store.create_task(todo.id.clone(), "Task".into(), true).unwrap();
+        task.module_id = Some(module_a.id.clone());
+        task = store.update_task(task).unwrap();
+        task = store.set_task_labels(task.id.clone(), vec![label_a.id.clone()]).unwrap();
+
+        // Failing module update rolls back the lane move too.
+        let err = store.move_task_to_swimlane(
+            task.id.clone(),
+            doing.id.clone(),
+            0,
+            Some(SwimlaneMove::Module { module_id: Some(foreign_module.id) }),
+        );
+        assert!(err.is_err());
+        let unchanged = store.tasks(project.id.clone()).unwrap().into_iter().find(|t| t.id == task.id).unwrap();
+        assert_eq!(unchanged.lane_id, todo.id);
+        assert_eq!(unchanged.module_id.as_deref(), Some(module_a.id.as_str()));
+
+        // Failing label update rolls back the lane move too.
+        let err = store.move_task_to_swimlane(
+            task.id.clone(),
+            doing.id.clone(),
+            0,
+            Some(SwimlaneMove::Label { from_label_id: Some(label_a.id.clone()), to_label_id: Some(foreign_label.id) }),
+        );
+        assert!(err.is_err());
+        let unchanged = store.tasks(project.id.clone()).unwrap().into_iter().find(|t| t.id == task.id).unwrap();
+        assert_eq!(unchanged.lane_id, todo.id);
+        assert_eq!(unchanged.label_ids, vec![label_a.id.clone()]);
+
+        // Valid module move updates lane and module atomically.
+        let moved = store
+            .move_task_to_swimlane(
+                task.id.clone(),
+                doing.id.clone(),
+                0,
+                Some(SwimlaneMove::Module { module_id: Some(module_b.id.clone()) }),
+            )
+            .unwrap();
+        assert_eq!(moved.lane_id, doing.id);
+        assert_eq!(moved.module_id.as_deref(), Some(module_b.id.as_str()));
+
+        // Valid priority move updates lane and priority atomically.
+        let moved = store
+            .move_task_to_swimlane(
+                task.id.clone(),
+                todo.id.clone(),
+                0,
+                Some(SwimlaneMove::Priority { priority: Priority::High }),
+            )
+            .unwrap();
+        assert_eq!(moved.lane_id, todo.id);
+        assert_eq!(moved.priority, Priority::High);
+
+        // Valid label move updates lane and labels atomically.
+        let moved = store
+            .move_task_to_swimlane(
+                task.id.clone(),
+                doing.id.clone(),
+                0,
+                Some(SwimlaneMove::Label { from_label_id: Some(label_a.id), to_label_id: Some(label_b.id.clone()) }),
+            )
+            .unwrap();
+        assert_eq!(moved.lane_id, doing.id);
+        assert_eq!(moved.label_ids, vec![label_b.id]);
     }
 
     #[test]
@@ -2106,6 +2286,24 @@ mod tests {
         store.delete_module(launch.id).unwrap();
         let kept = store.tasks(website.id).unwrap().remove(0);
         assert_eq!((kept.cycle_id, kept.module_id, kept.kind), (None, None, TaskKind::Feature));
+    }
+
+    #[test]
+    fn archiving_a_module_keeps_its_tasks_and_pin() {
+        let store = store();
+        let project = store.create_project("Website".into()).unwrap();
+        let module = store.create_module(project.id.clone(), "Launch".into(), String::new()).unwrap();
+        let task = store.create_task(lane(&store, &project, TaskStatus::Todo).id, "Ship".into(), true).unwrap();
+        store.update_task(TaskItem { module_id: Some(module.id.clone()), ..task }).unwrap();
+        let pin = store.pin_item(PinKind::Module, module.id.clone()).unwrap();
+
+        assert!(!module.archived);
+        assert!(store.set_module_archived(module.id.clone(), true).unwrap().archived);
+        let renamed = store.update_module(Module { name: "Release".into(), ..module.clone() }).unwrap();
+        assert!(renamed.archived);
+        assert!(!store.set_module_archived(module.id.clone(), false).unwrap().archived);
+        assert_eq!(store.tasks(project.id.clone()).unwrap()[0].module_id, Some(module.id));
+        assert_eq!(store.pins(project.id).unwrap(), vec![pin]);
     }
 
     #[test]
@@ -2895,6 +3093,81 @@ mod tests {
         let a = store.create_task(todo.id.clone(), "A".into(), false).unwrap();
         let b = store.create_task(todo.id, "B".into(), false).unwrap();
         store.create_item_link(a.id, LinkKind::Relates, Some(b.id), None).unwrap();
+        drop(store);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_store_that_reached_the_current_schema_without_agent_columns_still_gets_them() {
+        let dir = std::env::temp_dir().join(format!("openboard-agent-migrate-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("store.sqlite").to_string_lossy().into_owned();
+        {
+            let store = ProjectStore::open(path.clone()).unwrap();
+            store.create_project("Main".into()).unwrap();
+        }
+        {
+            let conn = rusqlite::Connection::open(&path).unwrap();
+            conn.execute_batch("ALTER TABLE task DROP COLUMN agent; ALTER TABLE task DROP COLUMN agent_session;")
+                .unwrap();
+            conn.pragma_update(None, "user_version", (db::MIGRATIONS.len() - 1) as i64).unwrap();
+        }
+
+        let store = ProjectStore::open(path).unwrap();
+        let version: i64 = store.connection().query_row("PRAGMA user_version", [], |row| row.get(0)).unwrap();
+        assert_eq!(version, db::MIGRATIONS.len() as i64);
+        let columns: Vec<String> = store
+            .connection()
+            .prepare("SELECT name FROM pragma_table_info('task')")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert!(columns.iter().any(|name| name == "agent"));
+        assert!(columns.iter().any(|name| name == "agent_session"));
+        assert!(columns.iter().any(|name| name == "agent_claim"));
+        let project = store.projects(false).unwrap().remove(0);
+        assert!(store.tasks(project.id).unwrap().is_empty());
+        drop(store);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_store_missing_skipped_added_columns_including_actor_gets_repaired() {
+        let dir = std::env::temp_dir().join(format!("openboard-ensure-cols-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("store.sqlite").to_string_lossy().into_owned();
+        {
+            let store = ProjectStore::open(path.clone()).unwrap();
+            store.create_project("Main".into()).unwrap();
+        }
+        {
+            let conn = rusqlite::Connection::open(&path).unwrap();
+            conn.execute_batch(
+                "ALTER TABLE task_change DROP COLUMN actor;
+                 ALTER TABLE task DROP COLUMN commit_id;
+                 ALTER TABLE task DROP COLUMN commit_date;
+                 ALTER TABLE project DROP COLUMN theme_grain;",
+            )
+            .unwrap();
+            // Start just before the repair, however many migrations come after it.
+            let same = |a: db::Migration, b: db::Migration| a as usize == b as usize;
+            let before = db::MIGRATIONS.iter().position(|m| same(*m, db::ensure_added_columns)).unwrap();
+            conn.pragma_update(None, "user_version", before as i64).unwrap();
+        }
+
+        let store = ProjectStore::open(path).unwrap();
+        let version: i64 = store.connection().query_row("PRAGMA user_version", [], |row| row.get(0)).unwrap();
+        assert_eq!(version, db::MIGRATIONS.len() as i64);
+
+        let project = store.projects(false).unwrap().remove(0);
+        let todo = lane(&store, &project, TaskStatus::Todo);
+        let task = store.create_task(todo.id, "Check actor".into(), false).unwrap();
+        let history = store.task_history(task.id).unwrap();
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].actor, "");
+
         drop(store);
         std::fs::remove_dir_all(dir).unwrap();
     }

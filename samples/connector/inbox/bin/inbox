@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Inbox File: a tiny OpenBoard connector. Each line of a text file becomes a work item.
+"""Inbox File: a tiny OpenBoard connector. Each line of a text file becomes a work item in the
+project its settings name.
 
 Called as `inbox run` or `inbox check`, with its settings as JSON on stdin.
 See CONNECTORS.md in the OpenBoard repository.
@@ -17,49 +18,42 @@ def say(**message):
 def main():
     call = sys.argv[1] if len(sys.argv) > 1 else ""
     given = json.load(sys.stdin)
-    projects = given["projects"]
+    own = given.get("settings", {})
+    key, path, lane = own.get("project", ""), own.get("file", ""), own.get("lane") or "todo"
 
     if call == "check":
-        for project in projects:
-            path = project["settings"].get("file", "")
-            if not os.path.isfile(path):
-                say(ok=False, message=f"{project['key']}: {path} isn't a file.")
-                return 0
-        say(ok=True, message=f"{len(projects)} inbox file(s) found.")
+        if not os.path.isfile(path):
+            say(ok=False, message=f"{path} isn't a file.")
+        else:
+            say(ok=True, message=f"{path} goes to {key}.")
         return 0
 
     if call != "run":
         print(f"inbox doesn't know '{call}'", file=sys.stderr)
         return 2
 
-    added = 0
-    for project in projects:
-        path = project["settings"]["file"]
-        lane = project["settings"].get("lane", "todo")
-        try:
-            with open(path, encoding="utf-8") as file:
-                lines = [line.strip() for line in file if line.strip()]
-        except OSError as error:
-            say(error=f"{project['key']}: {error.strerror}", setting="file")
-            return 1
-        if not lines:
-            continue
-        # One transaction: all of a file's items are added, or none are.
-        calls = "".join(
-            json.dumps({"tool": "create_task", "args": {"project": project["key"], "title": title, "status": lane}}) + "\n"
-            for title in lines
-        )
-        done = subprocess.run([os.environ["OPENBOARD"], "batch"], input=calls, text=True, capture_output=True)
-        if done.returncode != 0:
-            say(error=f"{project['key']}: {done.stderr.strip()}")
-            return 1
-        open(path, "w").close()
-        added += len(lines)
-        print(f"{project['key']}: added {len(lines)}", file=sys.stderr)
-
-    say(status=f"Added {added} item{'s' if added != 1 else ''}" if added else "Nothing new")
+    try:
+        with open(path, encoding="utf-8") as file:
+            lines = [line.strip() for line in file if line.strip()]
+    except OSError as error:
+        say(error=f"{path}: {error.strerror}", setting="file")
+        return 1
+    if not lines:
+        say(status="Nothing new")
+        return 0
+    # One transaction: all of the file's items are added, or none are.
+    calls = "".join(
+        json.dumps({"tool": "create_task", "args": {"project": key, "title": title, "status": lane}}) + "\n"
+        for title in lines
+    )
+    done = subprocess.run([os.environ["OPENBOARD"], "batch"], input=calls, text=True, capture_output=True)
+    if done.returncode != 0:
+        say(error=done.stderr.strip())
+        return 1
+    open(path, "w").close()
+    print(f"{key}: added {len(lines)}", file=sys.stderr)
+    say(status=f"Added {len(lines)} item{'s' if len(lines) != 1 else ''} to {key}")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -107,6 +107,9 @@ public sealed record SettingEntry(string Id, SettingsTab Pane, string Title, str
     public static readonly SettingEntry ShowBacklogColumn = new(
         SettingKey.ShowBacklogColumn, SettingsTab.Board, "Show the Backlog as the first Kanban column", LanesSection,
         Keywords: "lane hide");
+    public static readonly SettingEntry DoneDisplay = new(
+        SettingKey.DoneDisplay, SettingsTab.Board, "Done lanes", LanesSection,
+        Keywords: "finished completed settled minimize collapse rail hide " + Options<OpenBoard.Core.DoneDisplay>(v => v.Title()));
     public static readonly SettingEntry DoneWindow = new(
         SettingKey.DoneWindow, SettingsTab.Board, "Done lanes show", LanesSection,
         Keywords: "finished completed hide old " + Options<OpenBoard.Core.DoneWindow>(v => v.Title()));
@@ -138,7 +141,7 @@ public sealed record SettingEntry(string Id, SettingsTab Pane, string Title, str
             LaunchPage, NewTaskPosition, ConfirmDeletes, CommandPath, CopyMcpCommand,
             Appearance, Accent, Density, TintedOverlays, PageFrame, PageFrameWidth, PageCornerRadius, PageFrameInFullScreen,
             SidebarAutoHides, ThemeTint, SwipeBetweenProjects, SidebarShowsPlanning,
-            CardStyle, ShowTaskId, ShowPriority, ShowLabels, ShowDueDate, ShowModule, ShowBacklogColumn, DoneWindow,
+            CardStyle, ShowTaskId, ShowPriority, ShowLabels, ShowDueDate, ShowModule, ShowBacklogColumn, DoneDisplay, DoneWindow,
             DataFile, AutomaticBackups, LastBackup, Transfer,
             AppIconLook, AppIcon,
         })

@@ -34,6 +34,9 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     ensure_item_links,
     add_outside_links,
     add_connector_state,
+    ensure_task_agent,
+    ensure_added_columns,
+    ensure_module_archive_and_task_agent,
 ];
 
 pub(crate) const DEFAULT_LANES: [(&str, TaskStatus); 4] = [
@@ -46,7 +49,7 @@ pub(crate) const DEFAULT_LANES: [(&str, TaskStatus); 4] = [
 const PROJECT_COLUMNS: &str = "id, name, notes, archived, sort_order, created_at, key, icon, color, theme_colors, theme_mode, theme_intensity, theme_grain";
 const LABEL_COLUMNS: &str = "id, project_id, name, color, sort_order";
 const CYCLE_COLUMNS: &str = "id, project_id, name, start_date, end_date, sort_order";
-const MODULE_COLUMNS: &str = "id, project_id, name, description, sort_order";
+const MODULE_COLUMNS: &str = "id, project_id, name, description, sort_order, archived";
 const LANE_COLUMNS: &str = "id, project_id, name, status, sort_order";
 const TASK_COLUMNS: &str = "t.id, t.project_id, t.lane_id, t.title, t.notes, t.status, t.priority, t.due_date, \
      t.sort_order, t.created_at, t.completed_at, t.number, \
@@ -162,16 +165,20 @@ fn add_lanes(conn: &Connection) -> Result<(), CoreError> {
     Ok(())
 }
 
+fn add_project_key_columns(conn: &Connection) -> Result<(), CoreError> {
+    add_column(conn, "project", "key", "TEXT NOT NULL DEFAULT ''")?;
+    add_column(conn, "project", "icon", "TEXT NOT NULL DEFAULT ''")?;
+    add_column(conn, "project", "color", "TEXT NOT NULL DEFAULT ''")?;
+    add_column(conn, "project", "next_number", "INTEGER NOT NULL DEFAULT 1")
+}
+
 /// Adds project keys, icons, colors, per-project task numbers, labels, and the five
 /// priorities. The task table is rebuilt once more, this time without CHECK constraints on enums:
 /// Rust already rejects unknown values, and future enum cases then need no table rebuild.
 fn add_keys_numbers_and_labels(conn: &Connection) -> Result<(), CoreError> {
+    add_project_key_columns(conn)?;
     conn.execute_batch(
         r"
-        ALTER TABLE project ADD COLUMN key TEXT NOT NULL DEFAULT '';
-        ALTER TABLE project ADD COLUMN icon TEXT NOT NULL DEFAULT '';
-        ALTER TABLE project ADD COLUMN color TEXT NOT NULL DEFAULT '';
-        ALTER TABLE project ADD COLUMN next_number INTEGER NOT NULL DEFAULT 1;
         CREATE TABLE label (
             id          TEXT PRIMARY KEY,
             project_id  TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
@@ -234,6 +241,12 @@ fn add_keys_numbers_and_labels(conn: &Connection) -> Result<(), CoreError> {
     Ok(())
 }
 
+fn add_task_planning_columns(conn: &Connection) -> Result<(), CoreError> {
+    add_column(conn, "task", "kind", "TEXT NOT NULL DEFAULT 'task'")?;
+    add_column(conn, "task", "cycle_id", "TEXT REFERENCES cycle(id) ON DELETE SET NULL")?;
+    add_column(conn, "task", "module_id", "TEXT REFERENCES module(id) ON DELETE SET NULL")
+}
+
 fn add_kinds_cycles_and_modules(conn: &Connection) -> Result<(), CoreError> {
     conn.execute_batch(
         r"
@@ -254,26 +267,18 @@ fn add_kinds_cycles_and_modules(conn: &Connection) -> Result<(), CoreError> {
             sort_order   INTEGER NOT NULL
         );
         CREATE INDEX module_by_project ON module (project_id, sort_order);
-        ALTER TABLE task ADD COLUMN kind TEXT NOT NULL DEFAULT 'task';
-        ALTER TABLE task ADD COLUMN cycle_id TEXT REFERENCES cycle(id) ON DELETE SET NULL;
-        ALTER TABLE task ADD COLUMN module_id TEXT REFERENCES module(id) ON DELETE SET NULL;
         ",
     )?;
-    Ok(())
+    add_task_planning_columns(conn)
 }
 
 /// Adds the window theme of a project: gradient colors (comma separated), light or dark mode,
 /// intensity, and grain.
 fn add_project_themes(conn: &Connection) -> Result<(), CoreError> {
-    conn.execute_batch(
-        r"
-        ALTER TABLE project ADD COLUMN theme_colors TEXT NOT NULL DEFAULT '';
-        ALTER TABLE project ADD COLUMN theme_mode TEXT NOT NULL DEFAULT 'auto';
-        ALTER TABLE project ADD COLUMN theme_intensity INTEGER NOT NULL DEFAULT 50;
-        ALTER TABLE project ADD COLUMN theme_grain INTEGER NOT NULL DEFAULT 0;
-        ",
-    )?;
-    Ok(())
+    add_column(conn, "project", "theme_colors", "TEXT NOT NULL DEFAULT ''")?;
+    add_column(conn, "project", "theme_mode", "TEXT NOT NULL DEFAULT 'auto'")?;
+    add_column(conn, "project", "theme_intensity", "INTEGER NOT NULL DEFAULT 50")?;
+    add_column(conn, "project", "theme_grain", "INTEGER NOT NULL DEFAULT 0")
 }
 
 /// Archived tasks leave the board but stay in the store, ready to restore.
@@ -283,30 +288,23 @@ fn add_project_repository(conn: &Connection) -> Result<(), CoreError> {
 }
 
 fn add_task_commit_metadata(conn: &Connection) -> Result<(), CoreError> {
-    conn.execute_batch("ALTER TABLE task ADD COLUMN commit_id TEXT; ALTER TABLE task ADD COLUMN commit_date TEXT;")?;
-    Ok(())
+    add_column(conn, "task", "commit_id", "TEXT")?;
+    add_column(conn, "task", "commit_date", "TEXT")
 }
 
 fn add_task_archive(conn: &Connection) -> Result<(), CoreError> {
-    conn.execute_batch("ALTER TABLE task ADD COLUMN archived_at INTEGER;")?;
-    Ok(())
+    add_column(conn, "task", "archived_at", "INTEGER")
 }
 
 /// The agent that holds a task, and what it's doing with it.
 fn add_task_agent(conn: &Connection) -> Result<(), CoreError> {
-    conn.execute_batch(
-        r"
-        ALTER TABLE task ADD COLUMN agent TEXT NOT NULL DEFAULT '';
-        ALTER TABLE task ADD COLUMN agent_session TEXT NOT NULL DEFAULT '';
-        ",
-    )?;
-    Ok(())
+    add_column(conn, "task", "agent", "TEXT NOT NULL DEFAULT ''")?;
+    add_column(conn, "task", "agent_session", "TEXT NOT NULL DEFAULT ''")
 }
 
 /// The key of the claim that holds a task, so two sessions of one agent don't share a claim.
 fn add_task_agent_claim(conn: &Connection) -> Result<(), CoreError> {
-    conn.execute_batch("ALTER TABLE task ADD COLUMN agent_claim TEXT NOT NULL DEFAULT '';")?;
-    Ok(())
+    add_column(conn, "task", "agent_claim", "TEXT NOT NULL DEFAULT ''")
 }
 
 /// Work item links: `blocks` and `relates` point at another task, `evidence` points at a URL or path.
@@ -389,6 +387,12 @@ fn add_connector_state(conn: &Connection) -> Result<(), CoreError> {
         ",
     )?;
     Ok(())
+}
+
+fn ensure_module_archive_and_task_agent(conn: &Connection) -> Result<(), CoreError> {
+    // Earlier builds used the previous schema version for either agent columns or module archiving.
+    ensure_task_agent(conn)?;
+    add_column(conn, "module", "archived", "INTEGER NOT NULL DEFAULT 0")
 }
 
 pub(crate) fn connector_state(conn: &Connection, connector: &str) -> Result<HashMap<String, String>, CoreError> {
@@ -619,8 +623,7 @@ fn add_task_history(conn: &Connection) -> Result<(), CoreError> {
 }
 
 fn add_history_actor(conn: &Connection) -> Result<(), CoreError> {
-    conn.execute_batch("ALTER TABLE task_change ADD COLUMN actor TEXT NOT NULL DEFAULT '';")?;
-    Ok(())
+    add_column(conn, "task_change", "actor", "TEXT NOT NULL DEFAULT ''")
 }
 
 /// Each store is a device with its own id, made once and never exported, and keeps the latest edit
@@ -657,6 +660,28 @@ fn add_column(conn: &Connection, table: &str, column: &str, declaration: &str) -
 /// `add_item_links` once more, for stores that builds of the sync work moved past its place.
 pub(crate) fn ensure_item_links(conn: &Connection) -> Result<(), CoreError> {
     add_item_links(conn)
+}
+
+/// Agent columns once more, for stores that reached this schema without them. A store can already
+/// have `agent_claim` from an older layout and still be missing `agent` and `agent_session`.
+fn ensure_task_agent(conn: &Connection) -> Result<(), CoreError> {
+    add_task_agent(conn)?;
+    add_task_agent_claim(conn)
+}
+
+/// Re-runs every `add_column` migration so stores that reached a later schema without one of them
+/// (for example `task_change.actor`, `task.commit_id`, or `task.archived_at`) get repaired cleanly.
+pub(crate) fn ensure_added_columns(conn: &Connection) -> Result<(), CoreError> {
+    add_project_key_columns(conn)?;
+    add_task_planning_columns(conn)?;
+    add_project_themes(conn)?;
+    add_task_archive(conn)?;
+    add_task_agent(conn)?;
+    add_task_agent_claim(conn)?;
+    add_task_commit_metadata(conn)?;
+    add_history_actor(conn)?;
+    add_device_and_clock(conn)?;
+    add_sync_history(conn)
 }
 
 /// What device sync and connectors need to keep every incoming change: the newest clock of each
@@ -1059,6 +1084,7 @@ fn module_from_row(row: &Row) -> rusqlite::Result<Module> {
         name: row.get(2)?,
         description: row.get(3)?,
         sort_order: row.get(4)?,
+        archived: row.get(5)?,
     })
 }
 
@@ -1110,12 +1136,19 @@ pub(crate) fn module(conn: &Connection, id: &str) -> Result<Module, CoreError> {
 
 pub(crate) fn write_module(conn: &Connection, module: &Module) -> Result<(), CoreError> {
     conn.prepare_cached(
-        "INSERT INTO module (id, project_id, name, description, sort_order) VALUES (?1, ?2, ?3, ?4, ?5)
+        "INSERT INTO module (id, project_id, name, description, sort_order, archived) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
          ON CONFLICT (id) DO UPDATE SET
              project_id = excluded.project_id, name = excluded.name,
-             description = excluded.description, sort_order = excluded.sort_order",
+             description = excluded.description, sort_order = excluded.sort_order, archived = excluded.archived",
     )?
-    .execute(params![module.id, module.project_id, module.name, module.description, module.sort_order])?;
+    .execute(params![
+        module.id,
+        module.project_id,
+        module.name,
+        module.description,
+        module.sort_order,
+        module.archived
+    ])?;
     Ok(())
 }
 

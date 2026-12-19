@@ -2,33 +2,6 @@ import AppKit
 import OpenBoardCore
 import SwiftUI
 
-/// File, folder, and mapping settings of a connector.
-struct PathField: View {
-    let label: String
-    let path: String
-    let isFolder: Bool
-    let save: (String) -> Void
-
-    var body: some View {
-        LabeledContent(label) {
-            HStack(spacing: 8) {
-                Text(path.isEmpty ? "None" : (path as NSString).abbreviatingWithTildeInPath)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .foregroundStyle(.secondary)
-                Button("Choose…") {
-                    let panel = NSOpenPanel()
-                    panel.canChooseDirectories = isFolder
-                    panel.canChooseFiles = !isFolder
-                    panel.canCreateDirectories = isFolder
-                    panel.allowsMultipleSelection = false
-                    if panel.runModal() == .OK, let url = panel.url { save(url.path) }
-                }
-            }
-        }
-    }
-}
-
 /// A table from outside values to OpenBoard ones, like OpenProject statuses to lanes.
 struct MappingField: View {
     let label: String

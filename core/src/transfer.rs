@@ -15,11 +15,11 @@ const FORMAT: &str = "openboard";
 /// Version 2 added lanes, version 3 project keys, task numbers, labels, and five priorities,
 /// version 4 task types, cycles, and modules, version 5 project themes, version 6 sidebar pins, version 7 task history, version 8 archived tasks,
 /// version 9 the agent that holds a task, version 10 commit metadata, version 11 history actor, version 12 work item links,
-/// version 13 History outcomes and outside links.
+/// version 13 History outcomes and outside links, version 14 archived modules.
 /// Older files still import:
 /// tasks land in lanes by status and get keys and numbers on the way in, and projects get the
 /// default theme.
-const VERSION: u32 = 13;
+const VERSION: u32 = 14;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, uniffi::Enum)]
 #[serde(rename_all = "lowercase")]
@@ -472,6 +472,7 @@ mod tests {
             .create_cycle(website.id.clone(), "Sprint 1".into(), "2026-11-16".into(), "2026-11-29".into())
             .unwrap();
         let module = store.create_module(website.id.clone(), "Launch".into(), "First release".into()).unwrap();
+        let module = store.set_module_archived(module.id, true).unwrap();
         let homepage = store.tasks(website.id.clone()).unwrap().remove(0);
         store.update_task(TaskItem { cycle_id: Some(cycle.id), module_id: Some(module.id), ..homepage }).unwrap();
         store.create_task(lane(&store, &book.id, TaskStatus::Done).id, "Outline".into(), true).unwrap();
@@ -535,7 +536,9 @@ mod tests {
         assert_eq!(lane_names, ["Backlog", "To Do", "In Progress", "Review", "Done"]);
         assert_eq!(store.labels(app.id.clone()).unwrap().len(), 5);
         assert_eq!(store.cycles(app.id.clone()).unwrap().len(), 3);
-        assert_eq!(store.modules(app.id.clone()).unwrap().len(), 3);
+        let modules = store.modules(app.id.clone()).unwrap();
+        assert_eq!(modules.len(), 3);
+        assert!(modules.iter().all(|module| !module.archived));
         let tasks = store.tasks(app.id.clone()).unwrap();
         assert!(tasks.iter().any(|t| t.kind == crate::model::TaskKind::Bug));
         assert!(tasks.iter().filter(|t| t.cycle_id.is_some()).count() >= 5);

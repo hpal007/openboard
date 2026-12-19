@@ -5,20 +5,20 @@ computer. It is a folder with a `connector.json` and a program, in any language.
 program; the program reads and changes the board through the `openboard` command, under the same
 rules and History as everything else.
 
-`samples/connector/inbox/` is a complete one in 70 lines of Python: each line of a text file becomes a
+`samples/connector/inbox/` is a complete one in 60 lines of Python: each line of a text file becomes a
 work item. Try it:
 
 ```bash
 openboard connector add samples/connector/inbox --yes
-openboard connector set inbox file ~/inbox.txt --project WEB
-openboard connector enable inbox --project WEB
+openboard connector set inbox file ~/inbox.txt
+openboard connector set inbox project WEB
 openboard connector enable inbox
 openboard connector run inbox
 ```
 
 `samples/connector/s3/` is a bigger one: it syncs boards between devices through any
 S3-compatible bucket (Cloudflare R2, Backblaze B2, MinIO, AWS S3), encrypted on the device. It shows
-secrets, Test Connection, the change feed with a saved place, and `apply`.
+secrets, Validate, the change feed with a saved place, and `apply`.
 
 Contract version: **1**.
 
@@ -36,7 +36,7 @@ inbox/
 {
   "id": "inbox",
   "name": "Inbox File",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "author": "…",
   "homepage": "https://…",
   "run": { "macos": "bin/inbox", "linux": "bin/inbox", "windows": "bin/inbox.exe" },
@@ -44,11 +44,12 @@ inbox/
   "every": "1m",
   "permissions": ["read", "write-tasks"],
   "check": true,
-  "settings": [],
-  "project_settings": [
+  "settings": [
     { "key": "file", "label": "Inbox file", "type": "file", "required": true },
-    { "key": "lane", "label": "New items go to", "type": "lane", "default": "todo" }
+    { "key": "project", "label": "Project", "type": "project", "required": true },
+    { "key": "lane", "label": "New items go to", "type": "text", "default": "todo" }
   ],
+  "project_settings": [],
   "actions": [],
   "contract": 1
 }
@@ -63,9 +64,10 @@ inbox/
 | `mode` | yes | When it runs; below. |
 | `every` | with `schedule` | How often at most: a duration (`30s`, `5m`, `1h`, `1d`; at least `1m`) or a cron line in local time (`0 9 * * 1-5`, `@daily`). People can pick a slower pace or their own cron line, never one that runs more often. |
 | `permissions` | yes | What it may do; below. |
-| `check` | no | `true` if it answers `check` (Test Connection). |
+| `check` | no | `true` if it answers `check` (Validate). |
+| `on_remove` | no | `true` if it answers `remove`, to tidy up outside OpenBoard before it's removed or reset. |
 | `settings`, `project_settings` | no | Fields people fill in; below. |
-| `actions` | no | Buttons: `{"id": "import", "label": "Import File…", "input": "file"}`; `input` is `file`, `folder`, or left out. |
+| `actions` | no | Buttons: `{"id": "import", "label": "Import File…", "input": "file"}`; `input` is `file`, `folder`, or left out. `"hidden": true` gives it no button: it answers a question (below) or `--action`. |
 | `contract` | yes | `1`. A newer contract than OpenBoard knows is refused. |
 
 ### Modes
@@ -96,7 +98,7 @@ while it runs.
 | `links` | `connect`, `connect-state`, `disconnect` |
 | `create` | adding and editing projects, lanes, labels, modules |
 | `delete` | `delete` |
-| `apply` | `apply`, `import` |
+| `apply` | `apply`, `import`, `discard-changes` |
 | `network` | nothing; shown so people know it goes online |
 
 A connector may always use `connector-state` for its own id, and `changes --connector` with its own
@@ -132,11 +134,14 @@ The program gets one argument:
 | Call | When | Answer on stdout |
 |---|---|---|
 | `run` | by its mode, or Run Now | status lines |
-| `check` | Test Connection | `{"ok": true, "message": "Signed in as …"}` |
+| `check` | Validate | `{"ok": true, "message": "Signed in as …"}` |
 | `options <name>` | to fill a `options_from` menu | `{"options": [{"value": "…", "label": "…"}]}` |
 | `action <id> [path]` | an action's button, with the chosen file or folder | status lines |
+| `remove` | before it's removed or reset, with `on_remove` and its required settings | status lines |
 
-`check` and `options` get a minute.
+`check` and `options` get a minute, `remove` 30 seconds. `remove` is for tidying up outside
+OpenBoard (S3 Sync takes this device out of the bucket's list); if it fails, the connector is
+removed anyway and the error is shown.
 
 ### What it gets
 
@@ -169,6 +174,11 @@ Stdout lines that are JSON objects:
 - `{"progress": 0.4}`: from 0 to 1.
 - `{"error": "Token expired", "setting": "token"}`: shown on its row; `setting` (optional) marks
   that field.
+- `{"question": {"title": "…", "message": "…", "choices": [{"action": "send", "label": "Send",
+  "destructive": true}]}}`: asks the person to choose. The app shows it over the window (with
+  Decide Later) and on its row; `openboard connector run` prints it. Each choice is one of its
+  actions (1 to 3), run when it's picked (`--action send` on the command line); `destructive` shows
+  it in red. It stays until a later run or action ends without asking.
 
 Every other line, and all of stderr, goes to its log (`openboard connector log ID`), kept to about
 256 KB. Exit code 0 is success. Anything else, or an `error` line, marks it as needing attention.
@@ -177,6 +187,10 @@ Every other line, and all of stderr, goes to its log (`openboard connector log I
 
 Everything goes through `$OPENBOARD`: the commands in `openboard help`. A few are for connectors:
 
+- `openboard discard-changes --after SEQ`: takes back this device's own changes after `SEQ` that
+  were never sent, as if they hadn't been made: fields get their old values, new items go, and what
+  they deleted is built again from the feed. Each stays in History as `discarded`. Refused once
+  another device's changes came in after them. S3 Sync uses it when someone picks Discard.
 - `openboard batch`: many calls in one transaction, as JSON lines on stdin
   (`{"tool": "create_task", "args": {"project": "WEB", "title": "…"}}`); `"$1.id"` is call 1's
   answer's id. The first failure saves nothing.
@@ -203,3 +217,8 @@ ship. Links inside the folder, and a program outside it, are refused.
 
 `openboard connector serve` runs connectors by their mode on a computer without the app; only one
 of the two runs them at a time.
+
+`openboard connector reset ID --yes` (Reset… in Settings) puts a connector back as just added:
+its settings, secrets, schedule, last run, and `connector-state` go, and it's off.
+`openboard connector remove ID --yes` deletes it and all of that. Both run `remove` first when the
+manifest asks for it.

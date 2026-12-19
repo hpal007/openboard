@@ -238,6 +238,13 @@ pub enum AgentSession {
     Idle,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum SwimlaneMove {
+    Module { module_id: Option<String> },
+    Priority { priority: Priority },
+    Label { from_label_id: Option<String>, to_label_id: Option<String> },
+}
+
 /// The longest agent name, in characters.
 pub const MAX_AGENT_NAME: usize = 32;
 
@@ -261,6 +268,8 @@ pub struct Module {
     #[serde(default)]
     pub description: String,
     pub sort_order: i64,
+    #[serde(default)]
+    pub archived: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]

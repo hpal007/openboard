@@ -16,7 +16,7 @@ enum PinnedItem: Identifiable {
 }
 
 extension AppModel {
-    /// The project's pins with their items, in sidebar order. Pins whose item is gone are skipped.
+    /// The project's visible pins with their items, in sidebar order.
     func pinnedItems(forProject projectID: String) -> [PinnedItem] {
         let pins = pins(forProject: projectID)
         guard !pins.isEmpty else { return [] }
@@ -26,7 +26,7 @@ extension AppModel {
             switch pin.kind {
             case .task: tasks.first { $0.id == pin.itemId }.map { .task(pin, $0) }
             case .cycle: nil
-            case .module: modules.first { $0.id == pin.itemId }.map { .module(pin, $0) }
+            case .module: modules.first { $0.id == pin.itemId && !$0.archived }.map { .module(pin, $0) }
             }
         }
     }
@@ -61,8 +61,8 @@ struct PinnedSection: View {
         let items = model.pinnedItems(forProject: project.id)
         if !items.isEmpty {
             SidebarSection(model: model, id: "pinned", title: "Pinned") {
-                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    PinnedRow(model: model, project: project, item: item, index: index)
+                ForEach(items) { item in
+                    PinnedRow(model: model, project: project, item: item)
                 }
             }
         }
@@ -73,7 +73,6 @@ private struct PinnedRow: View {
     let model: AppModel
     let project: Project
     let item: PinnedItem
-    let index: Int
     @ViewState private var isTargeted = false
 
     private var isOpen: Bool {
@@ -94,7 +93,9 @@ private struct PinnedRow: View {
                 Text(title).padding(6)
             }
             .dropDestination(for: PinDrag.self) { dropped, _ in
-                guard let moved = dropped.first, moved.id != item.pin.id else { return false }
+                guard let moved = dropped.first, moved.id != item.pin.id,
+                      let index = model.pins(forProject: project.id).firstIndex(where: { $0.id == item.pin.id })
+                else { return false }
                 model.movePin(moved.id, to: index)
                 return true
             } isTargeted: { isTargeted = $0 }

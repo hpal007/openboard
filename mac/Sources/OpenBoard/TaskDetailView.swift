@@ -61,6 +61,11 @@ struct TaskPanel: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, model.spaceScheme(tint: tint) ?? systemScheme)
         .onExitCommand { model.selectedTaskID = nil }
+        #if TEST_TOOLS
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("OpenBoardTestSelectHistoryTab"))) { _ in
+            tab = .history
+        }
+        #endif
     }
 }
 
@@ -170,9 +175,17 @@ struct TaskDetailView: View {
                                      completedAt: task.completedAt, onSubmit: saveText)
                 }
 
-                let links = model.outsideLinks(of: task)
-                if !links.isEmpty {
-                    GlassGroup { OutsideLinkChips(links: links).padding(12) }
+                let outsideLinks = model.outsideLinks(of: task)
+                if !outsideLinks.isEmpty {
+                    GlassGroup { OutsideLinkChips(links: outsideLinks).padding(12) }
+                }
+
+                let itemLinks = model.links(for: task.id)
+                if !itemLinks.isEmpty {
+                    GlassGroup {
+                        TaskLinksSection(model: model, task: task, items: itemLinks)
+                            .padding(12)
+                    }
                 }
 
                 GlassGroup {
@@ -420,7 +433,10 @@ private struct ChangeRow: View {
                     }
                     .glassButton(circle: true)
                     .controlSize(.mini)
-                    .help(change.field == "deleted" ? "Bring this work item back" : "Set back the value this change replaced")
+                    .help(change.field == "deleted" ? "Bring this work item back" : "Revert the change")
+                    // No height in the row: the button is taller than the line, and in the row it
+                    // made the card grow and shift on hover. It still draws, centered on the line.
+                    .frame(height: 0)
                 }
                 Text(TaskDetailView.timestamp(change.at))
                     .font(.caption)
@@ -480,6 +496,122 @@ private struct ChangeRow: View {
             .foregroundStyle(isOld ? .secondary : .primary)
             .strikethrough(isOld && !text.isEmpty, color: .secondary)
             .italic(text.isEmpty)
+    }
+}
+
+/// Outgoing and incoming item links (`blocks`, `blocked by`, `relates to`, `evidence`).
+private struct TaskLinksSection: View {
+    let model: AppModel
+    let task: TaskItem
+    let items: [ItemLink]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Links")
+                    .font(.subheadline.weight(.semibold))
+                Spacer()
+                Button {
+                    model.taskAddingLink = task
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .glassButton(circle: true)
+                .controlSize(.mini)
+                .help("Add Link… (⌘L)")
+                .accessibilityLabel("Add Link")
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(items, id: \.id) { link in
+                    let outgoing = link.sourceItem == task.id
+                    let targetID = link.kind == .evidence ? nil : (outgoing ? link.targetItem : link.sourceItem)
+                    let targetTask = targetID.flatMap { model.findTask(byID: $0) }
+                    LinkRow(model: model, task: task, link: link, targetTask: targetTask)
+                }
+            }
+        }
+    }
+}
+
+private struct LinkRow: View {
+    let model: AppModel
+    let task: TaskItem
+    let link: ItemLink
+    let targetTask: TaskItem?
+
+    private var outgoing: Bool {
+        link.sourceItem == task.id
+    }
+
+    private var badge: String {
+        switch (link.kind, outgoing) {
+        case (.blocks, true): "Blocks"
+        case (.blocks, false): "Blocked by"
+        case (.relates, _): "Relates to"
+        case (.evidence, _): "Evidence"
+        }
+    }
+
+    private var labelText: String {
+        if link.kind == .evidence {
+            return link.targetRef ?? ""
+        }
+        if let other = targetTask {
+            return "\(model.identifier(of: other)) · \(other.title)"
+        }
+        return (outgoing ? link.targetItem : link.sourceItem) ?? ""
+    }
+
+    private var isCritical: Bool {
+        link.kind == .blocks && !outgoing
+    }
+
+    private var webURL: URL? {
+        guard link.kind == .evidence,
+              let ref = link.targetRef?.trimmingCharacters(in: .whitespacesAndNewlines),
+              let url = URL(string: ref),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https"
+        else { return nil }
+        return url
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button {
+                if let targetTask {
+                    model.open(targetTask)
+                } else if let webURL {
+                    NSWorkspace.shared.open(webURL)
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(badge)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(labelText)
+                        .font(.callout)
+                        .foregroundStyle(isCritical ? .red : .primary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(targetTask == nil && webURL == nil)
+
+            Button {
+                model.deleteItemLink(id: link.id)
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .semibold))
+            }
+            .glassButton(circle: true)
+            .controlSize(.mini)
+            .help("Remove link")
+            .accessibilityLabel("Remove link")
+        }
     }
 }
 

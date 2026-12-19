@@ -22,8 +22,13 @@ const LOG_LIMIT: u64 = 256 * 1024;
 pub enum Call {
     Run,
     Check,
+    /// Before a remove or reset, for a manifest with `on_remove`.
+    Remove,
     Options(String),
-    Action { id: String, input: Option<PathBuf> },
+    Action {
+        id: String,
+        input: Option<PathBuf>,
+    },
 }
 
 impl Call {
@@ -31,6 +36,7 @@ impl Call {
         match self {
             Call::Run => vec!["run".into()],
             Call::Check => vec!["check".into()],
+            Call::Remove => vec!["remove".into()],
             Call::Options(name) => vec!["options".into(), name.clone()],
             Call::Action { id, input } => {
                 let mut words = vec!["action".into(), id.clone()];
@@ -62,9 +68,26 @@ pub struct Outcome {
     pub progress: Option<f64>,
     /// `check`'s `{"ok": …, "message": …}` or `options`' `{"options": […]}`.
     pub answer: Option<Value>,
+    /// What a run or action asked the person to choose.
+    pub question: Option<super::Question>,
 }
 
 impl Connectors {
+    /// Before a remove or reset: a connector whose manifest has `on_remove` runs `remove` with its
+    /// settings, for at most 30 seconds, to tidy up outside OpenBoard. Only when it has the
+    /// settings it needs, since it can't reach anything without them. What went wrong comes back
+    /// (empty when nothing did, or nothing ran); it never stops the remove.
+    pub fn tidy_up(&self, id: &str, setting: &Setting) -> String {
+        let Ok(installed) = self.get(id) else { return String::new() };
+        if !installed.manifest.on_remove || !missing(&installed).is_empty() {
+            return String::new();
+        }
+        match self.call(id, &Call::Remove, setting, Some(Duration::from_secs(30)), None, |_| {}) {
+            Ok(outcome) => outcome.error,
+            Err(error) => error.to_string(),
+        }
+    }
+
     /// Runs one call and waits for it, at most `limit`, or until `stop` turns true. `on_line` sees
     /// each status line as it comes (for a progress bar). A `run` or `action` is kept as the last run.
     pub fn call(
@@ -80,7 +103,10 @@ impl Connectors {
         let manifest = &installed.manifest;
         match call {
             Call::Check if !manifest.check => {
-                return Err(CoreError::invalid(format!("{} has no Test Connection.", manifest.name)));
+                return Err(CoreError::invalid(format!("{} has nothing to validate.", manifest.name)));
+            }
+            Call::Remove if !manifest.on_remove => {
+                return Err(CoreError::invalid(format!("{} has nothing to tidy up when removed.", manifest.name)));
             }
             Call::Options(name)
                 if !manifest
@@ -215,6 +241,10 @@ impl Connectors {
                 None => "It ended without an exit code.".into(),
             };
         }
+        if let Some(problem) = outcome.question.as_ref().and_then(|question| question.problem(&installed.manifest)) {
+            log.line(&format!("question left out: {problem}"));
+            outcome.question = None;
+        }
         log.line(&format!("--- exit {} ---", outcome.exit_code.map_or("none".into(), |code| code.to_string())));
         log.finish()?;
         if matches!(call, Call::Run | Call::Action { .. }) {
@@ -234,6 +264,7 @@ impl Connectors {
                 status: outcome.status.clone(),
                 error: outcome.error.clone(),
                 setting: outcome.setting.clone(),
+                question: outcome.question.clone(),
             },
         )
     }
@@ -260,6 +291,9 @@ fn read_message(message: &Value, outcome: &mut Outcome) {
     if let Some(error) = text("error") {
         outcome.error = error;
         outcome.setting = text("setting").unwrap_or_default();
+    }
+    if let Some(question) = message.get("question") {
+        outcome.question = serde_json::from_value(question.clone()).ok();
     }
     if message.get("ok").is_some() || message.get("options").is_some() {
         outcome.answer = Some(message.clone());
@@ -367,6 +401,43 @@ case "$1" in
   slow) sleep 5 ;;
 esac
 "#;
+
+    #[test]
+    fn a_run_can_ask_and_its_actions_answer() {
+        let mut manifest = manifest();
+        manifest["settings"] = json!([]);
+        manifest["actions"] =
+            json!([{ "id": "send", "label": "Send", "hidden": true }, { "id": "ping", "label": "Ping" }]);
+        let script = r#"#!/bin/sh
+cat > /dev/null
+case "$1" in
+  run)
+    echo '{"status": "Waiting for you"}'
+    echo '{"question": {"title": "Send 2 changes?", "message": "Made here.", "choices": [{"action": "send", "label": "Send", "destructive": true}]}}' ;;
+  action)
+    if [ "$2" = "ping" ]; then echo '{"question": {"title": "Bad", "choices": [{"action": "nope", "label": "Nope"}]}}'; exit 0; fi
+    echo '{"status": "Sent"}' ;;
+esac
+"#;
+        let (source, connectors) = fixture(manifest, script);
+        connectors.add(&source).unwrap();
+        let none = |_: &Value| {};
+        let asked = connectors.call("echo", &Call::Run, &setting(), None, None, none).unwrap();
+        let question = asked.question.unwrap();
+        assert_eq!((question.title.as_str(), question.choices[0].destructive), ("Send 2 changes?", true));
+        assert_eq!(connectors.get("echo").unwrap().last_run.unwrap().question.unwrap().message, "Made here.");
+
+        let bad =
+            connectors.call("echo", &Call::Action { id: "ping".into(), input: None }, &setting(), None, None, none);
+        assert_eq!(bad.unwrap().question, None, "a choice that isn't an action leaves the question out");
+        assert!(connectors.log("echo", 10_000).unwrap().contains("question left out"));
+
+        connectors.call("echo", &Call::Run, &setting(), None, None, none).unwrap();
+        let answered =
+            connectors.call("echo", &Call::Action { id: "send".into(), input: None }, &setting(), None, None, none);
+        assert_eq!(answered.unwrap().status, "Sent");
+        assert_eq!(connectors.get("echo").unwrap().last_run.unwrap().question, None, "answered");
+    }
 
     fn setting() -> Setting {
         Setting {

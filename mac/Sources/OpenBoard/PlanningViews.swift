@@ -354,13 +354,29 @@ struct ModulesView: View {
                 }
             } else {
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300, maximum: 420), spacing: 16)], spacing: 16) {
-                        ForEach(model.modules, id: \.id) { module in
-                            ModuleCard(model: model, module: module)
+                    let active = model.modules.filter { !$0.archived }
+                    let archived = model.modules.filter(\.archived)
+                    VStack(alignment: .leading, spacing: 24) {
+                        if !active.isEmpty {
+                            moduleGrid(active)
+                        }
+                        if !archived.isEmpty {
+                            DisclosureGroup("Archived") {
+                                moduleGrid(archived)
+                                    .padding(.top, 12)
+                            }
                         }
                     }
                     .padding(24)
                 }
+            }
+        }
+    }
+
+    private func moduleGrid(_ modules: [Module]) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 300, maximum: 420), spacing: 16)], spacing: 16) {
+            ForEach(modules, id: \.id) { module in
+                ModuleCard(model: model, module: module)
             }
         }
     }
@@ -379,8 +395,7 @@ private struct ModuleCard: View {
                 Text(module.name).font(.headline).lineLimit(1)
                 Spacer()
                 Menu {
-                    Button("Edit…") { model.moduleBeingEdited = module }
-                    Button("Delete", role: .destructive) { model.deleteModule(module) }
+                    menuActions
                 } label: {
                     Image(systemName: "ellipsis")
                 }
@@ -406,9 +421,22 @@ private struct ModuleCard: View {
         }
         .padding(16)
         .liquidGlass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .focusable()
+        .focusedValue(\.moduleArchiveTarget, module)
         .contextMenu {
-            PinMenuItem(model: model, kind: .module, itemID: module.id, projectID: module.projectId)
+            if !module.archived {
+                PinMenuItem(model: model, kind: .module, itemID: module.id, projectID: module.projectId)
+            }
+            menuActions
+        }
+    }
+
+    private var menuActions: some View {
+        Group {
             Button("Edit…") { model.moduleBeingEdited = module }
+            Button(module.archived ? "Unarchive" : "Archive") {
+                model.setModuleArchived(module, archived: !module.archived)
+            }
             Button("Delete", role: .destructive) { model.deleteModule(module) }
         }
     }
@@ -427,7 +455,7 @@ struct ModuleEditor: View {
     }
 
     static func blank(for project: Project) -> Module {
-        Module(id: "", projectId: project.id, name: "", description: "", sortOrder: 0)
+        Module(id: "", projectId: project.id, name: "", description: "", sortOrder: 0, archived: false)
     }
 
     var body: some View {

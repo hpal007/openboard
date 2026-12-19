@@ -78,6 +78,32 @@ internal static partial class Native
         return StoreHandle.Wrap(raw);
     }
 
+    public delegate T SpanParser<out T>(ReadOnlySpan<byte> utf8);
+
+    public static T Call<T>(StoreHandle handle, string method, string? arguments, SpanParser<T> parse)
+    {
+        if (handle.IsClosed || handle.IsInvalid)
+        {
+            throw new CoreException(CoreErrorKind.Storage, "The store is closed.");
+        }
+        var raw = ob_store_call(handle, method, arguments);
+        if (raw == IntPtr.Zero)
+        {
+            throw new CoreException(CoreErrorKind.Storage, "The store gave no answer.");
+        }
+        try
+        {
+            unsafe
+            {
+                return parse(MemoryMarshal.CreateReadOnlySpanFromNullTerminated((byte*)raw));
+            }
+        }
+        finally
+        {
+            ob_string_free(raw);
+        }
+    }
+
     public static string Call(StoreHandle handle, string method, string? arguments)
     {
         if (handle.IsClosed || handle.IsInvalid)

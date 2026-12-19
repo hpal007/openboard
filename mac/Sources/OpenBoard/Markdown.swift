@@ -90,7 +90,7 @@ struct MarkdownEditor: NSViewRepresentable {
         scroll.hasVerticalScroller = maxHeight != nil
         guard let view = scroll.documentView as? MarkdownTextView else { return }
         view.placeholder = placeholder
-        if view.string != text {
+        if !view.hasMarkedText(), view.string != text {
             let selection = view.selectedRanges
             // New text from outside (another work item, an agent): the old undo steps no longer fit it.
             view.undoManager?.removeAllActions(withTarget: view)
@@ -111,7 +111,8 @@ struct MarkdownEditor: NSViewRepresentable {
         init(_ parent: MarkdownEditor) { self.parent = parent }
 
         func textDidChange(_ notification: Notification) {
-            guard let view else { return }
+            // An input method is still composing: wait for the committed text.
+            guard let view, !view.hasMarkedText() else { return }
             parent.text = view.string
             restyle()
         }
@@ -132,7 +133,8 @@ struct MarkdownEditor: NSViewRepresentable {
         }
 
         func restyle() {
-            guard let view, let storage = view.textStorage else { return }
+            // Restyling replaces the attributes of the uncommitted text an input method is composing.
+            guard let view, !view.hasMarkedText(), let storage = view.textStorage else { return }
             activeRange = currentActiveRange(view)
             MarkdownStyler.style(storage, active: activeRange)
             if let layout = view.layoutManager {

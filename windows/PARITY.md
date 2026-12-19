@@ -106,7 +106,7 @@ macOS-only mechanisms are replaced by the Windows way of doing the same job; tho
 | 8.3 | Add lane (+ column) | Same | U |
 | 8.4 | Cards: type+ID, title (3 lines), priority, labels (>2 collapse), module, due (overdue red); density; solid/glass style; selected ring; hover | Same; "glass" = Acrylic | U |
 | 8.5 | Click title of selected card renames in place | Same | U |
-| 8.6 | Inline new task field top/bottom per setting, Return keeps adding, Escape closes | Same | U |
+| 8.6 | Inline new task field top/bottom per setting, Return keeps adding, Escape closes | Same; Shift-click on lane header/footer add or lane menu "New task with details…" opens the full work item sheet for that lane | C, U |
 | 8.7 | Drag cards between/within lanes, placeholder, lifted overlay, landing glide 0.17 s, edge auto-scroll, no gap | Pointer-driven drag with a lifted card, reflow, and a landing glide | U (`winapp ui drag`) |
 | 8.8 | Done lanes hide older finished tasks (7/30 days/all) with "N older hidden" | Same | C (filter), U |
 | 8.9 | Card context menu: Rename, Pin, Status, Priority, Type, Labels, Copy ID, Release from Agent (when one holds it), Archive, Delete | Same | U |

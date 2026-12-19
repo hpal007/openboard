@@ -52,6 +52,9 @@ struct BoardView: View {
                 }
             }
             .environment(\.laneWidth, laneWidth)
+            .onChange(of: swimlanes) { _, mode in
+                if mode != .none { model.addingTaskInLaneID = nil }
+            }
         }
         .scrollPosition($scrollPosition)
         .onScrollGeometryChange(for: ScrollGeometry.self, of: { $0 }) { _, geometry in
@@ -416,6 +419,7 @@ private struct BoardCard: View, @MainActor Equatable {
             labels: model.labels(of: task),
             module: model.module(of: task),
             isSelected: model.selectedTaskID == task.id,
+            isBlocked: model.isBlocked(task.id),
             isRenaming: model.renamingTaskID == task.id,
             onTitleClick: { model.clickTitle(of: task) },
             onRename: { title in
@@ -470,6 +474,7 @@ private struct LaneHeader: View {
     let model: AppModel
     let lane: Lane
     let count: Int
+    var onAdd: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 8) {
@@ -486,7 +491,11 @@ private struct LaneHeader: View {
             Spacer(minLength: 4)
             Group {
                 Button {
-                    model.addingTaskInLaneID = lane.id
+                    if let onAdd {
+                        onAdd()
+                    } else {
+                        model.addingTaskInLaneID = lane.id
+                    }
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -677,7 +686,6 @@ private struct SwimlanesBoardView: View {
     @ViewState private var nativeScroll = BoardLaneScroll()
     @ViewState private var scrollPosition = ScrollPosition(edge: .top)
     @ViewState private var scrollMetrics = BoardScrollMetrics()
-    @ViewState private var scrollViewport: CGRect = .zero
 
     private var rows: [SwimlaneRow] {
         SwimlaneRow.rows(for: mode, modules: model.modules, labels: model.labels)
@@ -695,7 +703,9 @@ private struct SwimlanesBoardView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: Board.laneSpacing) {
                 ForEach(columns, id: \.id) { lane in
-                    LaneHeader(model: model, lane: lane, count: tasksByLane[lane.id]?.count ?? 0)
+                    LaneHeader(model: model, lane: lane, count: tasksByLane[lane.id]?.count ?? 0) {
+                        model.beginNewTask(in: lane)
+                    }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
                         .frame(width: laneWidth)
@@ -721,8 +731,7 @@ private struct SwimlanesBoardView: View {
                             totalCount: rowTasks.count,
                             isCollapsed: collapsedSwimlanes.contains(row.key),
                             spacing: density.spacing,
-                            drag: drag,
-                            scrollViewport: scrollViewport
+                            drag: drag
                         ) {
                             if !collapsedSwimlanes.insert(row.key).inserted {
                                 collapsedSwimlanes.remove(row.key)
@@ -741,7 +750,6 @@ private struct SwimlanesBoardView: View {
                 drag.scrolled(model: model)
             }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Board.space)) } action: {
-                scrollViewport = $0
                 drag.swimlanesViewport = $0
             }
             .onAppear { drag.scrollSwimlanesBy = scrollVertically(by:) }
@@ -777,7 +785,6 @@ private struct SwimlaneSection: View {
     let isCollapsed: Bool
     let spacing: CGFloat
     let drag: BoardDrag
-    let scrollViewport: CGRect
     let toggleCollapse: () -> Void
 
     var body: some View {
@@ -819,8 +826,7 @@ private struct SwimlaneSection: View {
                             tasks: cellTasks,
                             spacing: spacing,
                             drag: drag,
-                            dragging: dragState(for: lane),
-                            scrollViewport: scrollViewport
+                            dragging: dragState(for: lane)
                         )
                         .equatable()
                     }
@@ -876,12 +882,11 @@ private struct SwimlaneCell: View, @MainActor Equatable {
     let spacing: CGFloat
     let drag: BoardDrag
     let dragging: DraggedTask?
-    let scrollViewport: CGRect
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.model === rhs.model && lhs.drag === rhs.drag && lhs.lane == rhs.lane
             && lhs.row == rhs.row && lhs.tasks == rhs.tasks && lhs.spacing == rhs.spacing
-            && lhs.dragging == rhs.dragging && lhs.scrollViewport == rhs.scrollViewport
+            && lhs.dragging == rhs.dragging
     }
 
     @Namespace private var placeholderSpace
@@ -959,8 +964,7 @@ private struct SwimlaneCell: View, @MainActor Equatable {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Board.space)) } action: { frame in
             drag.geometry.cellMeta[cellKey] = (lane.id, row.key)
             drag.geometry.lanes[cellKey] = frame
-            let clipped = scrollViewport.isEmpty ? frame : frame.intersection(scrollViewport)
-            drag.geometry.viewports[cellKey] = clipped.isNull ? .zero : clipped
+            drag.geometry.viewports[cellKey] = frame
             drag.geometry.measureContentOrigin(frame.origin, laneID: cellKey)
             drag.scrolled(model: model)
         }

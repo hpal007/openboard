@@ -160,7 +160,7 @@ private struct SpacePage: View {
 
 
     private var modules: [Module] {
-        model.modules(forProject: project.id)
+        model.modules(forProject: project.id).filter { !$0.archived }
     }
 
     private var labels: [TaskLabel] {

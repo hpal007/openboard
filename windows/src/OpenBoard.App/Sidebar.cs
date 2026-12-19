@@ -605,7 +605,7 @@ public sealed class SidebarPager : IPager
     private double offset;
     private string? pendingTarget;
     private bool landed;
-    private readonly FrameAnimation slide = new();
+    private readonly SpringAnimation slide = new();
     private bool committingSlide;
     private long lastShiftWheel;
     private int shiftDelta;
@@ -657,7 +657,7 @@ public sealed class SidebarPager : IPager
         pendingTarget = id;
         landed = true;
         model.LandPager(id);
-        Animate(-side * Width, 110);
+        Animate(-side * Width, SpringParameters.Snappy);
         shell.Invalidate();
     }
 
@@ -725,15 +725,15 @@ public sealed class SidebarPager : IPager
     }
 
 
-    private void Animate(double target, int milliseconds)
+    private void Animate(double target, SpringParameters spring, double? initialVelocity = null)
     {
-        var from = offset;
         committingSlide = target != 0;
-        slide.Start(milliseconds, progress =>
+        slide.Snap(offset);
+        slide.AnimateTo(target, spring, value =>
         {
-            offset = from + (target - from) * progress;
+            offset = value;
             Apply();
-            if (!landed && pendingTarget is { } next && progress >= 0.87)
+            if (!landed && pendingTarget is { } next && Width > 0 && Math.Abs(offset) >= Width * 0.85)
             {
                 landed = true;
                 shell.Model.LandPager(next);
@@ -744,7 +744,7 @@ public sealed class SidebarPager : IPager
             Reset();
             if (wasLanded) sidebar.RenderPagesOnly();
             else shell.Invalidate();
-        });
+        }, initialVelocity);
     }
 
 
@@ -822,16 +822,17 @@ public sealed class SidebarPager : IPager
         release?.Stop();
         var fraction = Width > 0 ? Math.Abs(offset) / Width : 0;
         var flick = Math.Abs(velocity) > 4 && Math.Sign(-velocity) == Math.Sign(side);
+        var releaseVelocity = Math.Clamp(velocity * 1000, -3000, 3000);
         if (neighborId is not null && (fraction > 0.3 || flick))
         {
             pendingTarget = neighborId;
             landed = false;
-            Animate(-side * Width, (int)(150 + 100 * (1 - fraction)));
+            Animate(-side * Width, SpringParameters.Snappy, releaseVelocity);
         }
         else
         {
             pendingTarget = null;
-            Animate(0, (int)(140 + 110 * fraction));
+            Animate(0, SpringParameters.Snappy, releaseVelocity);
         }
     }
 }

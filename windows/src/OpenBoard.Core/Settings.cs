@@ -17,6 +17,7 @@ public static class SettingKey
     public const string ShowLabels = "showLabels";
     public const string ShowModule = "showModule";
     public const string ShowBacklogColumn = "showBacklogColumn";
+    public const string DoneDisplay = "doneDisplay";
     public const string WorkLayout = "workLayout";
     public const string DoneWindow = "doneWindow";
     public const string Swimlanes = "swimlanes";
@@ -68,6 +69,7 @@ public static class BoardSettings
         SettingKey.ShowLabels,
         SettingKey.ShowModule,
         SettingKey.ShowBacklogColumn,
+        SettingKey.DoneDisplay,
         SettingKey.WorkLayout,
         SettingKey.DoneWindow,
         SettingKey.Swimlanes,
@@ -93,6 +95,7 @@ public sealed class AppSettings
         [SettingKey.ShowLabels] = true,
         [SettingKey.ShowModule] = true,
         [SettingKey.ShowBacklogColumn] = true,
+        [SettingKey.DoneDisplay] = "expanded",
         [SettingKey.WorkLayout] = "kanban",
         [SettingKey.DoneWindow] = "month",
         [SettingKey.Swimlanes] = "none",
@@ -302,6 +305,8 @@ public enum CardDensity { Comfortable, Compact }
 
 public enum DoneWindow { Week, Month, All }
 
+public enum DoneDisplay { Expanded, Collapsed, Hidden }
+
 public enum SwimlaneGroup { None, Module, Priority, Label }
 
 public enum LaunchPage { Home, LastProject }
@@ -336,6 +341,12 @@ public static class SettingTitles
     public static double Padding(this CardDensity value) => value == CardDensity.Compact ? 8 : 12;
     public static double Spacing(this CardDensity value) => value == CardDensity.Compact ? 6 : 8;
     public static string Title(this DoneWindow value) => value switch { DoneWindow.Week => "Last 7 days", DoneWindow.Month => "Last 30 days", _ => "All tasks" };
+    public static string Title(this DoneDisplay value) => value switch
+    {
+        DoneDisplay.Collapsed => "Collapsed",
+        DoneDisplay.Hidden => "Hidden",
+        _ => "Expanded",
+    };
 
     public static string Title(this SwimlaneGroup value) => value switch
     {

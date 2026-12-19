@@ -2,9 +2,13 @@ using System.ComponentModel;
 using System.Globalization;
 using Microsoft.UI;
 using Microsoft.UI.Input;
+using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using OpenBoard.Core;
@@ -27,17 +31,23 @@ public sealed class MainWindow : Window
 
     private readonly MenuBar menuBar = new();
     private readonly Grid titleBar = new() { Height = 48 };
-    private readonly TextBlock titleBarName = Ui.Caption("OpenBoard");
+    // SemiBold, so the wordmark doesn't read as another menu and still matches the rest of the Windows UI. Same weight in both themes.
+    private readonly TextBlock titleBarName = Ui.Text("OpenBoard", 14, FontWeights.SemiBold).Margin(0, 0, 12, 0);
     private readonly Grid body = new();
+    private const double InspectorWidth = 356;
     private readonly ColumnDefinition sidebarColumn = new();
     private readonly Canvas sidebarHost = new() { HorizontalAlignment = HorizontalAlignment.Left };
     private readonly RectangleGeometry sidebarClip = new();
-    private readonly FrameAnimation sidebarMotion = new();
+    private readonly SpringAnimation sidebarMotion = new();
     private readonly TranslateTransform sidebarPosition = new();
     private readonly Border pageCard = new();
     private readonly Grid pageGrid = new();
     private readonly ContentControl pageHost = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
     private readonly ColumnDefinition inspectorColumn = new() { Width = new GridLength(0) };
+    private readonly Canvas inspectorHost = new() { Visibility = Visibility.Collapsed };
+    private readonly RectangleGeometry inspectorClip = new();
+    private readonly SpringAnimation inspectorMotion = new();
+    private readonly TranslateTransform inspectorPosition = new();
     private readonly TaskPanel taskPanel;
     private readonly HomeView home;
     private readonly ProjectView projectView;
@@ -58,6 +68,8 @@ public sealed class MainWindow : Window
         Content = new Border { Width = 6000, Height = 6000, Background = Ui.Transparent },
     };
     private bool resettingProjectScroll;
+    private Windows.Foundation.Point? lastPointerPosition;
+    private ButtonBase? pendingShiftButton;
     private string? menuSignature;
     private string? shortcutsSignature;
     private readonly ResizeGrip sidebarGrip = new();
@@ -120,15 +132,18 @@ public sealed class MainWindow : Window
         };
         poll.Tick += (_, _) => model.PollOutsideChanges();
         poll.Start();
-        backups.Tick += (_, _) => Backups.RunIfDue(model);
+        void RunBackup() => _ = Backups.RunIfDueAsync(model.StorePath, Settings,
+            message => DispatcherQueue.TryEnqueue(() => model.ErrorMessage = message));
+        backups.Tick += (_, _) => RunBackup();
         backups.Start();
-        if (!launch.IsTest) Backups.RunIfDue(model);
+        if (!launch.IsTest) RunBackup();
         Closed += (_, _) =>
         {
             SaveBounds();
             poll.Stop();
             backups.Stop();
             sidebarMotion.Stop();
+            inspectorMotion.Stop();
             settingsWindow?.Close();
         };
         Activated += (_, e) =>
@@ -168,7 +183,7 @@ public sealed class MainWindow : Window
         Grid.SetColumn(menuBar, 2);
         titleBar.Children.Add(menuBar);
         Grid.SetColumn(search, 3);
-        search.HorizontalAlignment = HorizontalAlignment.Center;
+        search.HorizontalAlignment = HorizontalAlignment.Stretch;
         titleBar.Children.Add(search);
         Root.Children.Add(titleBar);
         SetTitleBar(titleBar);
@@ -177,6 +192,7 @@ public sealed class MainWindow : Window
         search.SizeChanged += (_, _) => UpdateTitleBarRegions();
 
         sidebarOpen = Model.IsSidebarVisible;
+        sidebarMotion.Snap(sidebarOpen ? SidebarWidth : 0);
         sidebarColumn.Width = new GridLength(sidebarOpen ? SidebarWidth : 0);
         body.ColumnDefinitions.Add(sidebarColumn);
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -194,8 +210,10 @@ public sealed class MainWindow : Window
         sidebarGrip.Margin = new Thickness(0, 0, -4, 0);
         sidebarGrip.Resized += width =>
         {
-            sidebarColumn.Width = new GridLength(Math.Clamp(width, OpenBoard.Core.Sidebar.MinWidth, OpenBoard.Core.Sidebar.MaxWidth));
-            LayoutSidebar(sidebarColumn.Width.Value, sidebarColumn.Width.Value);
+            var clamped = Math.Clamp(width, OpenBoard.Core.Sidebar.MinWidth, OpenBoard.Core.Sidebar.MaxWidth);
+            sidebarMotion.Snap(clamped);
+            sidebarColumn.Width = new GridLength(clamped);
+            LayoutSidebar(clamped, clamped);
             if (Settings.Choice(SettingKey.ThemeTint, ThemeTint.Window) == ThemeTint.Sidebar) Backdrop.Render();
         };
         sidebarGrip.Finished += () => Settings.Set(SettingKey.SidebarWidth, sidebarColumn.Width.Value);
@@ -206,8 +224,15 @@ public sealed class MainWindow : Window
         pageGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         pageGrid.ColumnDefinitions.Add(inspectorColumn);
         pageGrid.Children.Add(pageHost);
-        Grid.SetColumn(taskPanel.Element, 1);
-        pageGrid.Children.Add(taskPanel.Element);
+        inspectorHost.Clip = inspectorClip;
+        inspectorHost.SizeChanged += (_, e) =>
+            inspectorClip.Rect = new Windows.Foundation.Rect(0, 0, e.NewSize.Width, e.NewSize.Height);
+        pageGrid.SizeChanged += (_, e) => taskPanel.Element.Height = e.NewSize.Height;
+        taskPanel.Element.Width = InspectorWidth;
+        taskPanel.Element.RenderTransform = inspectorPosition;
+        inspectorHost.Children.Add(taskPanel.Element);
+        Grid.SetColumn(inspectorHost, 1);
+        pageGrid.Children.Add(inspectorHost);
         pageCard.Child = pageGrid;
         pageCard.BorderThickness = new Thickness(1);
         Grid.SetColumn(pageCard, 1);
@@ -233,6 +258,29 @@ public sealed class MainWindow : Window
                 e.Handled = true;
             }
         }), true);
+        projectScrollSurface.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) =>
+        {
+            var point = e.GetCurrentPoint(Root);
+            lastPointerPosition = point.Position;
+            if (!point.Properties.IsLeftButtonPressed) return;
+            pendingShiftButton = HitButtonInPage(point.Position);
+        }), true);
+        projectScrollSurface.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, e) =>
+        {
+            var point = e.GetCurrentPoint(Root).Position;
+            lastPointerPosition = point;
+            var pressed = pendingShiftButton;
+            pendingShiftButton = null;
+            if (pressed is not null && ReferenceEquals(pressed, HitButtonInPage(point)) &&
+                FrameworkElementAutomationPeer.CreatePeerForElement(pressed)?.GetPattern(PatternInterface.Invoke) is IInvokeProvider invoke)
+            {
+                invoke.Invoke();
+                e.Handled = true;
+            }
+            UpdateProjectScrollSurface(ShiftIsDown());
+        }), true);
+        projectScrollSurface.PointerCaptureLost += (_, _) => pendingShiftButton = null;
+        projectScrollSurface.PointerCanceled += (_, _) => pendingShiftButton = null;
         projectScrollSurface.ViewChanged += (_, e) =>
         {
             if (!projectScrollSurface.IsHitTestVisible) return;
@@ -259,10 +307,16 @@ public sealed class MainWindow : Window
         SyncShortcuts();
         Root.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler((_, _) => UpdateProjectScrollSurface(ShiftIsDown())), true);
         Root.AddHandler(UIElement.KeyUpEvent, new KeyEventHandler((_, _) => UpdateProjectScrollSurface(ShiftIsDown())), true);
+        Root.AddHandler(UIElement.PointerEnteredEvent, new PointerEventHandler((_, e) => TrackPointer(e.GetCurrentPoint(Root).Position)), true);
+        Root.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler((_, e) => TrackPointer(e.GetCurrentPoint(Root).Position)), true);
+        Root.AddHandler(UIElement.PointerExitedEvent, new PointerEventHandler((_, _) =>
+        {
+            lastPointerPosition = null;
+            if (projectScrollSurface.IsHitTestVisible) UpdateProjectScrollSurface(ShiftIsDown());
+        }), true);
         Root.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler((_, e) =>
         {
-            if (!e.Handled && CanScrollProjects() && (e.KeyModifiers.HasFlag(VirtualKeyModifiers.Shift) ||
-                projectScrollSurface.IsHitTestVisible && ShiftIsDown()))
+            if (!e.Handled && CanScrollProjects() && (e.KeyModifiers.HasFlag(VirtualKeyModifiers.Shift) || ShiftIsDown()))
                 Sidebar.Pager.OnWheel(e, Root);
         }), true);
         Root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) =>
@@ -282,10 +336,26 @@ public sealed class MainWindow : Window
         }), true);
     }
 
-    private static bool ShiftIsDown() =>
+    internal static bool ShiftIsDown() =>
         InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down) ||
         InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.LeftShift).HasFlag(CoreVirtualKeyStates.Down) ||
         InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.RightShift).HasFlag(CoreVirtualKeyStates.Down);
+
+    private void TrackPointer(Windows.Foundation.Point position)
+    {
+        lastPointerPosition = position;
+        if (projectScrollSurface.IsHitTestVisible || ShiftIsDown()) UpdateProjectScrollSurface(ShiftIsDown());
+    }
+
+    private ButtonBase? HitButtonInPage(Windows.Foundation.Point position)
+    {
+        if (pageCard.XamlRoot is null) return null;
+        foreach (var element in VisualTreeHelper.FindElementsInHostCoordinates(position, pageCard))
+        {
+            if (element is ButtonBase button) return button;
+        }
+        return null;
+    }
 
     private bool CanScrollProjects() => Settings.Bool(SettingKey.SwipeBetweenProjects) &&
         Model.OpenPresentation is null && !Model.IsDragging && !presenter.IsOpen && !projectView.IsFilterOpen &&
@@ -293,7 +363,8 @@ public sealed class MainWindow : Window
 
     private void UpdateProjectScrollSurface(bool shifted)
     {
-        var active = shifted && CanScrollProjects();
+        var active = shifted && CanScrollProjects() &&
+            !(lastPointerPosition is { } position && HitButtonInPage(position) is not null);
         if (projectScrollSurface.IsHitTestVisible == active) return;
         projectScrollSurface.IsHitTestVisible = active;
         if (active)
@@ -302,6 +373,7 @@ public sealed class MainWindow : Window
         }
         else
         {
+            pendingShiftButton = null;
             Sidebar.Pager.EndShiftScroll();
             ResetProjectScroll();
         }
@@ -396,6 +468,7 @@ public sealed class MainWindow : Window
             "|", task is not null && Model.CanMoveTask(task, -1),
             "|", Model.ShowsPageFrame,
             "|", Model.IsSidebarVisible,
+            "|", Settings.Choice(SettingKey.DoneDisplay, DoneDisplay.Expanded),
             "|", Ui.IsDark,
             "|", Ui.OverlayTint);
         if (sig == menuSignature) return;
@@ -448,10 +521,50 @@ public sealed class MainWindow : Window
 
     private void SyncInspector()
     {
-        inspectorColumn.Width = new GridLength(Model.ShowsInspector ? 356 : 0);
-        taskPanel.Render();
-        if (Model.ShowsInspector && !shownInspector) Motion.Nudge(taskPanel.Element, x: 10);
-        shownInspector = Model.ShowsInspector;
+        var shows = Model.ShowsInspector && Model.SelectedTask is not null;
+        if (shows)
+        {
+            taskPanel.Render();
+            if (!shownInspector)
+            {
+                shownInspector = true;
+                inspectorMotion.AnimateTo(InspectorWidth, SpringParameters.Panel,
+                    LayoutInspector, () => LayoutInspector(InspectorWidth));
+            }
+            else if (!inspectorMotion.IsRunning)
+            {
+                LayoutInspector(InspectorWidth);
+            }
+            return;
+        }
+
+        if (shownInspector)
+        {
+            shownInspector = false;
+            taskPanel.FlushPending();
+            inspectorMotion.AnimateTo(0, SpringParameters.Panel, LayoutInspector, () =>
+            {
+                LayoutInspector(0);
+                if (!shownInspector) taskPanel.Render();
+            });
+            return;
+        }
+
+        if (!inspectorMotion.IsRunning)
+        {
+            LayoutInspector(0);
+            taskPanel.Render();
+        }
+    }
+
+    private void LayoutInspector(double rawWidth)
+    {
+        var visible = Math.Clamp(rawWidth, 0, InspectorWidth);
+        inspectorColumn.Width = new GridLength(visible);
+        inspectorHost.Width = visible;
+        inspectorHost.Visibility = visible > 0.5 ? Visibility.Visible : Visibility.Collapsed;
+        inspectorPosition.X = (InspectorWidth - visible) * 0.25;
+        taskPanel.Element.Opacity = Math.Clamp(visible / (InspectorWidth * 0.65), 0, 1);
     }
 
     private void UpdateSidebarLayout()
@@ -460,21 +573,28 @@ public sealed class MainWindow : Window
         var width = SidebarWidth;
         if (sidebarOpen == open)
         {
-            LayoutSidebar(sidebarMotion.IsRunning ? sidebarColumn.Width.Value : open ? width : 0, width);
+            var current = sidebarMotion.IsRunning ? sidebarColumn.Width.Value : open ? width : 0;
+            if (!sidebarMotion.IsRunning && !isPeeking) sidebarMotion.Snap(current);
+            LayoutSidebar(current, width);
             return;
         }
 
         sidebarOpen = open;
         if (isPeeking) Sidebar.Element.PointerExited -= EndPeek;
-        var from = sidebarColumn.Width.Value;
+        var from = Math.Max(sidebarColumn.Width.Value, peekWidth);
         isPeeking = false;
         peekWidth = 0;
         var target = open ? width : 0;
-        sidebarMotion.Start(150, progress =>
+        if (!sidebarMotion.IsRunning) sidebarMotion.Snap(from);
+        sidebarMotion.AnimateTo(target, SpringParameters.Panel, value =>
         {
-            LayoutSidebar(from + (target - from) * progress, width);
+            LayoutSidebar(Math.Clamp(value, 0, width), width);
             if (Settings.Choice(SettingKey.ThemeTint, ThemeTint.Window) == ThemeTint.Sidebar) Backdrop.Render();
-        }, () => LayoutSidebar(target, width));
+        }, () =>
+        {
+            LayoutSidebar(target, width);
+            if (Settings.Choice(SettingKey.ThemeTint, ThemeTint.Window) == ThemeTint.Sidebar) Backdrop.Render();
+        });
         LayoutSidebar(sidebarColumn.Width.Value, width);
     }
 
@@ -602,15 +722,20 @@ public sealed class MainWindow : Window
         {
             Sidebar.Element.PointerExited += EndPeek;
         }
-        var from = peekWidth;
         var width = SidebarWidth;
         var target = show ? width : 0;
-        sidebarMotion.Start(120, progress =>
+        if (!sidebarMotion.IsRunning) sidebarMotion.Snap(peekWidth);
+        sidebarMotion.AnimateTo(target, SpringParameters.Snappy, value =>
         {
-            peekWidth = from + (target - from) * progress;
+            peekWidth = Math.Clamp(value, 0, width);
             LayoutSidebar(0, width);
             if (Settings.Choice(SettingKey.ThemeTint, ThemeTint.Window) == ThemeTint.Sidebar) Backdrop.Render();
-        }, () => LayoutSidebar(0, width));
+        }, () =>
+        {
+            peekWidth = target;
+            LayoutSidebar(0, width);
+            if (Settings.Choice(SettingKey.ThemeTint, ThemeTint.Window) == ThemeTint.Sidebar) Backdrop.Render();
+        });
         LayoutSidebar(0, width);
     }
 

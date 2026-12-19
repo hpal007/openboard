@@ -47,6 +47,11 @@ enum SnapshotRunner {
             NSApp.terminate(nil)
             return
         }
+        if ProcessInfo.processInfo.environment["APP_SNAPSHOT_HISTORY"] == "1" {
+            await captureHistoryActor(model: model, window: window, output: output)
+            NSApp.terminate(nil)
+            return
+        }
 
         var pages = [SnapshotPage(name: "home", destination: .home)]
         if let project = model.projects.first {
@@ -83,7 +88,9 @@ enum SnapshotRunner {
             model.dragging = nil
             model.selectedTaskID = nil
             await checkDrops(model: model, window: window, output: output)
-            await checkVerticalDrag(model: model, window: window, output: output)
+            if model.defaults.choice(SettingKey.swimlanes, default: SwimlaneGroup.none) == .none {
+                await checkVerticalDrag(model: model, window: window, output: output)
+            }
             NSApp.terminate(nil)
             return
         }
@@ -107,6 +114,7 @@ enum SnapshotRunner {
         await captureLivePreview(model: model, window: window, output: output)
         await checkOpenInSheet(model: model, window: window, output: output)
         await checkSavedLongNotes(model: model, window: window)
+        await checkItemLinks(model: model, window: window, output: output)
 
         await setUpConnectors(model: model, window: window, output: output)
         if let project = model.projects.first {
@@ -138,6 +146,12 @@ enum SnapshotRunner {
                     model.defaults.set(tab.rawValue, forKey: SettingKey.settingsTab)
                     try? await Task.sleep(for: .milliseconds(600))
                     capture(settings, to: output.appending(path: "settings-\(tab.rawValue)-\(mode).png"))
+                }
+                // The Inbox row folded open: its own file (typed or chosen), project, and lane.
+                if model.connector(withID: "inbox") != nil {
+                    model.revealedSetting = SettingEntry.connectorID("inbox", "file")
+                    try? await Task.sleep(for: .milliseconds(900))
+                    capture(settings, to: output.appending(path: "settings-connector-inbox-\(mode).png"))
                 }
             }
             await checkSettingsWindowSearch(model: model, settings: settings, output: output)
@@ -857,6 +871,9 @@ enum SnapshotRunner {
         let shown = model.tasks.first { $0.title == "Added by an agent" }
         log("AGENT cli exit \(process.terminationStatus) -> app shows it: \(shown.map { "\(model.identifier(of: $0)) \($0.status)" } ?? "no")")
         guard let shown else { return }
+        let cliActor = model.history(of: shown).first?.actor ?? "-"
+        log("HISTORY cli actor -> \(cliActor)")
+        if cliActor != "cli" { failures += 1 }
 
         // An agent claims it from its own process; a second agent is refused; the app releases it.
         let claim = { (agent: String) -> Int32 in
@@ -1065,42 +1082,91 @@ enum SnapshotRunner {
         guard let todo = model.lanes.first(where: { $0.status == .todo }),
               let doing = model.lanes.first(where: { $0.status == .doing })
         else { return }
-        await checkDrop("across", from: todo, at: 0, to: doing, slot: 1, model: model, window: window, output: output)
-        await checkDrop("within", from: todo, at: 0, to: todo, slot: 2, model: model, window: window, output: output)
-        await checkDrop("cancel", from: todo, at: 1, to: nil, slot: 0, model: model, window: window, output: output)
+        let savedSwimlanes = model.defaults.string(forKey: SettingKey.swimlanes)
+        let activeSwimlanes = model.defaults.choice(SettingKey.swimlanes, default: SwimlaneGroup.none)
+        if activeSwimlanes == .none {
+            await checkDrop("across", from: todo, at: 0, to: doing, slot: 1, model: model, window: window, output: output)
+            await checkDrop("within", from: todo, at: 0, to: todo, slot: 2, model: model, window: window, output: output)
+            await checkDrop("cancel", from: todo, at: 1, to: nil, slot: 0, model: model, window: window, output: output)
+            if model.modules.count >= 2 {
+                model.defaults.set(SwimlaneGroup.module.rawValue, forKey: SettingKey.swimlanes)
+                try? await Task.sleep(for: .milliseconds(500))
+                let sourceKey = "module:\(model.modules[0].id)"
+                let targetKey = "module:\(model.modules[1].id)"
+                await checkDrop("swimlane-across", from: todo, at: 0, to: doing, slot: 0,
+                                sourceSwimlaneKey: sourceKey, toSwimlaneKey: targetKey,
+                                model: model, window: window, output: output)
+                if let savedSwimlanes {
+                    model.defaults.set(savedSwimlanes, forKey: SettingKey.swimlanes)
+                } else {
+                    model.defaults.removeObject(forKey: SettingKey.swimlanes)
+                }
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+        } else if activeSwimlanes == .module, model.modules.count >= 2 {
+            let m0 = "module:\(model.modules[0].id)"
+            let m1 = "module:\(model.modules[1].id)"
+            await checkDrop("across", from: todo, at: 0, to: doing, slot: 0,
+                            sourceSwimlaneKey: m0, toSwimlaneKey: m1, model: model, window: window, output: output)
+            await checkDrop("within", from: todo, at: 0, to: todo, slot: 1,
+                            sourceSwimlaneKey: m0, toSwimlaneKey: m0, model: model, window: window, output: output)
+            await checkDrop("cancel", from: todo, at: 0, to: nil, slot: 0,
+                            sourceSwimlaneKey: m0, toSwimlaneKey: nil, model: model, window: window, output: output)
+        }
     }
 
     private static func checkDrop(
         _ name: String, from source: Lane, at index: Int, to lane: Lane?, slot: Int,
+        sourceSwimlaneKey: String? = nil, toSwimlaneKey: String? = nil,
         model: AppModel, window: NSWindow, output: URL
     ) async {
         let drag = model.boardDrag
-        let cards = model.visibleTasks(in: source)
-        guard cards.indices.contains(index), let start = drag.geometry.cards[cards[index].id] else {
+        let cards: [TaskItem]
+        if let sourceSwimlaneKey, sourceSwimlaneKey.hasPrefix("module:") {
+            let moduleID = String(sourceSwimlaneKey.dropFirst("module:".count))
+            cards = model.visibleTasks(in: source).filter { $0.moduleId == moduleID }
+        } else {
+            cards = model.visibleTasks(in: source)
+        }
+        let sourceTargetKey = sourceSwimlaneKey.map { "\(source.id)::\($0)" } ?? source.id
+        guard cards.indices.contains(index),
+              let start = drag.geometry.cellCards[sourceTargetKey]?[cards[index].id] ?? drag.geometry.cards[cards[index].id]
+        else {
             log("DROP \(name): no card")
             return
         }
         let task = cards[index]
         let grab = CGPoint(x: start.midX, y: start.midY)
         func destination() -> CGPoint {
-            guard let lane, let laneFrame = drag.geometry.lanes[lane.id] else {
+            let destKey = lane.map { l in toSwimlaneKey.map { "\(l.id)::\($0)" } ?? l.id }
+            guard let lane, let destKey, let laneFrame = drag.geometry.lanes[destKey] else {
                 return CGPoint(x: grab.x, y: window.frame.height + 200)
             }
-            let others = model.visibleTasks(in: lane).filter { $0.id != task.id }
+            let others: [TaskItem]
+            if let toSwimlaneKey, toSwimlaneKey.hasPrefix("module:") {
+                let moduleID = String(toSwimlaneKey.dropFirst("module:".count))
+                others = model.visibleTasks(in: lane).filter { $0.id != task.id && $0.moduleId == moduleID }
+            } else {
+                others = model.visibleTasks(in: lane).filter { $0.id != task.id }
+            }
             let y = others.indices.contains(slot)
-                ? (drag.geometry.cards[others[slot].id]?.minY ?? laneFrame.midY) + 4
-                : laneFrame.maxY - 40
+                ? ((drag.geometry.cellCards[destKey]?[others[slot].id] ?? drag.geometry.cards[others[slot].id])?.minY ?? laneFrame.midY) + 4
+                : laneFrame.maxY - 24
             return CGPoint(x: laneFrame.midX, y: y)
         }
         for step in 1...12 {
             let end = destination()
             let t = CGFloat(step) / 12
             let point = CGPoint(x: grab.x + (end.x - grab.x) * t, y: grab.y + (end.y - grab.y) * t)
-            drag.update(task, location: point, start: grab, model: model)
+            drag.update(task, location: point, start: grab,
+                        sourceTargetKey: sourceSwimlaneKey != nil ? sourceTargetKey : nil,
+                        sourceSwimlaneKey: sourceSwimlaneKey, model: model)
             try? await Task.sleep(for: .milliseconds(40))
         }
         try? await Task.sleep(for: .milliseconds(400))
-        drag.update(task, location: destination(), start: grab, model: model)
+        drag.update(task, location: destination(), start: grab,
+                    sourceTargetKey: sourceSwimlaneKey != nil ? sourceTargetKey : nil,
+                    sourceSwimlaneKey: sourceSwimlaneKey, model: model)
         try? await Task.sleep(for: .milliseconds(100))
         capture(window, to: output.appending(path: "drop-\(name)-1-held.png"))
         drag.end(task, model: model)
@@ -1109,11 +1175,14 @@ enum SnapshotRunner {
         capture(window, to: output.appending(path: "drop-\(name)-2-gliding.png"))
         try? await Task.sleep(for: .milliseconds(700))
         capture(window, to: output.appending(path: "drop-\(name)-3-landed.png"))
-        let landed = drag.geometry.cards[task.id]?.origin
+        let landedKey = toSwimlaneKey.flatMap { key in lane.map { "\($0.id)::\(key)" } } ?? sourceTargetKey
+        let landed = (drag.geometry.cellCards[landedKey]?[task.id] ?? drag.geometry.cards[task.id])?.origin
         let gap = landing.flatMap { landing in landed.map { hypot($0.x - landing.x, $0.y - landing.y) } }
-        let lane = model.tasks.first { $0.id == task.id }.flatMap { moved in model.lanes.first { $0.id == moved.laneId } }
+        let moved = model.tasks.first { $0.id == task.id }
+        let movedLane = moved.flatMap { m in model.lanes.first { $0.id == m.laneId } }
         log("DROP \(name): glide ended at \(landing.map { "\($0)" } ?? "-"), card at \(landed.map { "\($0)" } ?? "-"), "
-            + "gap \(gap.map { String(format: "%.2f", $0) } ?? "-") pt, lane \(lane?.name ?? "-"), still dragging: \(model.dragging != nil)")
+            + "gap \(gap.map { String(format: "%.2f", $0) } ?? "-") pt, lane \(movedLane?.name ?? "-"), "
+            + "module \(moved?.moduleId ?? "-"), still dragging: \(model.dragging != nil)")
     }
 
     /// Controller-driven layout regression; native gesture lifetime is checked separately.
@@ -1422,6 +1491,113 @@ enum SnapshotRunner {
             }
             model.commitBeingViewed = nil
             try? await Task.sleep(for: .milliseconds(300))
+        }
+    }
+
+    private static func checkItemLinks(model: AppModel, window: NSWindow, output: URL) async {
+        guard let project = model.projects.first else { return }
+        model.destination = .project(project.id)
+        model.projectTab = .workItems
+        guard let blocked = firstInProgressTask(in: model),
+              let blocker = model.tasks.first(where: { $0.id != blocked.id && $0.status == .todo }),
+              let related = model.tasks.first(where: { $0.id != blocked.id && $0.id != blocker.id && $0.status == .backlog })
+        else {
+            log("LINKS missing sample tasks")
+            failures += 1
+            return
+        }
+
+        let created = model.createItemLink(sourceItemID: blocker.id, kind: .blocks, targetItemID: blocked.id, targetRef: nil)
+            && model.createItemLink(sourceItemID: blocked.id, kind: .relates, targetItemID: related.id, targetRef: nil)
+            && model.createItemLink(sourceItemID: blocked.id, kind: .evidence, targetItemID: nil,
+                                    targetRef: "https://github.com/igorsyrbu/openboard/issues/28")
+        if !created || !model.isBlocked(blocked.id) || model.links(for: blocked.id).count != 3 {
+            log("LINKS create or blocked state failed (created=\(created), blocked=\(model.isBlocked(blocked.id)), count=\(model.links(for: blocked.id).count))")
+            failures += 1
+        }
+
+        await captureSheets(window: window, output: output) {
+            model.taskAddingLink = blocked
+        } dismiss: {
+            model.taskAddingLink = nil
+        } name: { "add-link-\($0)" }
+
+        let interfaceBefore = model.defaults.string(forKey: SettingKey.interfaceStyle)
+        model.defaults.set(SurfaceStyle.solid.rawValue, forKey: SettingKey.interfaceStyle)
+        model.selectedTaskID = blocked.id
+        for (mode, appearance) in modes {
+            NSApp.appearance = NSAppearance(named: appearance)
+            try? await Task.sleep(for: .milliseconds(800))
+            capture(window, to: output.appending(path: "item-links-\(mode).png"))
+        }
+        NSApp.appearance = NSAppearance(named: .aqua)
+        if let interfaceBefore {
+            model.defaults.set(interfaceBefore, forKey: SettingKey.interfaceStyle)
+        } else {
+            model.defaults.removeObject(forKey: SettingKey.interfaceStyle)
+        }
+
+        model.setStatus(.done, of: blocker)
+        let unblockedAfterDone = !model.isBlocked(blocked.id)
+        if !unblockedAfterDone {
+            log("LINKS moving blocker to done did not clear blocked status")
+            failures += 1
+        }
+        model.setStatus(blocker.status, of: blocker)
+        for link in model.links(for: blocked.id) {
+            model.deleteItemLink(id: link.id)
+        }
+        model.selectedTaskID = nil
+        let cleaned = model.links(for: blocked.id).isEmpty && !model.isBlocked(blocked.id)
+        if !cleaned { failures += 1 }
+        log("LINKS blocked=true unblockedAfterDone=\(unblockedAfterDone) cleaned=\(cleaned)")
+    }
+
+    private static func captureHistoryActor(model: AppModel, window: NSWindow, output: URL) async {
+        guard let project = model.projects.first,
+              let task = model.tasks.first(where: { $0.projectId == project.id && $0.status == .doing })
+                ?? model.tasks.first(where: { $0.projectId == project.id })
+        else { return }
+        model.destination = .project(project.id)
+        model.projectTab = .workItems
+        try? await Task.sleep(for: .milliseconds(400))
+
+        let id = model.identifier(of: task)
+        // 1. App edit -> actor == ""
+        model.setPriority(.low, of: task)
+
+        // 2. CLI edit with custom OPENBOARD_ACTOR -> actor == "claude-code"
+        let cli = Bundle.main.bundleURL.appending(path: "Contents/Helpers/openboard")
+        func runCLI(_ args: [String], actor: String?) {
+            let process = Process()
+            process.executableURL = cli
+            process.arguments = ["--store", model.storePath] + args
+            var env = ProcessInfo.processInfo.environment
+            if let actor { env["OPENBOARD_ACTOR"] = actor } else { env.removeValue(forKey: "OPENBOARD_ACTOR") }
+            process.environment = env
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            try? process.run()
+            process.waitUntilExit()
+        }
+        runCLI(["edit", id, "--priority", "high"], actor: "claude-code")
+        runCLI(["edit", id, "--add-label", "Bug"], actor: nil)
+        try? await Task.sleep(for: .milliseconds(1600))
+
+        model.selectedTaskID = task.id
+        try? await Task.sleep(for: .milliseconds(500))
+
+        NotificationCenter.default.post(name: Notification.Name("OpenBoardTestSelectHistoryTab"), object: nil)
+        try? await Task.sleep(for: .milliseconds(400))
+        let actors = model.history(of: task).map { "\($0.field):\($0.actor.isEmpty ? "you" : $0.actor)" }
+        log("HISTORYACTOR entries=\(actors)")
+        if !actors.contains(where: { $0.hasSuffix(":claude-code") }) || !actors.contains(where: { $0.hasSuffix(":cli") }) {
+            failures += 1
+        }
+        for (mode, appearance) in modes {
+            NSApp.appearance = NSAppearance(named: appearance)
+            try? await Task.sleep(for: .milliseconds(700))
+            capture(window, to: output.appending(path: "history-\(mode).png"))
         }
     }
 

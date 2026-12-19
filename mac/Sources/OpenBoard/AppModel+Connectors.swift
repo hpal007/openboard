@@ -3,7 +3,7 @@ import OpenBoardCore
 import SwiftUI
 
 /// Connectors: adding and removing them, their settings, and running them. The rules live in the
-/// core (`ConnectorHub`); questions that can take a while (Test Connection, a menu's options, an
+/// core (`ConnectorHub`); questions that can take a while (Validate, a menu's options, an
 /// action) run off the main thread.
 extension AppModel {
     /// Connectors that need a look: a failed run or a missing setting.
@@ -26,8 +26,29 @@ extension AppModel {
         return attempt { try connectorHub.add(folder: folder.path) }
     }
 
-    func removeConnector(_ connector: ConnectorInfo) {
-        attempt { try connectorHub.remove(id: connector.id) }
+    /// Off the main thread: a connector that tidies up outside OpenBoard first (`onRemove`) can take
+    /// up to 30 seconds. It's removed even when tidying up fails; that shows as the error.
+    func removeConnector(_ connector: ConnectorInfo) async {
+        let hub = connectorHub, id = connector.id
+        report(connector, done: "removed", await Task.detached { Result { try hub.remove(id: id) } }.value)
+    }
+
+    /// Back to just added: settings, secrets, and what it keeps on this Mac go, and it's off. Off the
+    /// main thread, as `removeConnector`.
+    func resetConnector(_ connector: ConnectorInfo) async {
+        let hub = connectorHub, id = connector.id
+        report(connector, done: "reset", await Task.detached { Result { try hub.reset(id: id) } }.value)
+    }
+
+    private func report(_ connector: ConnectorInfo, done: String, _ result: Result<String, Error>) {
+        switch result {
+        case .success(let untidy) where !untidy.isEmpty:
+            errorMessage = "\(connector.name) was \(done), but it couldn't tidy up outside OpenBoard: \(untidy)"
+        case .success:
+            break
+        case .failure(let error):
+            errorMessage = error.userMessage
+        }
         reloadConnectors()
     }
 
@@ -88,7 +109,7 @@ extension AppModel {
         (try? connectorHub.log(id: connector.id)) ?? ""
     }
 
-    /// Test Connection, off the main thread.
+    /// Validate, off the main thread.
     func testConnector(_ connector: ConnectorInfo) async -> ConnectorAnswer {
         let hub = connectorHub, id = connector.id
         let result = await Task.detached { Result { try hub.check(id: id) } }.value
@@ -118,6 +139,41 @@ extension AppModel {
         }
         reloadConnectors()
         return answer
+    }
+
+    // MARK: Questions
+
+    /// Shows a connector's question over the window when nothing else is open and it wasn't put off.
+    func offerConnectorQuestion() {
+        guard !isPresentingSomething else { return }
+        connectorAsking = connectors.first { connector in
+            guard let question = connector.question, !connector.running else { return false }
+            return !putOffQuestions.contains(Self.questionKey(connector.id, question))
+        }
+    }
+
+    /// Decide Later: it isn't shown over the window again until it changes or the app restarts; its
+    /// row in Settings › Connectors still has it.
+    func putOffQuestion(_ connector: ConnectorInfo) {
+        if let question = connector.question {
+            putOffQuestions.insert(Self.questionKey(connector.id, question))
+        }
+    }
+
+    /// Runs the action behind a choice, off the main thread (it can take a while, like a sync).
+    func answerConnector(_ connector: ConnectorInfo, choice: ConnectorChoice) async {
+        let hub = connectorHub, id = connector.id, action = choice.action
+        let result = await Task.detached { Result { try hub.runAction(id: id, action: action, input: nil) } }.value
+        switch result {
+        case .success(let answer) where !answer.ok: errorMessage = answer.message
+        case .success: break
+        case .failure(let error): errorMessage = error.userMessage
+        }
+        reloadConnectors()
+    }
+
+    private static func questionKey(_ id: String, _ question: ConnectorQuestion) -> String {
+        [id, question.title, question.message].joined(separator: "\n")
     }
 
     /// Opens Settings on the Connectors pane.

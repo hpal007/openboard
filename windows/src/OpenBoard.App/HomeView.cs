@@ -83,7 +83,7 @@ public sealed class HomeView
             Parts.KindIcon(task.Kind, 14).Margin(0, 0, 10, 0),
             Ui.Text(Model.Identifier(task), 12, FontWeights.Medium, Ui.TextSecondary).Width(64),
             Ui.Text(task.Title, 14, null, task.Status == TaskStatus.Done ? Ui.TextSecondary : Ui.TextPrimary),
-            task.Priority is Priority.Urgent or Priority.High ? Parts.PriorityIcon(task.Priority).Margin(8, 0, 0, 0) : null,
+            task.Priority is Priority.Urgent or Priority.High ? Parts.PriorityIcon(task.Priority, done: task.Status == TaskStatus.Done).Margin(8, 0, 0, 0) : null,
             task.DueDate is { } due ? Parts.DueChip(due, task.Status == TaskStatus.Done).Margin(8, 0, 0, 0) : null,
             Parts.ProjectIcon(project, 14).Tip(project?.Name ?? "").Margin(10, 0, 0, 0));
         var row = new Border { Child = grid, Padding = new Thickness(8, 6, 8, 6), CornerRadius = new CornerRadius(4), Background = Ui.Transparent }
@@ -96,7 +96,7 @@ public sealed class HomeView
 
     private FrameworkElement ProjectTile(Project project)
     {
-        var tasks = Model.Tasks.Where(task => task.ProjectId == project.Id).ToList();
+        var tasks = Model.TasksFor(project.Id);
         var progress = Parts.Progress(tasks);
         var content = Ui.Column(10,
             Ui.Columns("auto,*,auto",

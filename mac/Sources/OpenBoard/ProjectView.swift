@@ -312,6 +312,10 @@ struct ListLayoutView: View {
             }
         }
         .listStyle(.inset)
+        // The page card shows through, as behind the Kanban lanes; the list's own background is
+        // the system's control color, much darker than the page in dark mode.
+        .scrollContentBackground(.hidden)
+        .background(UnpinnedListHeaders())
         .onDeleteCommand {
             if let task = model.selectedTask { model.requestDelete(task) }
         }

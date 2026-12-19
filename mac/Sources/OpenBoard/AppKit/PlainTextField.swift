@@ -43,6 +43,9 @@ struct PlainTextField: NSViewRepresentable {
 
     func updateNSView(_ field: Field, context: Context) {
         context.coordinator.parent = self
+        // Leave the field alone while an input method is composing (Chinese, Japanese…): setting its
+        // text or font throws the uncommitted characters away.
+        if field.isComposing { return }
         let startsEditing = !field.isEditable && isEditable
         field.isEditable = isEditable
         field.isSelectable = isEditable
@@ -110,7 +113,7 @@ struct PlainTextField: NSViewRepresentable {
         init(_ parent: PlainTextField) { self.parent = parent }
 
         func controlTextDidChange(_ notification: Notification) {
-            guard let field = notification.object as? NSTextField else { return }
+            guard let field = notification.object as? NSTextField, !field.isComposing else { return }
             (field as? Field)?.fullText = field.stringValue
             parent.text = field.stringValue
             if parent.wraps { field.invalidateIntrinsicContentSize() }
@@ -145,4 +148,9 @@ struct PlainTextField: NSViewRepresentable {
             }
         }
     }
+}
+
+extension NSControl {
+    /// An input method holds uncommitted text in the field editor; it ends with a text change.
+    var isComposing: Bool { (currentEditor() as? NSTextView)?.hasMarkedText() == true }
 }

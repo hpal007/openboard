@@ -89,6 +89,12 @@ struct ContentView: View {
             NewTaskSheet(model: model, draft: draft)
         }
         .sheet(item: Binding(
+            get: { model.taskAddingLink.map(LinkedTask.init) },
+            set: { model.taskAddingLink = $0?.task }
+        )) { linked in
+            AddLinkSheet(model: model, task: linked.task)
+        }
+        .sheet(item: Binding(
             get: { model.projectBeingEdited.map(EditedProject.init) },
             set: { model.projectBeingEdited = $0?.project }
         )) { edited in
@@ -287,6 +293,11 @@ private struct EditedProject: Identifiable {
     var id: String { project.id }
 }
 
+private struct LinkedTask: Identifiable {
+    let task: TaskItem
+    var id: String { task.id }
+}
+
 func isPresent<Value>(_ model: AppModel, _ keyPath: ReferenceWritableKeyPath<AppModel, Value?>) -> Binding<Bool> {
     Binding(
         get: { model[keyPath: keyPath] != nil },
@@ -382,6 +393,20 @@ private struct TaskAndErrorPrompts: ViewModifier {
                 Button("OK") {}
             } message: { message in
                 Text(message)
+            }
+            .alert(
+                model.connectorAsking?.question?.title ?? "",
+                isPresented: isPresent(model, \.connectorAsking),
+                presenting: model.connectorAsking
+            ) { connector in
+                ForEach(connector.question?.choices ?? [], id: \.action) { choice in
+                    Button(choice.label, role: choice.destructive ? .destructive : nil) {
+                        Task { await model.answerConnector(connector, choice: choice) }
+                    }
+                }
+                Button("Decide Later", role: .cancel) { model.putOffQuestion(connector) }
+            } message: { connector in
+                Text(connector.question?.message ?? "")
             }
     }
 }

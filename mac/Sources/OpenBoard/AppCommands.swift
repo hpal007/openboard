@@ -1,8 +1,20 @@
 import OpenBoardCore
 import SwiftUI
 
+private struct ModuleArchiveTarget: FocusedValueKey {
+    typealias Value = Module
+}
+
+extension FocusedValues {
+    var moduleArchiveTarget: Module? {
+        get { self[ModuleArchiveTarget.self] }
+        set { self[ModuleArchiveTarget.self] = newValue }
+    }
+}
+
 struct AppCommands: Commands {
     let model: AppModel?
+    @FocusedValue(\.moduleArchiveTarget) private var focusedModule
     // SwiftUI re-reads these when AppKit updates the menus, which it does before matching a key
     // press, so they are current whenever a shortcut fires.
 
@@ -45,6 +57,11 @@ struct AppCommands: Commands {
             Button("New Module…") { withSpace { $0.newModule(in: $1) } }
                 .keyboardShortcut("m", modifiers: [.command, .control])
                 .disabled(!hasSpace)
+            Button(focusedModule?.archived == true ? "Unarchive Module" : "Archive Module") {
+                if let focusedModule { model?.setModuleArchived(focusedModule, archived: !focusedModule.archived) }
+            }
+            .keyboardShortcut("a", modifiers: [.command, .option, .shift])
+            .disabled(focusedModule == nil)
             Divider()
             Button("Export Project…") { withSpace { DataTransfer.exportProject($1, from: $0) } }
                 .keyboardShortcut("e", modifiers: [.command, .option])
@@ -132,7 +149,7 @@ struct AppCommands: Commands {
                 .keyboardShortcut("s", modifiers: .command)
                 .disabled(model == nil)
             Menu("Swimlanes") {
-                ForEach(SwimlaneGroup.allCases) { group in
+                ForEach(Array(SwimlaneGroup.allCases.enumerated()), id: \.element) { index, group in
                     let selected = model?.defaults.choice(SettingKey.swimlanes, default: SwimlaneGroup.none) == group
                     Button {
                         model?.defaults.set(group.rawValue, forKey: SettingKey.swimlanes)
@@ -143,6 +160,7 @@ struct AppCommands: Commands {
                             Text(group.title)
                         }
                     }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.control, .option])
                 }
             }
             .disabled(model == nil)
@@ -165,6 +183,9 @@ struct AppCommands: Commands {
                 .disabled(selectedTask == nil)
             Button("Rename") { if let model, let selectedTask { model.renamingTaskID = selectedTask.id } }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
+                .disabled(selectedTask == nil)
+            Button("Add Link…") { if let model, let selectedTask { model.taskAddingLink = selectedTask } }
+                .keyboardShortcut("l")
                 .disabled(selectedTask == nil)
             Divider()
             Button("Move to Next Lane") { moveSelectedTask(by: 1) }

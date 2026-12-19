@@ -13,7 +13,7 @@ use super::{Connectors, FieldKind, Installed, Mode, missing};
 use crate::ProjectStore;
 use crate::error::CoreError;
 
-pub const USAGE: &str = "openboard connector list | show ID | add FOLDER [--yes] | remove ID --yes
+pub const USAGE: &str = "openboard connector list | show ID | add FOLDER [--yes] | remove ID --yes | reset ID --yes
   | set ID KEY [VALUE] [--project P] [--secret] [--unset] | enable ID [--project P] | disable ID [--project P]
   | every ID DURATION|CRON|default | run ID [--check | --options NAME | --action ID [--input PATH]] [--timeout 60]
   | log ID [--bytes N] | serve";
@@ -119,8 +119,33 @@ pub fn run(store: &Arc<ProjectStore>, store_path: &str, args: &[String]) -> Resu
                     installed.manifest.name
                 )));
             }
+            let untidy = connectors.tidy_up(id, &setting(store, store_path)?);
             connectors.remove(id)?;
-            Ok(json!({ "removed": id }))
+            store.set_connector_state(id.to_string(), HashMap::new(), Vec::new(), true)?;
+            let mut answer = json!({ "removed": id });
+            if !untidy.is_empty() {
+                answer["tidy_up_error"] = json!(untidy);
+            }
+            Ok(answer)
+        }
+        "reset" => {
+            words.only(&["yes"])?;
+            let id = words.word(1, "connector")?;
+            let installed = connectors.get(id)?;
+            if !words.flag("yes") {
+                return Err(CoreError::invalid(format!(
+                    "Resetting {} deletes its settings, saved secrets, and what it keeps on this device (its place in the change feed), and turns it off. Run `openboard connector reset {id} --yes` to confirm.",
+                    installed.manifest.name
+                )));
+            }
+            let untidy = connectors.tidy_up(id, &setting(store, store_path)?);
+            connectors.reset(id)?;
+            store.set_connector_state(id.to_string(), HashMap::new(), Vec::new(), true)?;
+            let mut answer = details(&connectors.get(id)?, store);
+            if !untidy.is_empty() {
+                answer["tidy_up_error"] = json!(untidy);
+            }
+            Ok(answer)
         }
         "set" => {
             words.only(&["project", "secret", "unset"])?;
@@ -209,6 +234,9 @@ pub fn run(store: &Arc<ProjectStore>, store_path: &str, args: &[String]) -> Resu
             if let Some(reply) = outcome.answer {
                 answer["answer"] = reply;
             }
+            if let Some(question) = outcome.question {
+                answer["question"] = json!(question);
+            }
             if outcome.exit_code == Some(0) {
                 Ok(answer)
             } else {
@@ -237,7 +265,7 @@ fn serve(store: &Arc<ProjectStore>, store_path: &str, connectors: Connectors) ->
     use super::scheduler::{Event, Scheduler, Timing};
     let print = |value: Value| println!("{value}");
     let scheduler = Scheduler::start(
-        connectors.root().to_path_buf(),
+        connectors.clone(),
         Arc::clone(store),
         store_path.to_string(),
         helper_path(),
@@ -283,7 +311,8 @@ fn every(installed: &Installed) -> Option<String> {
 fn last_run(installed: &Installed) -> Value {
     installed.last_run.as_ref().map_or(Value::Null, |run| {
         json!({ "call": run.call, "started": format_time(run.started_at), "seconds": (run.ended_at - run.started_at) as f64 / 1000.0,
-            "exit_code": run.exit_code, "status": run.status, "error": run.error, "setting": run.setting })
+            "exit_code": run.exit_code, "status": run.status, "error": run.error, "setting": run.setting,
+            "question": run.question })
     })
 }
 
@@ -328,6 +357,7 @@ fn details(installed: &Installed, store: &ProjectStore) -> Value {
     value["permissions"] =
         json!(installed.saved.granted.iter().map(|permission| permission.as_str()).collect::<Vec<_>>());
     value["check"] = json!(installed.manifest.check);
+    value["on_remove"] = json!(installed.manifest.on_remove);
     value["settings"] =
         json!(fields(&installed.manifest.settings, &installed.saved.settings, &installed.saved.secrets));
     value["projects"] = json!(projects);

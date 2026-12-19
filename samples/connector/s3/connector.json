@@ -1,7 +1,7 @@
 {
   "id": "s3",
   "name": "S3 Sync",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "author": "OpenBoard",
   "homepage": "https://github.com/igorsyrbu/openboard/blob/main/samples/connector/s3/README.md",
   "run": { "macos": "bin/s3", "linux": "bin/s3", "windows": "bin/s3.cmd" },
@@ -9,6 +9,7 @@
   "every": "1m",
   "permissions": ["read", "apply", "network"],
   "check": true,
+  "on_remove": true,
   "settings": [
     { "key": "endpoint", "label": "Endpoint", "type": "url", "required": true,
       "placeholder": "https://<account>.r2.cloudflarestorage.com",
@@ -24,6 +25,10 @@
       "help": "Encrypts everything before it leaves this device. Use the same one on every device; it can't be recovered." },
     { "key": "device_name", "label": "This device's name", "type": "text",
       "placeholder": "MacBook Air", "help": "Shown to your other devices. The computer's name if left empty." }
+  ],
+  "actions": [
+    { "id": "send", "label": "Send to Other Devices", "hidden": true },
+    { "id": "discard", "label": "Discard on This Device", "hidden": true }
   ],
   "contract": 1
 }
