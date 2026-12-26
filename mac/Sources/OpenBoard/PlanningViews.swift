@@ -3,7 +3,63 @@ import SwiftUI
 
 // MARK: Overview
 
+/// How the project is going, in the style chosen beside Edit Project, in Settings › Appearance, or in the
+/// View menu.
 struct OverviewView: View {
+    let model: AppModel
+    let project: Project
+    @AppStorage(SettingKey.overviewStyle) private var style: OverviewStyle = .standard
+
+    var body: some View {
+        if model.tasks.isEmpty && style != .cards {
+            ContentUnavailableView {
+                Label("Nothing Here Yet", systemImage: "square.grid.3x3")
+            } description: {
+                Text(project.notes.isEmpty ? "Add the first work item, and this page shows how the project is going." : project.notes)
+            } actions: {
+                Button("New Work Item") { model.beginNewTask() }
+                    .glassButton(prominent: true)
+            }
+        } else {
+            Group {
+                switch style {
+                case .tiles: OverviewTilesPage(model: model, project: project)
+                case .map: OverviewMapPage(model: model, project: project)
+                case .story: OverviewStoryPage(model: model, project: project)
+                case .cards: OverviewCardsPage(model: model, project: project)
+                }
+            }
+            .finishesTasks(model)
+        }
+    }
+}
+
+struct OverviewStyleMenu: View {
+    @AppStorage(SettingKey.overviewStyle) private var style: OverviewStyle = .standard
+    @AppStorage(SettingKey.homeShape) private var shape: HomeShape = .rounded
+
+    var body: some View {
+        Menu {
+            Picker("Overview", selection: $style) {
+                ForEach(OverviewStyle.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+            }
+            .pickerStyle(.inline)
+            if style == .map || style == .story {
+                Picker("Shapes", selection: $shape) {
+                    ForEach(HomeShape.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                }
+                .pickerStyle(.inline)
+            }
+        } label: {
+            Image(systemName: style.symbol)
+        }
+        .glassMenu(circle: true)
+        .help("Overview style")
+        .accessibilityLabel("Overview style: \(style.title)")
+    }
+}
+
+private struct OverviewCardsPage: View {
     let model: AppModel
     let project: Project
 

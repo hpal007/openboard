@@ -106,9 +106,12 @@ final class AppModel {
     /// Open task IDs blocked by an unfinished, unarchived blocker.
     private(set) var blockedTaskIDs: Set<String> = []
 
+    var homeFilter = HomeFilter()
+
     var destination: Destination? = .home {
         didSet {
             guard destination != oldValue else { return }
+            boardDrag.leaveProject(model: self)
             selectedTaskID = nil
             addingTaskInLaneID = nil
             clearFilters()
@@ -147,6 +150,9 @@ final class AppModel {
     var moduleFilter: String?
 
     var isSidebarVisible = true
+    var isFullScreen = false
+    /// In full screen, the center line of the traffic lights while the menu bar shows them.
+    var fullScreenLightsY: CGFloat?
 
     // Things that open over the window: the search bar, sheets, popovers, and prompts. Only one is
     // open at a time: opening one closes the rest (see `opened`), so ⌘K over the New work item sheet,
@@ -311,8 +317,8 @@ final class AppModel {
 
     /// The task panel shows beside the page while a work item is selected on the Board tab.
     var showsInspector: Bool {
-        guard case .project = destination else { return false }
-        return projectTab == .workItems && selectedTask != nil
+        guard case .project = destination else { return selectedTask != nil }
+        return (projectTab == .workItems || projectTab == .overview) && selectedTask != nil
     }
 
     func history(of task: TaskItem) -> [TaskChange] {
@@ -434,6 +440,7 @@ final class AppModel {
         if case .project(let id) = destination, !projects.contains(where: { $0.id == id }) {
             destination = .home
         }
+        if let id = homeFilter.projectID, !projects.contains(where: { $0.id == id }) { homeFilter.projectID = nil }
         reloadTasks()
     }
 

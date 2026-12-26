@@ -158,12 +158,28 @@ pub fn call(store: &Arc<ProjectStore>, method: &str, arguments: &Value) -> Value
 fn dispatch(store: &ProjectStore, method: &str, args: &Value) -> Result<Result<Value, CoreError>, String> {
     let a = Args(args);
     Ok(match method {
+        "project_repository" => to_json(store.project_repository(a.get("project_id")?).map(Option::unwrap_or_default)),
+        "set_project_repository" => to_json(store.set_project_repository(a.get("project_id")?, a.get("path")?)),
+        "commit_details" => to_json(store.commit_details(a.get("project_id")?, a.get("id")?)),
+        "update_task_preserving_commit" => to_json(store.update_task_fields(a.get("task")?, false)),
+        "set_task_commit" => {
+            let base: TaskItem = a.get("task")?;
+            let mut edited = base.clone();
+            edited.commit_id = a.get("commit_id")?;
+            if edited.commit_id != base.commit_id {
+                edited.commit_date = None;
+            }
+            to_json(store.update_task_from(base, edited))
+        }
         "projects" => to_json(store.projects(a.get("include_archived")?)),
         "create_project" => to_json(store.create_project(a.get("name")?)),
         "create_project_from" => to_json(store.create_project_from(a.get::<NewProject>("draft")?)),
         "suggest_project_key" => to_json(store.suggest_project_key(a.get("name")?)),
         "rename_project" => to_json(store.rename_project(a.get("id")?, a.get("name")?)),
         "update_project" => to_json(store.update_project(a.get::<Project>("project")?)),
+        "save_project_labels" => {
+            to_json(store.save_project_labels(a.get("project")?, a.get("edits")?, a.get("deleted")?))
+        }
         "save_project_settings" => to_json(store.save_project_settings(
             a.get::<Project>("project")?,
             a.get::<Vec<TaskLabel>>("labels")?,
@@ -230,6 +246,12 @@ fn dispatch(store: &ProjectStore, method: &str, args: &Value) -> Result<Result<V
         )),
         "delete_item_link" => to_json(store.delete_item_link(a.get("id")?)),
         "blocked_task_ids" => to_json(store.blocked_task_ids(a.get("project_id")?)),
+        "attachments" => to_json(store.attachments(a.get("task_id")?)),
+        "add_attachment" => {
+            to_json(store.add_attachment(a.get("task_id")?, a.get("source_path")?, a.optional("filename")?))
+        }
+        "remove_attachment" => to_json(store.remove_attachment(a.get("id")?)),
+        "attachment_path" => to_json(store.attachment_path(a.get("id")?)),
         "outside_links" => to_json(store.outside_links(a.get("task_id")?, a.get("connector")?)),
         "outside_link" => to_json(store.outside_link(a.get("connector")?, a.get("outside_id")?)),
         "connect_task" => to_json(store.connect_task(
@@ -274,6 +296,11 @@ fn dispatch(store: &ProjectStore, method: &str, args: &Value) -> Result<Result<V
         "export_json" => to_json(store.export_json()),
         "export_project_json" => to_json(store.export_project_json(a.get("project_id")?)),
         "import_json" => to_json(store.import_json(a.get("json")?, a.get::<ImportMode>("mode")?)),
+        "back_up_attachments" => to_json(store.back_up_attachments(a.get("copying")?)),
+        "restore_attachments" => to_json(store.restore_attachments(a.get("imported_file")?)),
+        "export_bundle" => to_json(store.export_bundle(a.get("destination")?)),
+        "export_project_bundle" => to_json(store.export_project_bundle(a.get("project_id")?, a.get("destination")?)),
+        "import_bundle" => to_json(store.import_bundle(a.get("source")?, a.get::<ImportMode>("mode")?)),
         "import_external" => to_json(store.import_external(a.get("project_id")?, a.get("content")?)),
         _ => return Err(format!("Unknown store method '{method}'.")),
     })
@@ -346,6 +373,31 @@ mod tests {
     fn ok(answer: Value) -> Value {
         assert!(answer.get("error").is_none(), "unexpected error: {answer}");
         answer["ok"].clone()
+    }
+
+    #[test]
+    fn windows_commit_links_resolve_and_preserve_concurrent_edits() {
+        let store = ProjectStore::open(":memory:".into()).unwrap();
+        let project = store.create_project("Git".into()).unwrap();
+        let lane = store.lanes(project.id.clone()).unwrap().remove(0);
+        let (path, id) = crate::git::test_repository();
+        let repo = json!({"project_id":project.id, "path":path});
+        ok(call(&store, "set_project_repository", &repo));
+        assert_eq!(ok(call(&store, "project_repository", &repo)), crate::git::repository(&path).unwrap());
+        let task = store.create_task(lane.id, "Before".into(), false).unwrap();
+        store.update_task(TaskItem { title: "Changed".into(), ..task.clone() }).unwrap();
+        let saved = ok(call(&store, "set_task_commit", &json!({"task":task, "commit_id":&id[..7]})));
+        assert_eq!(saved["title"], "Changed");
+        assert_eq!(saved["commit_id"], id);
+        assert!(saved["commit_date"].is_string());
+        let unchanged = ok(call(&store, "set_task_commit", &json!({"task":saved, "commit_id":id})));
+        assert_eq!(unchanged["commit_date"], saved["commit_date"]);
+        let details = ok(call(&store, "commit_details", &json!({"project_id":project.id, "id":id})));
+        assert_eq!(details["id"], id);
+        assert!(details["text"].as_str().is_some_and(|text| !text.is_empty()));
+        let cleared = ok(call(&store, "set_task_commit", &json!({"task":saved, "commit_id":null})));
+        assert!(cleared["commit_date"].is_null());
+        std::fs::remove_dir_all(path).unwrap();
     }
 
     #[test]
@@ -553,6 +605,26 @@ mod tests {
     }
 
     #[test]
+    fn project_label_changes_roll_back_together() {
+        let store = ProjectStore::open(":memory:".into()).unwrap();
+        let mut project = store.create_project("Before".into()).unwrap();
+        let label = store.create_label(project.id.clone(), "Keep".into(), "blue".into()).unwrap();
+        project.name = "After".into();
+        let mut added = label.clone();
+        added.id.clear();
+        added.name.clear();
+        let mut args = json!({"project": project, "deleted": [label.id], "edits": [added]});
+        assert!(call(&store, "save_project_labels", &args).get("error").is_some());
+        assert_eq!(store.projects(false).unwrap()[0].name, "Before");
+        assert!(store.labels(project.id.clone()).unwrap().iter().any(|item| item.id == label.id));
+        args["edits"][0]["name"] = json!("Added");
+        ok(call(&store, "save_project_labels", &args));
+        let labels = store.labels(project.id).unwrap();
+        assert!(labels.iter().any(|item| item.name == "Added"));
+        assert!(!labels.iter().any(|item| item.id == label.id));
+    }
+
+    #[test]
     fn saves_project_settings_in_one_call() {
         let store = store();
         let project = ok(call(&store, "create_project", &json!({ "name": "Website" })));
@@ -564,5 +636,67 @@ mod tests {
         let labels = ok(call(&store, "labels", &json!({ "project_id": project["id"] })));
         let names: Vec<_> = labels.as_array().unwrap().iter().map(|label| label["name"].clone()).collect();
         assert_eq!(names, [json!("Defect"), json!("Design")]);
+    }
+
+    #[test]
+    fn manages_attachments_through_ffi_dispatch() {
+        let root = std::env::temp_dir().join(format!("openboard-attach-ffi-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let src = root.join("note.txt");
+        std::fs::write(&src, b"hello").unwrap();
+
+        let store = ProjectStore::open(root.join("store.sqlite").to_string_lossy().into_owned()).unwrap();
+        let project = ok(call(&store, "create_project", &json!({ "name": "Files" })));
+        let lanes = ok(call(&store, "lanes", &json!({ "project_id": project["id"] })));
+        let task =
+            ok(call(&store, "create_task", &json!({ "lane_id": lanes[1]["id"], "title": "Attach", "at_top": false })));
+
+        let added =
+            ok(call(&store, "add_attachment", &json!({ "task_id": task["id"], "source_path": src.to_string_lossy() })));
+        assert_eq!(added["filename"], "note.txt");
+        assert_eq!(added["mime_type"], "text/plain");
+        assert_eq!(added["size_bytes"], 5);
+
+        let list = ok(call(&store, "attachments", &json!({ "task_id": task["id"] })));
+        assert_eq!(list.as_array().unwrap().len(), 1);
+
+        let path = ok(call(&store, "attachment_path", &json!({ "id": added["id"] })));
+        let path_buf = std::path::PathBuf::from(path.as_str().unwrap());
+        assert_eq!(std::fs::read(&path_buf).unwrap(), b"hello");
+
+        assert!(ok(call(&store, "remove_attachment", &json!({ "id": added["id"] }))).is_null());
+        assert!(!path_buf.exists());
+        assert_eq!(ok(call(&store, "attachments", &json!({ "task_id": task["id"] }))), json!([]));
+
+        let readded =
+            ok(call(&store, "add_attachment", &json!({ "task_id": task["id"], "source_path": src.to_string_lossy() })));
+        let bundle = root.join("bundle");
+        let exported = ok(call(&store, "export_bundle", &json!({ "destination": bundle.to_string_lossy() })));
+        assert_eq!(exported["attachments_copied"], 1);
+        let project_bundle = root.join("project-bundle");
+        let p_exported = ok(call(
+            &store,
+            "export_project_bundle",
+            &json!({ "project_id": project["id"], "destination": project_bundle.to_string_lossy() }),
+        ));
+        assert_eq!(p_exported["attachments_copied"], 1);
+
+        let dst = ProjectStore::open(root.join("dst/store.sqlite").to_string_lossy().into_owned()).unwrap();
+        let imported =
+            ok(call(&dst, "import_bundle", &json!({ "source": bundle.to_string_lossy(), "mode": "replace" })));
+        assert_eq!(imported["attachments_copied"], 1);
+        let dst_path = ok(call(&dst, "attachment_path", &json!({ "id": readded["id"] })));
+        assert_eq!(std::fs::read(dst_path.as_str().unwrap()).unwrap(), b"hello");
+
+        let backed_up = ok(call(&dst, "back_up_attachments", &json!({ "copying": true })));
+        assert_eq!(backed_up, json!({ "copied": 1, "missing": 0 }));
+        std::fs::remove_file(dst_path.as_str().unwrap()).unwrap();
+        let file = root.join("export.json").to_string_lossy().into_owned();
+        let restored = ok(call(&dst, "restore_attachments", &json!({ "imported_file": file })));
+        assert_eq!(restored, json!({ "copied": 1, "missing": 0 }));
+
+        drop(dst);
+        drop(store);
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }

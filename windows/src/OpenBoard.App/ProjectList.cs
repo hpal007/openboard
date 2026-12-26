@@ -81,9 +81,14 @@ public static class ProjectList
             row?.StartBringIntoView();
         }
 
-        filter.TextChanged += (_, _) => Render();
+        var isComposing = Ui.TrackComposition(filter, Render);
+        filter.TextChanged += (_, _) =>
+        {
+            if (!isComposing()) Render();
+        };
         filter.KeyDown += (_, e) =>
         {
+            if (isComposing()) return;
             switch (e.Key)
             {
                 case VirtualKey.Down: Move(1); e.Handled = true; break;

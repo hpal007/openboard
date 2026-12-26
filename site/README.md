@@ -1,8 +1,13 @@
 # Website
 
-One landing page, plain HTML, CSS, and JavaScript with no build step, showing the app's light
+A landing page and a changelog, plain HTML, CSS, and JavaScript with no build step, showing the app's light
 look: `index.html`, `styles.css`, `main.js` (reveal on scroll), and `theme.js`, a working copy of
 the app's theme editor that recolors a small window.
+
+The changelog (`changelog.html`, `changelog.css`, `changelog.js`) draws the GitHub releases' notes
+from `shared/releases.js`. The Pages workflow rewrites that file on every deploy, so a release needs
+no edit here; after editing a published release's notes, run the Site workflow again. To give a
+release a headline, add it to `ABOUT` in `changelog.js`. Every release folds; the latest starts open.
 
 ## Shared
 

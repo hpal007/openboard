@@ -5,6 +5,7 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
@@ -33,8 +34,29 @@ public sealed class MainWindow : Window
     private readonly Grid titleBar = new() { Height = 48 };
     // SemiBold, so the wordmark doesn't read as another menu and still matches the rest of the Windows UI. Same weight in both themes.
     private readonly TextBlock titleBarName = Ui.Text("OpenBoard", 14, FontWeights.SemiBold).Margin(0, 0, 12, 0);
+    private readonly Border sidebarOutline = new()
+    {
+        Width = 17, Height = 14, BorderThickness = new Thickness(1.25), CornerRadius = new CornerRadius(3),
+    };
+    private readonly Border sidebarRail = new()
+    {
+        HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2),
+        CornerRadius = new CornerRadius(1),
+    };
+    private readonly Button sidebarToggleButton = new()
+    {
+        Width = 32,
+        Height = 32,
+        Padding = new Thickness(0),
+        Background = Ui.Transparent,
+        BorderBrush = Ui.Transparent,
+        CornerRadius = new CornerRadius(6),
+        VerticalAlignment = VerticalAlignment.Center,
+    };
     private readonly Grid body = new();
-    private const double InspectorWidth = 356;
+    private readonly ResizeGrip inspectorGrip = new(trailing: true) { Visibility = Visibility.Collapsed };
+    private double preferredInspectorWidth;
+    private double InspectorWidth => Inspector.Width(preferredInspectorWidth, pageGrid.ActualWidth);
     private readonly ColumnDefinition sidebarColumn = new();
     private readonly Canvas sidebarHost = new() { HorizontalAlignment = HorizontalAlignment.Left };
     private readonly RectangleGeometry sidebarClip = new();
@@ -49,11 +71,13 @@ public sealed class MainWindow : Window
     private readonly SpringAnimation inspectorMotion = new();
     private readonly TranslateTransform inspectorPosition = new();
     private readonly TaskPanel taskPanel;
+    internal void AttachImage() => taskPanel.AttachImageAsync();
+    internal void AttachFiles() => taskPanel.AttachFilesAsync();
     private readonly HomeView home;
     private readonly ProjectView projectView;
     private readonly Presenter presenter;
     private readonly SearchPalette palette;
-    private readonly Border edgePeek = new() { Width = 8, Background = Ui.Solid(Colors.Transparent), HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Border edgePeek = new() { Width = 6, Background = Ui.Solid(Colors.Transparent), HorizontalAlignment = HorizontalAlignment.Left };
     private const double ScrollOrigin = 1800;
     private readonly ScrollViewer projectScrollSurface = new()
     {
@@ -77,6 +101,8 @@ public sealed class MainWindow : Window
     private readonly DispatcherTimer backups = new() { Interval = TimeSpan.FromHours(1) };
     private bool renderQueued;
     private bool isPeeking;
+    private bool pointerOverSidebar;
+    private readonly DispatcherTimer peekLeave = new() { Interval = TimeSpan.FromMilliseconds(350) };
     private bool hadDraft;
     private bool sidebarOpen;
     private double peekWidth;
@@ -89,6 +115,7 @@ public sealed class MainWindow : Window
     {
         Model = model;
         Launch = launch;
+        preferredInspectorWidth = Settings.Double(SettingKey.InspectorWidth);
         Title = "OpenBoard";
         ExtendsContentIntoTitleBar = true;
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
@@ -142,6 +169,7 @@ public sealed class MainWindow : Window
             SaveBounds();
             poll.Stop();
             backups.Stop();
+            peekLeave.Stop();
             sidebarMotion.Stop();
             inspectorMotion.Stop();
             settingsWindow?.Close();
@@ -167,10 +195,18 @@ public sealed class MainWindow : Window
         Grid.SetRowSpan(Backdrop.Element, 2);
 
         var icon = new Image { Width = 16, Height = 16, Source = AppIcon.Source(Settings), Margin = new Thickness(16, 0, 10, 0) };
+        sidebarOutline.Child = sidebarRail;
+        sidebarOutline.BorderBrush = sidebarRail.Background = Ui.TextPrimary;
+        sidebarToggleButton.Content = sidebarOutline;
+        sidebarToggleButton.Id("titlebar-sidebar-toggle");
+        AutomationProperties.SetAcceleratorKey(sidebarToggleButton, "Ctrl+S");
+        sidebarToggleButton.Click += (_, _) => Model.ToggleSidebar();
+        UpdateSidebarToggle();
         menuBar.Margin = new Thickness(6, 0, 0, 0);
         menuBar.VerticalAlignment = VerticalAlignment.Center;
         menuBar.Id("menu-bar");
         var search = palette.TitleBarButton();
+        titleBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         titleBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         titleBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         titleBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -180,14 +216,17 @@ public sealed class MainWindow : Window
         titleBar.Children.Add(icon);
         Grid.SetColumn(titleBarName, 1);
         titleBar.Children.Add(titleBarName);
-        Grid.SetColumn(menuBar, 2);
+        Grid.SetColumn(sidebarToggleButton, 2);
+        titleBar.Children.Add(sidebarToggleButton);
+        Grid.SetColumn(menuBar, 3);
         titleBar.Children.Add(menuBar);
-        Grid.SetColumn(search, 3);
+        Grid.SetColumn(search, 4);
         search.HorizontalAlignment = HorizontalAlignment.Stretch;
         titleBar.Children.Add(search);
         Root.Children.Add(titleBar);
         SetTitleBar(titleBar);
         titleBar.SizeChanged += (_, _) => UpdateTitleBarRegions();
+        sidebarToggleButton.SizeChanged += (_, _) => UpdateTitleBarRegions();
         menuBar.SizeChanged += (_, _) => UpdateTitleBarRegions();
         search.SizeChanged += (_, _) => UpdateTitleBarRegions();
 
@@ -227,17 +266,59 @@ public sealed class MainWindow : Window
         inspectorHost.Clip = inspectorClip;
         inspectorHost.SizeChanged += (_, e) =>
             inspectorClip.Rect = new Windows.Foundation.Rect(0, 0, e.NewSize.Width, e.NewSize.Height);
-        pageGrid.SizeChanged += (_, e) => taskPanel.Element.Height = e.NewSize.Height;
+        pageGrid.SizeChanged += (_, e) =>
+        {
+            taskPanel.Element.Height = e.NewSize.Height;
+            if (shownInspector && !inspectorMotion.IsRunning) SetInspectorWidth();
+        };
         taskPanel.Element.Width = InspectorWidth;
         taskPanel.Element.RenderTransform = inspectorPosition;
         inspectorHost.Children.Add(taskPanel.Element);
         Grid.SetColumn(inspectorHost, 1);
         pageGrid.Children.Add(inspectorHost);
+        inspectorGrip.HorizontalAlignment = HorizontalAlignment.Left;
+        inspectorGrip.CurrentWidth = () => InspectorWidth;
+        inspectorGrip.Resized += width =>
+        {
+            preferredInspectorWidth = Inspector.Width(width, pageGrid.ActualWidth);
+            SetInspectorWidth();
+        };
+        inspectorGrip.Finished += () => Settings.Set(SettingKey.InspectorWidth, preferredInspectorWidth);
+        Grid.SetColumn(inspectorGrip, 1);
+        pageGrid.Children.Add(inspectorGrip);
         pageCard.Child = pageGrid;
         pageCard.BorderThickness = new Thickness(1);
         Grid.SetColumn(pageCard, 1);
         body.Children.Add(pageCard);
 
+        Sidebar.Element.KeyDown += (_, e) =>
+        {
+            if (!isPeeking || e.Key != VirtualKey.Escape) return;
+            e.Handled = true;
+            sidebarToggleButton.Focus(FocusState.Keyboard);
+            Peek(false);
+        };
+        Sidebar.Element.LostFocus += (_, _) =>
+        {
+            if (isPeeking && !pointerOverSidebar) peekLeave.Start();
+        };
+        Sidebar.Element.PointerEntered += (_, _) =>
+        {
+            pointerOverSidebar = true;
+            peekLeave.Stop();
+        };
+        Sidebar.Element.PointerExited += (_, _) =>
+        {
+            pointerOverSidebar = false;
+            if (isPeeking) peekLeave.Start();
+        };
+        peekLeave.Tick += (_, _) =>
+        {
+            peekLeave.Stop();
+            if (pointerOverSidebar || (SidebarHasFocus() &&
+                FocusManager.GetFocusedElement(Root.XamlRoot) is Control { FocusState: FocusState.Keyboard })) return;
+            Peek(false);
+        };
         edgePeek.PointerEntered += (_, _) => Peek(true);
         Grid.SetColumnSpan(edgePeek, 2);
         body.Children.Add(edgePeek);
@@ -408,7 +489,7 @@ public sealed class MainWindow : Window
             return new RectInt32((int)(bounds.X * scale), (int)(bounds.Y * scale), (int)(bounds.Width * scale), (int)(bounds.Height * scale));
         }
         var source = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
-        source.SetRegionRects(NonClientRegionKind.Passthrough, new[] { Rect(menuBar), Rect(palette.TitleBarButton()) });
+        source.SetRegionRects(NonClientRegionKind.Passthrough, new[] { Rect(sidebarToggleButton), Rect(menuBar), Rect(palette.TitleBarButton()) });
     }
 
     public void UpdateChromeTheme()
@@ -420,6 +501,7 @@ public sealed class MainWindow : Window
         try
         {
             titleBarName.Foreground = Ui.TextPrimary;
+            sidebarOutline.BorderBrush = sidebarRail.Background = Ui.TextPrimary;
             palette.UpdateTitleBarAppearance();
             var bar = AppWindow.TitleBar;
             bar.ButtonBackgroundColor = Colors.Transparent;
@@ -461,6 +543,7 @@ public sealed class MainWindow : Window
             "|", Model.SpaceProject is not null,
             "|", Model.SelectedProject is not null,
             "|", task is not null,
+            "|", Model.ShowsInspector,
             "|", task?.Status,
             "|", task?.Agent,
             "|", task is not null && task.AgentSession.Holds(),
@@ -529,7 +612,7 @@ public sealed class MainWindow : Window
             {
                 shownInspector = true;
                 inspectorMotion.AnimateTo(InspectorWidth, SpringParameters.Panel,
-                    LayoutInspector, () => LayoutInspector(InspectorWidth));
+                    LayoutInspector, SetInspectorWidth);
             }
             else if (!inspectorMotion.IsRunning)
             {
@@ -557,14 +640,31 @@ public sealed class MainWindow : Window
         }
     }
 
+    private void SetInspectorWidth()
+    {
+        inspectorMotion.Snap(InspectorWidth);
+        LayoutInspector(InspectorWidth);
+    }
+
     private void LayoutInspector(double rawWidth)
     {
+        taskPanel.Element.Width = InspectorWidth;
+        inspectorGrip.Visibility = shownInspector && !inspectorMotion.IsRunning ? Visibility.Visible : Visibility.Collapsed;
         var visible = Math.Clamp(rawWidth, 0, InspectorWidth);
         inspectorColumn.Width = new GridLength(visible);
         inspectorHost.Width = visible;
         inspectorHost.Visibility = visible > 0.5 ? Visibility.Visible : Visibility.Collapsed;
         inspectorPosition.X = (InspectorWidth - visible) * 0.25;
         taskPanel.Element.Opacity = Math.Clamp(visible / (InspectorWidth * 0.65), 0, 1);
+    }
+
+    private void UpdateSidebarToggle()
+    {
+        sidebarRail.Width = Model.IsSidebarVisible ? 5 : 1;
+        var label = Model.IsSidebarVisible ? "Hide sidebar (Ctrl+S)" : "Show sidebar (Ctrl+S)";
+        AutomationProperties.SetItemStatus(sidebarToggleButton, Model.IsSidebarVisible ? "Expanded" : "Collapsed");
+        ToolTipService.SetToolTip(sidebarToggleButton, label);
+        AutomationProperties.SetName(sidebarToggleButton, label);
     }
 
     private void UpdateSidebarLayout()
@@ -579,8 +679,10 @@ public sealed class MainWindow : Window
             return;
         }
 
+        if (!open && SidebarHasFocus()) sidebarToggleButton.Focus(FocusState.Keyboard);
         sidebarOpen = open;
-        if (isPeeking) Sidebar.Element.PointerExited -= EndPeek;
+        UpdateSidebarToggle();
+        peekLeave.Stop();
         var from = Math.Max(sidebarColumn.Width.Value, peekWidth);
         isPeeking = false;
         peekWidth = 0;
@@ -602,10 +704,13 @@ public sealed class MainWindow : Window
     {
         var visible = Math.Max(pinnedWidth, peekWidth);
         sidebarColumn.Width = new GridLength(pinnedWidth);
-        sidebarHost.Width = visible;
+        Sidebar.SetFloating(peekWidth > 0, pageInset);
+        // Keep the usable width constant, including at the minimum sidebar size.
+        var hostWidth = width + (peekWidth > 0 ? pageInset + 2 * SidebarView.PeekGap : 0);
+        sidebarHost.Width = visible * hostWidth / width;
         sidebarHost.Visibility = visible > 0 ? Visibility.Visible : Visibility.Collapsed;
-        sidebarPosition.X = visible - width;
-        Sidebar.Element.Width = width;
+        sidebarPosition.X = sidebarHost.Width - hostWidth;
+        Sidebar.Element.Width = hostWidth;
         sidebarGrip.Visibility = sidebarOpen && !sidebarMotion.IsRunning ? Visibility.Visible : Visibility.Collapsed;
         edgePeek.Visibility = !sidebarOpen && !sidebarMotion.IsRunning && !isPeeking &&
             Settings.Bool(SettingKey.SidebarAutoHides) ? Visibility.Visible : Visibility.Collapsed;
@@ -690,7 +795,7 @@ public sealed class MainWindow : Window
             AppIcon.Apply(this, Settings);
             return;
         }
-        if (key is SettingKey.LastProjectId or SettingKey.LastBackupAt or SettingKey.WindowBounds or SettingKey.SidebarWidth) return;
+        if (key is SettingKey.LastProjectId or SettingKey.LastBackupAt or SettingKey.WindowBounds or SettingKey.SidebarWidth or SettingKey.InspectorWidth) return;
         Invalidate();
     }
 
@@ -714,18 +819,23 @@ public sealed class MainWindow : Window
     }
 
 
+    private bool SidebarHasFocus()
+    {
+        if (Root.XamlRoot is not { } root) return false;
+        for (var item = FocusManager.GetFocusedElement(root) as DependencyObject;
+             item is UIElement; item = VisualTreeHelper.GetParent(item))
+            if (item == Sidebar.Element) return true;
+        return false;
+    }
+
     private void Peek(bool show)
     {
         if (Model.IsSidebarVisible || isPeeking == show) return;
         isPeeking = show;
-        if (show)
-        {
-            Sidebar.Element.PointerExited += EndPeek;
-        }
         var width = SidebarWidth;
         var target = show ? width : 0;
         if (!sidebarMotion.IsRunning) sidebarMotion.Snap(peekWidth);
-        sidebarMotion.AnimateTo(target, SpringParameters.Snappy, value =>
+        sidebarMotion.AnimateTo(target, SpringParameters.Panel, value =>
         {
             peekWidth = Math.Clamp(value, 0, width);
             LayoutSidebar(0, width);
@@ -738,13 +848,6 @@ public sealed class MainWindow : Window
         });
         LayoutSidebar(0, width);
     }
-
-    private void EndPeek(object sender, PointerRoutedEventArgs e)
-    {
-        Sidebar.Element.PointerExited -= EndPeek;
-        Peek(false);
-    }
-
 
     public string? LastError { get; set; }
 
@@ -900,12 +1003,12 @@ public sealed class ResizeGrip : Grid
     private double startWidth;
     private bool dragging;
 
-    public ResizeGrip()
+    public ResizeGrip(bool trailing = false)
     {
         Width = 8;
         Background = new SolidColorBrush(Colors.Transparent);
         ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.SizeWestEast);
-        this.Id("sidebar-resize");
+        this.Id(trailing ? "inspector-resize" : "sidebar-resize");
         PointerPressed += (_, e) =>
         {
             dragging = CapturePointer(e.Pointer);
@@ -916,13 +1019,18 @@ public sealed class ResizeGrip : Grid
         PointerMoved += (_, e) =>
         {
             if (!dragging) return;
-            Resized?.Invoke(startWidth + e.GetCurrentPoint(null).Position.X - startX);
+            var delta = e.GetCurrentPoint(null).Position.X - startX;
+            if (FlowDirection == FlowDirection.RightToLeft) delta = -delta;
+            Resized?.Invoke(startWidth + (trailing ? -delta : delta));
         };
         PointerReleased += (_, e) =>
         {
+            if (dragging) ReleasePointerCapture(e.Pointer);
+        };
+        PointerCaptureLost += (_, _) =>
+        {
             if (!dragging) return;
             dragging = false;
-            ReleasePointerCapture(e.Pointer);
             Finished?.Invoke();
         };
     }

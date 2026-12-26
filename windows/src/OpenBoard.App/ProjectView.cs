@@ -574,7 +574,7 @@ public sealed class ProjectView
             Ui.Card(attention, 20, 12).Id("overview-due-soon", "Due dates"),
             Ui.Card(recent, 20, 12).Id("overview-recently-done", "Recently completed"));
         var summary = Ui.Column(16,
-            ProgressSummary(tasks, open.Count),
+            ProgressSummary(tasks),
             ModuleSummary(),
             LabelSummary());
 
@@ -605,23 +605,28 @@ public sealed class ProjectView
         };
         if (!string.IsNullOrWhiteSpace(project.Notes))
             content.Children.Add(Ui.Text(project.Notes, 15, null, Ui.TextSecondary, wrap: true));
+        var counts = Ui.Columns("*,*,*,*",
+            Stat("Open", "open", open.Count), Stat("In progress", "in-progress", open.Count(t => t.Status == TaskStatus.Doing)),
+            Stat("Overdue", "overdue", overdue.Count, overdue.Count > 0 ? Ui.Critical : null), Stat("Done", "done", complete.Count));
+        counts.ColumnSpacing = 8;
+        content.Children.Add(counts);
         content.Children.Add(layout);
         return content;
     }
 
     private static double OverviewWidth(double viewport) => Math.Min(1260, Math.Max(viewport, 0));
 
-    private FrameworkElement ProgressSummary(IReadOnlyList<TaskItem> tasks, int openCount)
+    private static Border Stat(string label, string id, int count, Microsoft.UI.Xaml.Media.Brush? tint = null) =>
+        Ui.Card(Ui.Column(4, Ui.Text(label, 13, brush: Ui.TextSecondary, wrap: true),
+            Ui.Text(count.ToString(CultureInfo.CurrentCulture), 24, FontWeights.SemiBold, tint ?? Ui.TextPrimary)), 12, 12)
+            .Id($"overview-stat-{id}", $"{label}: {count}");
+
+    private FrameworkElement ProgressSummary(IReadOnlyList<TaskItem> tasks)
     {
         var progress = Parts.Progress(tasks);
-        var working = tasks.Count(task => task.Status == TaskStatus.Doing);
-        var quickStats = new FlowPanel { Spacing = 12 };
-        quickStats.Children.Add(Ui.Caption($"{openCount} open", Ui.TextSecondary));
-        quickStats.Children.Add(Ui.Caption($"{working} in progress", Ui.TextSecondary));
         var body = Ui.Column(12, Ui.Subtitle("Progress"),
             Ui.Text($"{progress.Done} of {progress.Total} complete", 17, FontWeights.SemiBold, wrap: true),
             Parts.ProgressBar(progress.Fraction, Ui.Accent, 6),
-            quickStats,
             Ui.Button("Open board", () => Model.ProjectTab = ProjectTab.WorkItems).Id("overview-open-board"));
         return Ui.Card(body, 20, 12).Id("overview-stats", "Project progress");
     }
@@ -704,6 +709,7 @@ public sealed class ProjectView
     {
         var selected = Model.SelectedTaskId == task.Id;
         var chips = Ui.Row(6);
+        if (Model.IsBlocked(task.Id)) chips.Children.Add(Parts.BlockedChip());
         if (Model.ModuleOf(task) is { } module) chips.Children.Add(Parts.ModuleChip(module));
         foreach (var label in Model.LabelsOf(task)) chips.Children.Add(Parts.LabelChip(label));
         if (task.AgentSession.Holds()) chips.Children.Add(Parts.AgentChip(task));

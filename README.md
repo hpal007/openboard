@@ -5,20 +5,26 @@
 <h1 align="center">OpenBoard</h1>
 
 <p align="center"><b>Plan. Organize. Execute.</b><br>
-A small, native project manager for one person, on your Mac, with room for your AI agents.</p>
+A small, native project manager for one person on macOS, Windows, and Linux, with room for your AI agents.</p>
 
 <p align="center">
   <a href="https://github.com/igorsyrbu/openboard/releases/latest/download/OpenBoard.dmg">Download for Mac</a> ·
-  <a href="#build-from-source">Build from source</a> ·
+  <a href="https://github.com/igorsyrbu/openboard/releases/latest/download/OpenBoard-windows-x64.zip">Windows x64</a> ·
+  <a href="https://github.com/igorsyrbu/openboard/releases/latest/download/OpenBoard-windows-arm64.zip">Windows ARM64</a> ·
+  <a href="https://github.com/igorsyrbu/openboard/releases/latest/download/OpenBoard-linux-x86_64.tar.gz">Linux x86_64</a> ·
+  <a href="#build-from-source">Build for Mac</a> ·
   <a href="https://igorsyrbu.github.io/openboard/">Website</a>
 </p>
 
 <p align="center"><img src="site/shared/shots/readme-board.webp" alt="OpenBoard: a project's board in Kanban, with its modules and labels in the sidebar on a lavender theme." width="900"></p>
 
-No accounts, no cloud, no seats. Your data stays in one file on your Mac, and you can export it as
+No accounts, no cloud, no seats. Your data stays in one file on your computer, and you can export it as
 JSON whenever you like.
 
 ## Features
+
+The screenshots and shortcuts below show the Mac app. See [feature parity](FEATURE_PARITY.md)
+for the Windows and Linux shortcuts and differences between apps.
 
 - **Kanban or List.** Backlog as the first column, your own lanes after it. Drag a card and the
 lane makes room; ⌘] and ⌘[ move it a lane, ⌘↩ marks it done.
@@ -48,17 +54,17 @@ Hide the commit date with ⌥⌘D. Settings > General > Open commits in selects 
 GitHub, or GitNav (requires its commit-link handler). Creation and update timestamps
 remain in History. Agents use
 `openboard repository WEB /path/to/repo` and `--commit-id abc1234` (`--no-commit-id` unlinks).
-Export format 10 retains resolved commits; repository paths stay local to this machine.
+JSON export retains resolved commits; repository paths stay local to this machine.
 - **Archive** work items: off the board and out of search, history kept, back in a click.
 - **Your data**: one SQLite file, export everything or one project as JSON (⇧⌘E, ⌥⌘E), import
-merged or replacing (⇧⌘I), and a daily JSON backup.
+merged or replacing (⇧⌘I), and a daily backup with your attachments.
 - **Settings**: light, dark, or system; accent color; card density and what cards show; ten app
 icons in black and white.
 - **Agents**: the `openboard` command and its MCP server let Claude, Codex, or any agent list,
 add, edit, move, and archive work items, and claim one so two agents never take the same item;
 cards show which agent holds it. The app shows each change within a second. See
 [AGENTS.md](AGENTS.md).
-- **Keyboard first**: every action has a menu item and a shortcut.
+- **Keyboard first**: use the command bar to find actions and shortcuts.
 
 Try it with test data: File › Import… and pick `samples/sample-data.json`.
 
@@ -75,7 +81,7 @@ where it is.
 
 | The whole app | CPU when idle | Memory when idle | Accounts to make |
 | --- | --- | --- | --- |
-| 5.9 MB | 0.09% | 46 MB | 0 |
+| 5.9 MB | 0.05% | 46 MB | 0 |
 
 Measured on a MacBook Air (M1, 16 GB) with sample data: the installed app (agent command included),
 then CPU and memory a minute after launch with the window open.
@@ -100,7 +106,8 @@ build output.
 
 ## Windows
 
-Download `OpenBoard-windows-x64.zip` (or `-arm64`) from
+Download `OpenBoard-windows-x64.zip` or
+`OpenBoard-windows-arm64.zip` from
 [Releases](https://github.com/igorsyrbu/openboard/releases), unzip it anywhere, and run
 `OpenBoard.exe`. It needs Windows 10 version 2004 or later (Windows 11 for Mica).
 The archive includes the .NET and Windows App SDK runtimes; no separate redistributable is needed.
@@ -146,8 +153,8 @@ Pop-Location
 
 The same Rust core with a GTK 4 window, in `linux/`. Ubuntu 24.04 or later (GTK 4.12 or later).
 
-From a release: download `OpenBoard-linux-x86_64.tar.gz` from the
-[latest release](https://github.com/igorsyrbu/openboard/releases/latest), unpack it, and run
+Download `OpenBoard-linux-x86_64.tar.gz` from the
+[Releases page](https://github.com/igorsyrbu/openboard/releases), unpack it, and run
 `./install.sh` in the `OpenBoard` folder.
 
 That installs `~/.local/bin/openboard`, a desktop entry, and the icon. The Inter font and the app icons

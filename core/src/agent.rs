@@ -12,8 +12,8 @@ use serde_json::{Map, Value, json};
 
 use crate::error::CoreError;
 use crate::model::{
-    AgentSession, ItemLink, Lane, LinkKind, Module, OutsideLink, Priority, Project, TaskItem, TaskKind, TaskLabel,
-    TaskStatus, normalize_agent,
+    AgentSession, Attachment, ItemLink, Lane, LinkKind, Module, OutsideLink, Priority, Project, TaskItem, TaskKind,
+    TaskLabel, TaskStatus, normalize_agent,
 };
 use crate::store::ProjectStore;
 use crate::transfer::ImportMode;
@@ -286,6 +286,48 @@ pub const TOOLS: &[Tool] = &[
         },
     },
     Tool {
+        name: "list_attachments",
+        description: "List a work item's local file attachments, including each file's resolved path and whether it exists on disk.",
+        schema: || {
+            json!({
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "description": "Task id, like WEB-12" }
+                },
+                "required": ["id"]
+            })
+        },
+    },
+    Tool {
+        name: "add_attachment",
+        description: "Copy a local file (up to 100 MB) into OpenBoard's attachments directory and attach it to a work item.",
+        schema: || {
+            json!({
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "description": "Task id, like WEB-12" },
+                    "path": { "type": "string", "description": "Path to the local file to attach" },
+                    "filename": { "type": "string", "description": "Optional display filename (defaults to the file's basename)" }
+                },
+                "required": ["id", "path"]
+            })
+        },
+    },
+    Tool {
+        name: "remove_attachment",
+        description: "Remove an attachment from a work item by its attachment id and delete its stored copy. Refuses if the attachment belongs to a different work item.",
+        schema: || {
+            json!({
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "description": "Task id, like WEB-12" },
+                    "attachment_id": { "type": "string", "description": "Attachment id from list_attachments or get_task" }
+                },
+                "required": ["id", "attachment_id"]
+            })
+        },
+    },
+    Tool {
         name: "get_history",
         description: "History of a work item (WEB-12) or of a project's lanes, labels, modules, and pins (WEB), newest first. Each entry has a `change` id for restore_change. `actor` keeps one actor's entries.",
         schema: || json!({"type":"object", "properties":{"id":{"type":"string"}, "actor":{"type":"string"}}, "required":["id"]}),
@@ -345,9 +387,9 @@ fn batch_call(
         .get("tool")
         .and_then(Value::as_str)
         .ok_or_else(|| CoreError::invalid("Each line is {\"tool\": …, \"args\": {…}}."))?;
-    if ["delete_task", "export_data", "import_data", "import_file"].contains(&tool) {
+    if ["delete_task", "remove_attachment", "export_data", "import_data", "import_file"].contains(&tool) {
         return Err(CoreError::invalid(format!(
-            "'{tool}' isn't batched: archive instead of deleting, and export or import on their own."
+            "'{tool}' isn't batched: archive instead of deleting, and detach, export, or import on their own."
         )));
     }
     let mut args = line.get("args").cloned().unwrap_or_else(|| json!({}));
@@ -408,6 +450,9 @@ pub fn call(store: &Arc<ProjectStore>, tool: &str, args: &Value) -> Result<Value
         "restore_task" => restore_task(store, &args),
         "link_task" => link_task(store, &args),
         "unlink_task" => unlink_task(store, &args),
+        "list_attachments" => list_attachments(store, &args),
+        "add_attachment" => add_attachment(store, &args),
+        "remove_attachment" => remove_attachment(store, &args),
         "import_file" => import_file(store, &args),
         "get_history" => get_history(store, &args),
         // Connector links are on the command only until connectors get permissions; agents see
@@ -635,11 +680,7 @@ fn find_task(store: &ProjectStore, id: &str) -> Result<(Context, TaskItem), Core
         .and_then(|(key, number)| number.parse::<i64>().ok().map(|number| (key, number)))
         .ok_or_else(|| CoreError::invalid(format!("'{id}' is not a task id. Ids look like WEB-12.")))?;
     let context = Context::load(store, project_by_key(store, key)?)?;
-    let task = store
-        .tasks(context.project.id.clone())?
-        .into_iter()
-        .chain(store.archived_tasks(context.project.id.clone())?)
-        .find(|task| task.number == number)
+    let task = crate::db::task_by_number(&store.connection(), &context.project.id, number)?
         .ok_or_else(|| CoreError::invalid(format!("No task {id}.")))?;
     Ok((context, task))
 }
@@ -929,6 +970,9 @@ fn get_task(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
                 .collect::<Vec<_>>()
         );
     }
+    let attachments = store.attachments(task.id.clone())?;
+    value["attachments"] =
+        json!(attachments.iter().map(|attachment| format_attachment_json(store, attachment)).collect::<Vec<_>>());
     value["history"] = json!(task_history(store, &task, None)?);
     Ok(value)
 }
@@ -1453,6 +1497,49 @@ fn unlink_task(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
     Ok(json!({ "unlinked": link_id }))
 }
 
+fn format_attachment_json(store: &ProjectStore, attachment: &Attachment) -> Value {
+    let path = store.attachment_path(attachment.id.clone()).ok();
+    let exists = path.as_deref().is_some_and(|p| std::fs::symlink_metadata(p).is_ok_and(|meta| meta.is_file()));
+    json!({
+        "id": attachment.id,
+        "filename": attachment.filename,
+        "mime_type": attachment.mime_type,
+        "size_bytes": attachment.size_bytes,
+        "created_at": attachment.created_at,
+        "path": path,
+        "exists": exists,
+    })
+}
+
+fn list_attachments(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
+    let (_, task) = find_task(store, &args.required("id")?)?;
+    let attachments = store.attachments(task.id)?;
+    Ok(json!(attachments.iter().map(|attachment| format_attachment_json(store, attachment)).collect::<Vec<_>>()))
+}
+
+fn add_attachment(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
+    let (_, task) = find_task(store, &args.required("id")?)?;
+    let path = args.required("path")?;
+    let filename = match args.0.get("filename") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(text)) => Some(text.clone()),
+        Some(_) => return Err(CoreError::invalid("'filename' must be a string.")),
+    };
+    let attachment = store.add_attachment(task.id, path, filename)?;
+    Ok(format_attachment_json(store, &attachment))
+}
+
+fn remove_attachment(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
+    let (_, task) = find_task(store, &args.required("id")?)?;
+    let attachment_id = args.required("attachment_id")?;
+    let attachments = store.attachments(task.id)?;
+    if !attachments.iter().any(|attachment| attachment.id == attachment_id) {
+        return Err(CoreError::not_found(&attachment_id));
+    }
+    store.remove_attachment(attachment_id.clone())?;
+    Ok(json!({ "detached": attachment_id }))
+}
+
 fn import_file(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
     let project = project_by_key(store, &args.required("project")?)?;
     let path = args.required("path")?;
@@ -1491,11 +1578,16 @@ fn import_data(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
     let replace = args.0.get("replace").and_then(Value::as_bool).unwrap_or(false);
     let mode = if replace { ImportMode::Replace } else { ImportMode::Merge };
     let summary = store.import_json(json, mode)?;
+    let files = store.restore_attachments(file.clone()).map_err(|error| CoreError::Storage {
+        message: format!("The items were imported, but some attached files couldn't be brought back: {error}"),
+    })?;
     Ok(json!({
         "imported": file,
         "mode": if replace { "replace" } else { "merge" },
         "projects": summary.projects,
         "tasks": summary.tasks,
+        "attachments_restored": files.copied,
+        "attachments_missing": files.missing,
     }))
 }
 
@@ -1830,6 +1922,26 @@ pub fn parse_command(args: &[String]) -> Result<Command, CoreError> {
             options.insert("id".into(), json!(positional[0]));
             options.insert("link_id".into(), json!(positional[1]));
             "unlink_task"
+        }
+        "attach" => {
+            need(2, "attach <ID> <PATH> [--name FILENAME]")?;
+            options.insert("id".into(), json!(positional[0]));
+            options.insert("path".into(), json!(positional[1..].join(" ")));
+            if let Some(name) = options.remove("name") {
+                options.insert("filename".into(), name);
+            }
+            "add_attachment"
+        }
+        "attachments" => {
+            exactly(1, "attachments <ID>")?;
+            options.insert("id".into(), json!(positional[0]));
+            "list_attachments"
+        }
+        "detach" => {
+            exactly(2, "detach <ID> <ATTACHMENT_ID>")?;
+            options.insert("id".into(), json!(positional[0]));
+            options.insert("attachment_id".into(), json!(positional[1]));
+            "remove_attachment"
         }
         "connect" => {
             exactly(3, "connect <ID> <CONNECTOR> <OUTSIDE_ID> [--url URL]")?;
@@ -2352,6 +2464,18 @@ mod tests {
     }
 
     #[test]
+    fn looking_up_one_task_does_not_decode_the_others() {
+        let store = store();
+        for title in ["First", "Second"] {
+            run(&store, "create_task", json!({ "project": "WEB", "title": title })).unwrap();
+        }
+        // An unreadable priority makes a whole-project lookup fail without relying on timings.
+        store.connection().execute("UPDATE task SET priority = 'unknown' WHERE number = 2", []).unwrap();
+        assert_eq!(run(&store, "get_task", json!({ "id": "WEB-1" })).unwrap()["title"], "First");
+        assert!(matches!(run(&store, "get_task", json!({ "id": "WEB-2" })), Err(CoreError::Storage { .. })));
+    }
+
+    #[test]
     fn bad_names_explain_what_exists_and_change_nothing() {
         let store = store();
         let error =
@@ -2666,6 +2790,9 @@ mod tests {
                 "restore_task",
                 "link_task",
                 "unlink_task",
+                "list_attachments",
+                "add_attachment",
+                "remove_attachment",
                 "get_history",
                 "restore_change"
             ]
@@ -2879,5 +3006,174 @@ mod tests {
         // CLI parses `openboard next WEB --label Bug`
         let parsed = parse_command(&["next".into(), "WEB".into(), "--label".into(), "Bug".into()]).unwrap();
         assert_eq!(parsed, Command::Tool("next_task", json!({ "project": "WEB", "label": "Bug" })));
+    }
+
+    #[test]
+    fn agents_attach_list_detach_and_show_attachments() {
+        let root = std::env::temp_dir().join(format!("openboard-agent-attach-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let store_path = root.join("OpenBoard.sqlite");
+        let source_a = root.join("spec.pdf");
+        let source_b = root.join("notes.txt");
+        std::fs::write(&source_a, b"%PDF-1.4 spec").unwrap();
+        std::fs::write(&source_b, b"hello world").unwrap();
+
+        let store = ProjectStore::open(store_path.to_string_lossy().into_owned()).unwrap();
+        let project = store.create_project("Website".into()).unwrap();
+        store.update_project(Project { key: "WEB".into(), ..project }).unwrap();
+        run(&store, "create_task", json!({ "project": "WEB", "title": "First" })).unwrap();
+        run(&store, "create_task", json!({ "project": "WEB", "title": "Second" })).unwrap();
+
+        // CLI parsing for attach (with and without --name), attachments, and detach.
+        let src_a_str = source_a.to_string_lossy().into_owned();
+        let src_b_str = source_b.to_string_lossy().into_owned();
+        assert_eq!(
+            parse_command(&["attach".into(), "WEB-1".into(), src_a_str.clone()]).unwrap(),
+            Command::Tool("add_attachment", json!({ "id": "WEB-1", "path": src_a_str }))
+        );
+        assert_eq!(
+            parse_command(&["attach".into(), "WEB-1".into(), src_b_str.clone(), "--name".into(), "renamed.md".into()])
+                .unwrap(),
+            Command::Tool("add_attachment", json!({ "id": "WEB-1", "path": src_b_str, "filename": "renamed.md" }))
+        );
+        assert_eq!(
+            parse_command(&argv("attach|WEB-1|/tmp/my|file.txt|--name|copy.txt")).unwrap(),
+            Command::Tool(
+                "add_attachment",
+                json!({ "id": "WEB-1", "path": "/tmp/my file.txt", "filename": "copy.txt" })
+            )
+        );
+        assert_eq!(
+            parse_command(&argv("attachments|WEB-1")).unwrap(),
+            Command::Tool("list_attachments", json!({ "id": "WEB-1" }))
+        );
+        assert_eq!(
+            parse_command(&argv("detach|WEB-1|att-123")).unwrap(),
+            Command::Tool("remove_attachment", json!({ "id": "WEB-1", "attachment_id": "att-123" }))
+        );
+        for bad in
+            ["attach", "attach|WEB-1", "attachments", "attachments|WEB-1|extra", "detach|WEB-1", "detach|WEB-1|a|b"]
+        {
+            assert!(parse_command(&argv(bad)).is_err(), "{bad}");
+        }
+
+        // Attach without --name uses basename; attach with --name renames.
+        let Command::Tool(tool, args) = parse_command(&["attach".into(), "WEB-1".into(), src_a_str.clone()]).unwrap()
+        else {
+            panic!()
+        };
+        let att1 = run(&store, tool, args).unwrap();
+        assert_eq!(att1["filename"], "spec.pdf");
+        assert_eq!(att1["mime_type"], "application/pdf");
+        assert_eq!(att1["size_bytes"], 13);
+        assert_eq!(att1["exists"], true);
+        let att1_id = att1["id"].as_str().unwrap().to_string();
+        let att1_path = std::path::PathBuf::from(att1["path"].as_str().unwrap());
+        assert_eq!(std::fs::read(&att1_path).unwrap(), b"%PDF-1.4 spec");
+        assert_eq!(att1_path.parent().unwrap().file_name().unwrap(), "attachments");
+
+        let att2 = run(&store, "add_attachment", json!({ "id": "WEB-1", "path": src_b_str, "filename": "renamed.md" }))
+            .unwrap();
+        assert_eq!(att2["filename"], "renamed.md");
+        assert_eq!(att2["mime_type"], "text/markdown");
+        assert_eq!(att2["exists"], true);
+        let att2_id = att2["id"].as_str().unwrap().to_string();
+        let att2_path = std::path::PathBuf::from(att2["path"].as_str().unwrap());
+
+        // Null filename falls back to basename; non-string filename is rejected.
+        let att3 = run(&store, "add_attachment", json!({ "id": "WEB-1", "path": src_b_str, "filename": Value::Null }))
+            .unwrap();
+        assert_eq!(att3["filename"], "notes.txt");
+        let att3_id = att3["id"].as_str().unwrap().to_string();
+        let att3_path = std::path::PathBuf::from(att3["path"].as_str().unwrap());
+        assert!(run(&store, "add_attachment", json!({ "id": "WEB-1", "path": src_b_str, "filename": 123 })).is_err());
+
+        // list_attachments and get_task include attachments with path and exists.
+        let listed = run(&store, "list_attachments", json!({ "id": "WEB-1" })).unwrap();
+        let list_arr = listed.as_array().unwrap();
+        assert_eq!(list_arr.len(), 3);
+        assert_eq!(list_arr[0]["id"], att1_id);
+        assert_eq!(list_arr[1]["id"], att2_id);
+        assert_eq!(list_arr[2]["id"], att3_id);
+        assert_eq!(run(&store, "list_attachments", json!({ "id": "WEB-2" })).unwrap(), json!([]));
+
+        let shown = run(&store, "get_task", json!({ "id": "WEB-1" })).unwrap();
+        assert_eq!(shown["attachments"], listed);
+        assert_eq!(run(&store, "get_task", json!({ "id": "WEB-2" })).unwrap()["attachments"], json!([]));
+
+        // Missing file on disk keeps its contained path and reports exists: false.
+        std::fs::remove_file(&att2_path).unwrap();
+        let listed_after_missing = run(&store, "list_attachments", json!({ "id": "WEB-1" })).unwrap();
+        assert_eq!(listed_after_missing[1]["path"], att2_path.to_string_lossy().into_owned());
+        assert_eq!(listed_after_missing[1]["exists"], false);
+        let shown_after_missing = run(&store, "get_task", json!({ "id": "WEB-1" })).unwrap();
+        assert_eq!(shown_after_missing["attachments"][1]["path"], att2_path.to_string_lossy().into_owned());
+        assert_eq!(shown_after_missing["attachments"][1]["exists"], false);
+
+        // Symlinked file inside attachments/ never leaks target path and leaves show/list usable.
+        #[cfg(unix)]
+        {
+            let outside = root.join("outside.txt");
+            std::fs::write(&outside, "secret").unwrap();
+            std::fs::remove_file(&att3_path).unwrap();
+            std::os::unix::fs::symlink(&outside, &att3_path).unwrap();
+            let listed_symlink = run(&store, "list_attachments", json!({ "id": "WEB-1" })).unwrap();
+            assert!(listed_symlink[2]["path"].is_null());
+            assert_eq!(listed_symlink[2]["exists"], false);
+            let shown_symlink = run(&store, "get_task", json!({ "id": "WEB-1" })).unwrap();
+            assert!(shown_symlink["attachments"][2]["path"].is_null());
+            assert_eq!(shown_symlink["attachments"][2]["exists"], false);
+        }
+
+        // detach refuses an attachment belonging to a different task (and unknown ids).
+        assert!(run(&store, "remove_attachment", json!({ "id": "WEB-2", "attachment_id": att1_id })).is_err());
+        assert!(att1_path.exists());
+        assert!(run(&store, "remove_attachment", json!({ "id": "WEB-1", "attachment_id": "missing-id" })).is_err());
+
+        // batch refuses remove_attachment so a later rollback can't leave a row whose file is gone.
+        let batch_err = run_batch(
+            &store,
+            &[json!({ "tool": "remove_attachment", "args": { "id": "WEB-1", "attachment_id": att1_id } })],
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(batch_err.contains("isn't batched"), "{batch_err}");
+        assert!(att1_path.exists());
+        assert_eq!(run(&store, "list_attachments", json!({ "id": "WEB-1" })).unwrap().as_array().unwrap().len(), 3);
+
+        // detach removes the owning task's attachment row and stored file.
+        let detached = run(&store, "remove_attachment", json!({ "id": "WEB-1", "attachment_id": att1_id })).unwrap();
+        assert_eq!(detached["detached"], att1_id);
+        assert!(!att1_path.exists());
+        assert_eq!(run(&store, "list_attachments", json!({ "id": "WEB-1" })).unwrap().as_array().unwrap().len(), 2);
+
+        // MCP dispatch works end-to-end and enforces required arguments.
+        let mcp_call = |name: &str, arguments: Value| {
+            let msg = json!({
+                "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                "params": { "name": name, "arguments": arguments }
+            });
+            handle_mcp(&store, &msg).unwrap()["result"].clone()
+        };
+        assert_eq!(mcp_call("add_attachment", json!({ "id": "WEB-2" }))["isError"], true);
+        assert_eq!(mcp_call("remove_attachment", json!({ "id": "WEB-2" }))["isError"], true);
+        let added_mcp = mcp_call("add_attachment", json!({ "id": "WEB-2", "path": src_a_str, "filename": "mcp.pdf" }));
+        assert_eq!(added_mcp["isError"], false, "{added_mcp}");
+        let mcp_att: Value = serde_json::from_str(added_mcp["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(mcp_att["filename"], "mcp.pdf");
+        assert_eq!(mcp_att["exists"], true);
+        let listed_mcp = mcp_call("list_attachments", json!({ "id": "WEB-2" }));
+        assert_eq!(listed_mcp["isError"], false, "{listed_mcp}");
+        let removed_mcp = mcp_call("remove_attachment", json!({ "id": "WEB-2", "attachment_id": mcp_att["id"] }));
+        assert_eq!(removed_mcp["isError"], false, "{removed_mcp}");
+        assert_eq!(run(&store, "list_attachments", json!({ "id": "WEB-2" })).unwrap(), json!([]));
+
+        // In-memory store rejects adding attachments cleanly.
+        let mem = self::store();
+        run(&mem, "create_task", json!({ "project": "WEB", "title": "Mem task" })).unwrap();
+        assert!(run(&mem, "add_attachment", json!({ "id": "WEB-1", "path": src_a_str })).is_err());
+
+        drop(store);
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }

@@ -120,6 +120,9 @@ public sealed record SettingEntry(string Id, SettingsTab Pane, string Title, str
     public static readonly SettingEntry AutomaticBackups = new(
         SettingKey.AutomaticBackups, SettingsTab.Data, "Back up automatically every day", BackupsSection,
         Keywords: "backup daily");
+    public static readonly SettingEntry BackUpAttachments = new(
+        SettingKey.BackUpAttachments, SettingsTab.Data, "Include attachments in backups", BackupsSection,
+        Keywords: "attached files images copy restore");
     public static readonly SettingEntry LastBackup = new(
         SettingKey.LastBackupAt, SettingsTab.Data, "Last backup", BackupsSection,
         Keywords: "back up now backups show restore");
@@ -142,7 +145,7 @@ public sealed record SettingEntry(string Id, SettingsTab Pane, string Title, str
             Appearance, Accent, Density, TintedOverlays, PageFrame, PageFrameWidth, PageCornerRadius, PageFrameInFullScreen,
             SidebarAutoHides, ThemeTint, SwipeBetweenProjects, SidebarShowsPlanning,
             CardStyle, ShowTaskId, ShowPriority, ShowLabels, ShowDueDate, ShowModule, ShowBacklogColumn, DoneDisplay, DoneWindow,
-            DataFile, AutomaticBackups, LastBackup, Transfer,
+            DataFile, AutomaticBackups, BackUpAttachments, LastBackup, Transfer,
             AppIconLook, AppIcon,
         })
         .ToList();

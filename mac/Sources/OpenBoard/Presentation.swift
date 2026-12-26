@@ -69,6 +69,15 @@ enum Day {
         string(from: Calendar.current.date(byAdding: .day, value: offset, to: .now) ?? .now)
     }
 
+    /// The last day of the week that holds `date`, by the person's calendar: Sunday where weeks start
+    /// on Monday, Saturday where they start on Sunday.
+    static func endOfWeek(containing date: Date = .now, calendar: Calendar = .current) -> String {
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: date),
+              let lastDay = calendar.date(byAdding: .day, value: -1, to: week.end)
+        else { return string(from: date) }
+        return string(from: lastDay)
+    }
+
     static func label(for day: String) -> String {
         switch day {
         case today: return "Today"

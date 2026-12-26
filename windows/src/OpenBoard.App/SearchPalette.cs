@@ -11,9 +11,9 @@ namespace OpenBoard.App;
 
 public sealed class SearchPalette
 {
-    private enum Section { Projects, Tasks, Modules, Actions, Settings }
+    private enum Section { Projects, Tasks, Modules, Labels, Actions, Settings }
 
-    private sealed record Item(string Id, Section Section, Project? Project = null, TaskItem? Task = null, Module? Module = null, PaletteCommand? Command = null, SettingEntry? Setting = null);
+    private sealed record Item(string Id, Section Section, Project? Project = null, TaskItem? Task = null, Module? Module = null, TaskLabel? Label = null, PaletteCommand? Command = null, SettingEntry? Setting = null);
 
     private readonly MainWindow shell;
     private readonly Button titleBarButton;
@@ -59,15 +59,22 @@ public sealed class SearchPalette
         titleBarButton.SizeChanged += (_, e) => UpdateTitleSearchLayout(e.NewSize.Width);
         titleBarButton.Click += (_, _) => Model.IsSearching = true;
 
+        var isComposing = Ui.TrackComposition(field, () =>
+        {
+            if (Model.SearchQuery != field.Text) Model.SearchQuery = field.Text;
+            if (shown) Refresh();
+        });
         field.Id("search-field");
         field.TextChanged += (_, _) =>
         {
+            if (isComposing()) return;
             if (Model.SearchQuery != field.Text) Model.SearchQuery = field.Text;
             if (shown) Refresh();
         };
         layer.TabFocusNavigation = KeyboardNavigationMode.Cycle;
         layer.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler((_, e) =>
         {
+            if (isComposing()) return;
             switch (e.Key)
             {
                 case VirtualKey.Down: Move(1); e.Handled = true; break;
@@ -202,6 +209,7 @@ public sealed class SearchPalette
         {
             var found = Model.SearchAll(query);
             items.AddRange(found.Projects.Select(project => new Item("p-" + project.Id, Section.Projects, Project: project)));
+            items.AddRange(Model.SearchLabels(query).Select(label => new Item("l-" + label.Id, Section.Labels, Label: label)));
             items.AddRange(found.Tasks.Select(task => new Item("t-" + task.Id, Section.Tasks, Task: task)));
             items.AddRange(found.Modules.Select(module => new Item("m-" + module.Id, Section.Modules, Module: module)));
         }
@@ -243,6 +251,7 @@ public sealed class SearchPalette
                 {
                     Section.Projects => "Projects",
                     Section.Tasks => "Work items",
+                    Section.Labels => "Labels",
                     Section.Modules => "Modules",
                     Section.Actions => "Actions",
                     _ => "Settings",
@@ -267,6 +276,9 @@ public sealed class SearchPalette
                 Strike(Ui.Text(task.Title, 14), task.Status == TaskStatus.Done),
                 Parts.StatusIcon(task.Status).Margin(8, 0, 8, 0),
                 ProjectBadge(Model.ProjectOf(task))),
+            { Label: { } label } => Ui.Columns("auto,*,auto",
+                Ui.Dot(Ui.Token(label.Color), 9).Width(18).Margin(0, 0, 10, 0),
+                Ui.Text(label.Name, 14), ProjectBadge(Model.ProjectWithId(label.ProjectId))),
             { Module: { } module } => Ui.Columns("auto,*,auto",
                 Ui.Icon("", 14, Ui.TextSecondary).Width(18).Margin(0, 0, 10, 0),
                 Ui.Text(module.Name, 14),
@@ -345,6 +357,10 @@ public sealed class SearchPalette
                 break;
             case { Task: { } task }:
                 Model.Open(task);
+                break;
+            case { Label: { } label }:
+                Model.Destination = Destination.Project(label.ProjectId);
+                Model.ShowWorkItems(label: label);
                 break;
             case { Module: { } module }:
                 Model.Destination = Destination.Project(module.ProjectId);

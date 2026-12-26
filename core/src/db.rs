@@ -7,8 +7,8 @@ use crate::clock::Clock;
 use crate::error::CoreError;
 use crate::feed::{self, Target};
 use crate::model::{
-    AgentSession, Cycle, DEFAULT_PROJECT_ICON, ItemLink, Lane, LinkKind, Module, OutsideLink, PROJECT_COLORS, Pin,
-    PinKind, Project, TaskChange, TaskItem, TaskLabel, TaskStatus, suggested_key,
+    AgentSession, Attachment, Cycle, DEFAULT_PROJECT_ICON, ItemLink, Lane, LinkKind, Module, OutsideLink,
+    PROJECT_COLORS, Pin, PinKind, Project, TaskChange, TaskItem, TaskLabel, TaskStatus, suggested_key,
 };
 
 pub(crate) type Migration = fn(&Connection) -> Result<(), CoreError>;
@@ -37,6 +37,7 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     ensure_task_agent,
     ensure_added_columns,
     ensure_module_archive_and_task_agent,
+    add_attachments,
 ];
 
 pub(crate) const DEFAULT_LANES: [(&str, TaskStatus); 4] = [
@@ -389,10 +390,108 @@ fn add_connector_state(conn: &Connection) -> Result<(), CoreError> {
     Ok(())
 }
 
-fn ensure_module_archive_and_task_agent(conn: &Connection) -> Result<(), CoreError> {
+pub(crate) fn ensure_module_archive_and_task_agent(conn: &Connection) -> Result<(), CoreError> {
     // Earlier builds used the previous schema version for either agent columns or module archiving.
     ensure_task_agent(conn)?;
     add_column(conn, "module", "archived", "INTEGER NOT NULL DEFAULT 0")
+}
+
+/// Local file attachments on work items. Bytes live in `attachments/<storage_key>` beside the store.
+/// Excluded from `change_feed` and `keep_deleted` in v1.
+fn add_attachments(conn: &Connection) -> Result<(), CoreError> {
+    conn.execute_batch(
+        r"
+        CREATE TABLE IF NOT EXISTS attachment (
+            id           TEXT PRIMARY KEY,
+            task_id      TEXT NOT NULL REFERENCES task(id) ON DELETE CASCADE,
+            filename     TEXT NOT NULL,
+            storage_key  TEXT NOT NULL UNIQUE,
+            mime_type    TEXT NOT NULL DEFAULT 'application/octet-stream',
+            size_bytes   INTEGER NOT NULL CHECK (size_bytes >= 0),
+            created_at   INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS attachment_by_task ON attachment (task_id, created_at, id);
+        ",
+    )?;
+    Ok(())
+}
+
+const ATTACHMENT_COLUMNS: &str = "id, task_id, filename, storage_key, mime_type, size_bytes, created_at";
+
+fn attachment_from_row(row: &Row<'_>) -> rusqlite::Result<Attachment> {
+    Ok(Attachment {
+        id: row.get(0)?,
+        task_id: row.get(1)?,
+        filename: row.get(2)?,
+        storage_key: row.get(3)?,
+        mime_type: row.get(4)?,
+        size_bytes: row.get(5)?,
+        created_at: row.get(6)?,
+    })
+}
+
+pub(crate) fn attachments(conn: &Connection, task_id: Option<&str>) -> Result<Vec<Attachment>, CoreError> {
+    let mut statement = conn.prepare_cached(&format!(
+        "SELECT {ATTACHMENT_COLUMNS} FROM attachment
+         WHERE ?1 IS NULL OR task_id = ?1
+         ORDER BY created_at ASC, id ASC"
+    ))?;
+    let rows = statement.query_map([task_id], attachment_from_row)?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+pub(crate) fn attachment(conn: &Connection, id: &str) -> Result<Attachment, CoreError> {
+    conn.query_row(&format!("SELECT {ATTACHMENT_COLUMNS} FROM attachment WHERE id = ?1"), [id], attachment_from_row)
+        .optional()?
+        .ok_or_else(|| CoreError::not_found(id))
+}
+
+pub(crate) fn attachment_by_storage_key(conn: &Connection, storage_key: &str) -> Result<Option<Attachment>, CoreError> {
+    Ok(conn
+        .query_row(
+            &format!("SELECT {ATTACHMENT_COLUMNS} FROM attachment WHERE storage_key = ?1"),
+            [storage_key],
+            attachment_from_row,
+        )
+        .optional()?)
+}
+
+pub(crate) fn attachment_keys_for_task(conn: &Connection, task_id: &str) -> Result<Vec<String>, CoreError> {
+    let mut statement = conn.prepare_cached("SELECT storage_key FROM attachment WHERE task_id = ?1")?;
+    let rows = statement.query_map([task_id], |row| row.get(0))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+pub(crate) fn attachment_keys_in_project(conn: &Connection, project_id: &str) -> Result<Vec<String>, CoreError> {
+    let mut statement = conn.prepare_cached(
+        "SELECT a.storage_key FROM attachment a JOIN task t ON t.id = a.task_id WHERE t.project_id = ?1",
+    )?;
+    let rows = statement.query_map([project_id], |row| row.get(0))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+pub(crate) fn write_attachment(conn: &Connection, attachment: &Attachment) -> Result<(), CoreError> {
+    conn.prepare_cached(&format!(
+        "INSERT INTO attachment ({ATTACHMENT_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         ON CONFLICT (id) DO UPDATE SET
+             task_id = excluded.task_id, filename = excluded.filename,
+             storage_key = excluded.storage_key, mime_type = excluded.mime_type,
+             size_bytes = excluded.size_bytes, created_at = excluded.created_at"
+    ))?
+    .execute(params![
+        attachment.id,
+        attachment.task_id,
+        attachment.filename,
+        attachment.storage_key,
+        attachment.mime_type,
+        attachment.size_bytes,
+        attachment.created_at
+    ])?;
+    Ok(())
+}
+
+pub(crate) fn delete_attachment(conn: &Connection, id: &str) -> Result<usize, CoreError> {
+    Ok(conn.prepare_cached("DELETE FROM attachment WHERE id = ?1")?.execute([id])?)
 }
 
 pub(crate) fn connector_state(conn: &Connection, connector: &str) -> Result<HashMap<String, String>, CoreError> {
@@ -1415,6 +1514,15 @@ pub(crate) fn all_tasks(conn: &Connection) -> Result<Vec<TaskItem>, CoreError> {
 pub(crate) fn task(conn: &Connection, id: &str) -> Result<TaskItem, CoreError> {
     let sql = format!("SELECT {TASK_COLUMNS} FROM task t WHERE t.id = ?1");
     conn.query_row(&sql, [id], task_from_row).optional()?.ok_or_else(|| CoreError::not_found(id))
+}
+
+/// If an import repeated a number, look through active tasks in sort order, then newest archived first.
+pub(crate) fn task_by_number(conn: &Connection, project_id: &str, number: i64) -> Result<Option<TaskItem>, CoreError> {
+    let sql = format!(
+        "SELECT {TASK_COLUMNS} FROM task t WHERE t.project_id = ?1 AND t.number = ?2
+         ORDER BY t.archived_at DESC NULLS FIRST, CASE WHEN t.archived_at IS NULL THEN t.sort_order END LIMIT 1"
+    );
+    Ok(conn.prepare_cached(&sql)?.query_row(params![project_id, number], task_from_row).optional()?)
 }
 
 pub(crate) fn write_task(conn: &Connection, task: &TaskItem) -> Result<(), CoreError> {

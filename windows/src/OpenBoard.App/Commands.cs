@@ -162,6 +162,8 @@ public static class Commands
         var task = new List<AppCommand?>
         {
             C("open-task", "Open…", "", VirtualKey.O, Ctrl, HasTask, () => WithTask(model.OpenInSheet)),
+            C("attach-file", "Attach File…", "\uE723", VirtualKey.A, CtrlShift, () => model.ShowsInspector, shell.AttachFiles),
+            C("attach-image", "Attach Local Image…", "\uEB9F", VirtualKey.G, CtrlShift, () => model.ShowsInspector, shell.AttachImage),
             C("add-link", "Add Link…", "", VirtualKey.L, Ctrl, HasTask, () => WithTask(t => model.TaskAddingLink = t)),
             C("rename-task", "Rename", "", VirtualKey.R, CtrlShift, HasTask, () => WithTask(t => model.RenamingTaskId = t.Id)),
             null,

@@ -1,8 +1,10 @@
+using System.Runtime.InteropServices;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using OpenBoard.Core;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 
 namespace OpenBoard.App;
@@ -56,9 +58,12 @@ public static class Dialogs
         var dialog = new ContentDialog { Title = "Manage Projects", CloseButtonText = "Done", DefaultButton = ContentDialogButton.Close }.Id("manage-projects");
         var list = new StackPanel { Spacing = 4 };
         var scroll = new ScrollViewer { Content = list, Height = 380, Width = 460 };
+        var dragSession = new ProjectReorderSession();
+        dialog.Closed += (_, _) => dragSession.Close();
 
         void Render()
         {
+            dragSession.Invalidate();
             list.Children.Clear();
             var all = model.AllProjects();
             var active = all.Where(project => !project.Archived).ToList();
@@ -74,15 +79,78 @@ public static class Dialogs
                 up.IsEnabled = index > 0;
                 down.IsEnabled = index < active.Count - 1;
                 var archive = Ui.Button("Archive", () => { model.ArchiveProject(project); Render(); }).Id($"manage-archive-{project.Key}");
-                list.Children.Add(Row(project, up, down, archive, Delete(project)));
+                var (row, handle) = Row(project, up, down, archive, Delete(project));
+                AllowReorder(row, handle, project.Id);
+                list.Children.Add(row);
             }
             list.Children.Add(Ui.Caption("Archived").Margin(4, 12, 0, 4));
             if (archived.Count == 0) list.Children.Add(Ui.Text("Archived projects show here.", 13, null, Ui.TextSecondary).Margin(4));
             foreach (var project in archived)
             {
                 var restore = Ui.Button("Restore", () => { model.RestoreProject(project); Render(); }).Id($"manage-restore-{project.Key}");
-                list.Children.Add(Row(project, restore, Delete(project)));
+                var (row, _) = Row(project, restore, Delete(project));
+                list.Children.Add(row);
             }
+        }
+
+        // Drag from the project's identity area and drop anywhere on another active row to reorder.
+        void AllowReorder(FrameworkElement row, FrameworkElement dragHandle, string projectId)
+        {
+            dragHandle.CanDrag = true;
+            row.AllowDrop = true;
+            long startedGeneration = 0;
+            dragHandle.DragStarting += (_, e) =>
+            {
+                startedGeneration = dragSession.BeginDrag(projectId);
+                if (startedGeneration == 0)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+                e.Data.SetText(ProjectReorderDrag.Encode(projectId));
+                e.Data.RequestedOperation = DataPackageOperation.Move;
+            };
+            dragHandle.DropCompleted += (_, _) =>
+            {
+                row.Opacity = 1;
+                dragSession.EndDrag(startedGeneration);
+            };
+            row.DragOver += (_, e) =>
+            {
+                var accept = dragSession.CanAccept(projectId, e.DataView.Contains(StandardDataFormats.Text));
+                e.AcceptedOperation = accept ? DataPackageOperation.Move : DataPackageOperation.None;
+                row.Opacity = accept ? 0.6 : 1;
+            };
+            row.DragLeave += (_, _) => row.Opacity = 1;
+            row.Drop += async (_, e) =>
+            {
+                row.Opacity = 1;
+                if (!dragSession.CanAccept(projectId, e.DataView.Contains(StandardDataFormats.Text))) return;
+                var (generation, draggingId) = dragSession.CaptureForDrop();
+                var deferral = e.GetDeferral();
+                try
+                {
+                    string text;
+                    try
+                    {
+                        text = await e.DataView.GetTextAsync();
+                    }
+                    catch (Exception error) when (error is COMException or OperationCanceledException or InvalidOperationException)
+                    {
+                        return;
+                    }
+                    if (!dragSession.IsCurrent(generation)) return;
+                    if (ProjectReorderDrag.TryResolveDrop(model.AllProjects(), draggingId, projectId, text) is not { } resolved) return;
+                    model.MoveProject(resolved.SourceId, resolved.TargetIndex);
+                    Render();
+                }
+                finally
+                {
+                    row.Opacity = 1;
+                    dragSession.EndDrag(generation);
+                    deferral.Complete();
+                }
+            };
         }
 
         Button Delete(Project project)
@@ -97,18 +165,20 @@ public static class Dialogs
             return button;
         }
 
-        static FrameworkElement Row(Project project, params UIElement[] actions)
+        static (FrameworkElement Row, FrameworkElement DragHandle) Row(Project project, params UIElement[] actions)
         {
             var buttons = Ui.Row(6, actions);
             buttons.VerticalAlignment = VerticalAlignment.Center;
-            return Ui.Card(Ui.Columns("auto,*,auto",
+            var identity = Ui.Columns("auto,*",
                 Parts.ProjectIcon(project, 22).Margin(0, 0, 12, 0),
-                Ui.Column(0, Ui.Text(project.Name, 14), Ui.Text(project.Key, 12, null, Ui.TextSecondary)),
-                buttons), 10, 6).Id($"manage-row-{project.Key}", project.Name);
+                Ui.Column(0, Ui.Text(project.Name, 14), Ui.Text(project.Key, 12, null, Ui.TextSecondary)));
+            identity.Background = Ui.Transparent;
+            var row = Ui.Card(Ui.Columns("*,auto", identity, buttons), 10, 6).Id($"manage-row-{project.Key}", project.Name);
+            return (row, identity);
         }
 
         Render();
-        dialog.Content = Ui.Column(10, scroll, Ui.Caption("Use the arrows to change the order of projects in the sidebar."));
+        dialog.Content = Ui.Column(10, scroll, Ui.Caption("Drag projects, or use the arrows, to change their order in the sidebar."));
         return dialog;
     }
 
@@ -187,6 +257,13 @@ public static class Dialogs
         };
         name.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = name.Text.Trim().Length > 0;
         dialog.PrimaryButtonClick += (_, _) => shell.Model.RenameLane(lane, name.Text);
+        return dialog;
+    }
+
+    public static ContentDialog DeleteModule(MainWindow shell, Module module)
+    {
+        var dialog = Confirmation($"Delete “{module.Name}”?", "The tasks will stay in the project without this module. You can’t undo this.", "Delete Module", true);
+        dialog.PrimaryButtonClick += (_, _) => shell.Model.DeleteModule(module);
         return dialog;
     }
 

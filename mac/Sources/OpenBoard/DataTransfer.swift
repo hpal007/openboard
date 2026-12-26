@@ -48,6 +48,9 @@ enum DataTransfer {
         let done = NSAlert()
         done.messageText = "Import Complete"
         done.informativeText = "Imported \(counted(summary.projects, "project")) and \(counted(summary.tasks, "task"))."
+        if let missing = model.restoreAttachments(importedFrom: url)?.missing, missing > 0 {
+            done.informativeText += " \(counted(missing, "attached file")) couldn’t be found."
+        }
         done.runModal()
     }
 

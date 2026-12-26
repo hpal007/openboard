@@ -148,6 +148,49 @@ struct AppCommands: Commands {
             Button(model?.isSidebarVisible == false ? "Show Sidebar" : "Hide Sidebar") { model?.toggleSidebar() }
                 .keyboardShortcut("s", modifiers: .command)
                 .disabled(model == nil)
+            let backlogIsFolded = model.flatMap { model in model.backlogLane.map(model.isFolded) } ?? false
+            Button(backlogIsFolded ? "Unfold Backlog" : "Fold Backlog") {
+                if let model, let lane = model.backlogLane { model.setFolded(!model.isFolded(lane), lanes: [lane]) }
+            }
+            .keyboardShortcut("b", modifiers: [.command, .option])
+            .disabled(!hasProject || model?.backlogLane == nil)
+            Button("Unfold All Lanes") {
+                if let model { model.setFolded(false, lanes: model.lanes) }
+            }
+            .keyboardShortcut("b", modifiers: [.command, .option, .shift])
+            .disabled(!hasProject)
+            Menu("Project Overview") {
+                ForEach(Array(OverviewStyle.allCases.enumerated()), id: \.element) { index, style in
+                    Button {
+                        model?.defaults.set(style.rawValue, forKey: SettingKey.overviewStyle)
+                        model?.projectTab = .overview
+                    } label: {
+                        if model?.defaults.choice(SettingKey.overviewStyle, default: OverviewStyle.standard) == style {
+                            Label(style.title, systemImage: "checkmark")
+                        } else {
+                            Text(style.title)
+                        }
+                    }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.option, .command])
+                }
+            }
+            .disabled(!hasProject)
+            Menu("Home Page") {
+                ForEach(Array(HomeStyle.allCases.enumerated()), id: \.element) { index, style in
+                    Button {
+                        model?.defaults.set(style.rawValue, forKey: SettingKey.homeStyle)
+                        model?.destination = .home
+                    } label: {
+                        if model?.defaults.choice(SettingKey.homeStyle, default: HomeStyle.standard) == style {
+                            Label(style.title, systemImage: "checkmark")
+                        } else {
+                            Text(style.title)
+                        }
+                    }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.control, .command])
+                }
+            }
+            .disabled(model == nil)
             Menu("Swimlanes") {
                 ForEach(Array(SwimlaneGroup.allCases.enumerated()), id: \.element) { index, group in
                     let selected = model?.defaults.choice(SettingKey.swimlanes, default: SwimlaneGroup.none) == group
@@ -186,6 +229,9 @@ struct AppCommands: Commands {
                 .disabled(selectedTask == nil)
             Button("Add Link…") { if let model, let selectedTask { model.taskAddingLink = selectedTask } }
                 .keyboardShortcut("l")
+                .disabled(selectedTask == nil)
+            Button("Attach File…") { if let model, let selectedTask { model.chooseAttachments(for: selectedTask) } }
+                .keyboardShortcut("a", modifiers: [.command, .shift])
                 .disabled(selectedTask == nil)
             Divider()
             Button("Move to Next Lane") { moveSelectedTask(by: 1) }

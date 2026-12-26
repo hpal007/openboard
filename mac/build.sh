@@ -121,6 +121,7 @@ cp "$bin" "$app/Contents/MacOS/$name"
 # Symbols are only for debugging; nothing looks them up at run time. Dropping them halves the app.
 [[ $config == release ]] && /usr/bin/strip "$app/Contents/MacOS/$name"
 cp "$icon" "$app/Contents/Resources/AppIcon.icns"
+cp -R Resources/TilePictures "$app/Contents/Resources/"
 # The command agents use (`openboard help`): a link to the app's own executable, which runs the
 # command when started under that name (Entry.swift), so the core ships once. Helpers/, not MacOS/:
 # the disk ignores case, and MacOS/openboard would overwrite MacOS/OpenBoard.
@@ -148,12 +149,8 @@ mkdir -p "${cli_link:h}"
 
 if [[ " $* " == *" --dmg "* ]]; then
   mkdir -p "$dist"
-  stage=$(mktemp -d)
-  cp -R "$app" "$stage/"
-  ln -s /Applications "$stage/Applications"
   dmg="$dist/$name-$version.dmg"
-  hdiutil create -quiet -volname "$name" -srcfolder "$stage" -ov -format UDZO "$dmg"
-  rm -rf "$stage"
+  "$here/tools/make_dmg.sh" "$app" "$dmg" "$name" "$scratch"
   echo "wrote ${dmg#$root/} ($(du -h "$dmg" | cut -f1))"
 fi
 

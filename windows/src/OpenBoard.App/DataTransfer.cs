@@ -87,10 +87,12 @@ public static class DataTransfer
             _ => null,
         };
         if (mode is not { } chosen || shell.Model.ImportJson(json, chosen) is not { } summary) return;
+        var missing = shell.Model.RestoreAttachments(path)?.Missing ?? 0;
+        var note = missing > 0 ? $" {Day.Counted(missing, "attached file")} couldn’t be found." : "";
         await shell.ShowDialog(new ContentDialog
         {
             Title = "Import Complete",
-            Content = $"Imported {Day.Counted(summary.Projects, "project")} and {Day.Counted(summary.Tasks, "task")}.",
+            Content = $"Imported {Day.Counted(summary.Projects, "project")} and {Day.Counted(summary.Tasks, "task")}.{note}",
             CloseButtonText = "OK",
             DefaultButton = ContentDialogButton.Close,
         }.Id("import-complete"));

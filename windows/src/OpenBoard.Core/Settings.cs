@@ -26,11 +26,13 @@ public static class SettingKey
     public const string NewTaskPosition = "newTaskPosition";
     public const string ConfirmDeletes = "confirmDeletes";
     public const string AutomaticBackups = "automaticBackups";
+    public const string BackUpAttachments = "backUpAttachments";
     public const string LastBackupAt = "lastBackupAt";
     public const string SettingsTab = "settingsTab";
     public const string SwipeBetweenProjects = "swipeBetweenProjects";
     public const string ThemeTint = "themeTint";
     public const string SidebarShowsPlanning = "sidebarShowsPlanning";
+    public const string InspectorWidth = "inspectorWidth";
     public const string SidebarWidth = "sidebarWidth";
     public const string FoldedSidebarSections = "foldedSidebarSections";
     public const string SidebarAutoHides = "sidebarAutoHides";
@@ -41,6 +43,18 @@ public static class SettingKey
     public const string PageCornerRadius = "pageCornerRadius";
     public const string PageFrameInFullScreen = "pageFrameInFullScreen";
     public const string WindowBounds = "windowBounds";
+}
+
+public static class Inspector
+{
+    public const double DefaultWidth = 356;
+    /// Narrower, and the due date no longer fits beside its buttons.
+    public const double MinWidth = 320;
+    /// The board keeps at least this much.
+    private const double PageWidth = 400;
+
+    public static double Width(double preferred, double available) =>
+        Math.Clamp(preferred, MinWidth, Math.Max(MinWidth, available - PageWidth));
 }
 
 public static class Sidebar
@@ -103,9 +117,11 @@ public sealed class AppSettings
         [SettingKey.NewTaskPosition] = "bottom",
         [SettingKey.ConfirmDeletes] = true,
         [SettingKey.AutomaticBackups] = true,
+        [SettingKey.BackUpAttachments] = true,
         [SettingKey.SwipeBetweenProjects] = true,
         [SettingKey.ThemeTint] = "window",
         [SettingKey.SidebarShowsPlanning] = true,
+        [SettingKey.InspectorWidth] = Inspector.DefaultWidth,
         [SettingKey.SidebarWidth] = Sidebar.DefaultWidth,
         [SettingKey.FoldedSidebarSections] = "",
         [SettingKey.SidebarAutoHides] = true,

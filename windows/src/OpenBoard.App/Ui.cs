@@ -174,6 +174,22 @@ public static class Ui
         return element;
     }
 
+    /// Tracks whether an input method is composing uncommitted text in <paramref name="box"/>.
+    public static Func<bool> TrackComposition(TextBox box, Action? onCompleted = null)
+    {
+        var guard = new CompositionGuard();
+        box.TextCompositionStarted += (_, _) => guard.Begin();
+        box.TextCompositionEnded += (_, _) =>
+        {
+            if (guard.End()) onCompleted?.Invoke();
+        };
+        box.LostFocus += (_, _) =>
+        {
+            if (guard.LoseFocus()) onCompleted?.Invoke();
+        };
+        return () => guard.IsComposing;
+    }
+
     public static T Margin<T>(this T element, double left, double top, double right, double bottom) where T : FrameworkElement
     {
         element.Margin = new Thickness(left, top, right, bottom);
@@ -499,3 +515,4 @@ public static class Accent
         resources["SystemAccentColorDark3"] = Ui.Darken(color, 0.6);
     }
 }
+

@@ -1,4 +1,5 @@
 import AppKit
+import OpenBoardCore
 import SwiftUI
 
 enum SettingKey {
@@ -15,20 +16,32 @@ enum SettingKey {
     static let showLabels = "showLabels"
     static let showModule = "showModule"
     static let showBacklogColumn = "showBacklogColumn"
+    static let foldedLanes = "foldedLanes"
     static let workLayout = "workLayout"
     static let doneWindow = "doneWindow"
     static let swimlanes = "swimlanes"
     static let launchPage = "launchPage"
+    static let homeStyle = "homeStyle"
+    static let homeShape = "homeShape"
+    static let overviewStyle = "overviewStyle"
+    static let tileArt = "tileArt"
+    static let tilePictures = "tilePictures"
+    static let tileColoring = "tileColoring"
+    static let tileColors = "tileColors"
+    static let tileColor = "tileColor"
+    static let homeGroup = "homeGroup"
     static let lastProjectID = "lastProjectID"
     static let newTaskPosition = "newTaskPosition"
     static let confirmDeletes = "confirmDeletes"
     static let automaticBackups = "automaticBackups"
+    static let backUpAttachments = "backUpAttachments"
     static let lastBackupAt = "lastBackupAt"
     static let settingsTab = "settingsTab"
     static let swipeBetweenProjects = "swipeBetweenProjects"
     static let themeTint = "themeTint"
     static let sidebarShowsPlanning = "sidebarShowsPlanning"
     static let sidebarWidth = "sidebarWidth"
+    static let taskPanelWidth = "taskPanelWidth"
     static let foldedSidebarSections = "foldedSidebarSections"
     static let sidebarAutoHides = "sidebarAutoHides"
     static let cardStyle = "cardStyle"
@@ -53,17 +66,26 @@ enum SettingKey {
             showLabels: true,
             showModule: true,
             showBacklogColumn: true,
+            foldedLanes: "",
             workLayout: WorkLayout.kanban.rawValue,
             doneWindow: DoneWindow.month.rawValue,
             swimlanes: SwimlaneGroup.none.rawValue,
             launchPage: LaunchPage.lastProject.rawValue,
+            homeStyle: HomeStyle.standard.rawValue,
+            homeShape: HomeShape.rounded.rawValue,
+            overviewStyle: OverviewStyle.standard.rawValue,
+            tileArt: TileArtStyle.pictures.rawValue,
+            tileColoring: TileColoring.type.rawValue,
+            homeGroup: HomeGroup.time.rawValue,
             newTaskPosition: NewTaskPosition.bottom.rawValue,
             confirmDeletes: true,
             automaticBackups: true,
+            backUpAttachments: true,
             swipeBetweenProjects: true,
             themeTint: ThemeTint.window.rawValue,
             sidebarShowsPlanning: true,
             sidebarWidth: Sidebar.defaultWidth,
+            taskPanelWidth: TaskPanel.defaultWidth,
             foldedSidebarSections: "",
             sidebarAutoHides: true,
             cardStyle: SurfaceStyle.glass.rawValue,
@@ -73,6 +95,23 @@ enum SettingKey {
             pageCornerRadius: PageFrame.defaultCornerRadius,
             pageFrameInFullScreen: FullScreenFrame.keep.rawValue,
         ])
+    }
+}
+
+/// The lanes folded on the Kanban board, by id, so every project has its own.
+struct FoldedLanes: RawRepresentable, Equatable {
+    private(set) var ids: Set<String>
+
+    init(rawValue: String = "") {
+        ids = Set(rawValue.split(separator: ",").map(String.init))
+    }
+
+    var rawValue: String { ids.sorted().joined(separator: ",") }
+
+    func contains(_ lane: Lane) -> Bool { ids.contains(lane.id) }
+
+    mutating func set(_ lane: Lane, folded: Bool) {
+        if folded { ids.insert(lane.id) } else { ids.remove(lane.id) }
     }
 }
 
@@ -173,6 +212,95 @@ enum DoneWindow: String, CaseIterable, Identifiable {
         case .all: nil
         }
         return days.map { Int64((Date.now.timeIntervalSince1970 - $0 * 86_400) * 1000) }
+    }
+}
+
+/// How Home lays out the work of every project.
+enum HomeStyle: String, CaseIterable, Identifiable {
+    case day, week, focus, cards
+
+    static let standard = HomeStyle.day
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .day: "Day"
+        case .week: "Week"
+        case .focus: "Focus"
+        case .cards: "Cards"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .day: "sun.max"
+        case .week: "calendar"
+        case .focus: "scope"
+        case .cards: "rectangle.3.group"
+        }
+    }
+}
+
+/// How the Day page on Home groups the work: by when it is due, or by project.
+enum HomeGroup: String, CaseIterable, Identifiable {
+    case time, project
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .time: "When"
+        case .project: "Project"
+        }
+    }
+}
+
+/// How a project's Overview tells how it is going.
+enum OverviewStyle: String, CaseIterable, Identifiable {
+    case tiles, map, story, cards
+
+    static let standard = OverviewStyle.tiles
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .tiles: "Tiles"
+        case .map: "Map"
+        case .story: "Story"
+        case .cards: "Cards"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .tiles: "square.grid.3x3"
+        case .map: "tablecells"
+        case .story: "point.topleft.down.to.point.bottomright.curvepath"
+        case .cards: "rectangle.3.group"
+        }
+    }
+}
+
+/// Whether the fields of color on Home and Overview have round corners and air around them, or fill the page to its edges.
+enum HomeShape: String, CaseIterable, Identifiable {
+    case rounded, full
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .rounded: "Rounded"
+        case .full: "Edge to edge"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .rounded: "rectangle.roundedtop"
+        case .full: "rectangle.fill"
+        }
     }
 }
 

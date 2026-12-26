@@ -126,4 +126,22 @@ public class StoreTests
         SeedData.FillIfEmpty(temp.Store);
         Assert.Equal(3, temp.Store.Projects(true).Count);
     }
+
+    [Fact]
+    public void UpdateTaskFromKeepsConcurrentEditsToOtherFields()
+    {
+        using var temp = new TempStore(seeded: true);
+        var project = temp.Store.Projects(false)[0];
+        var original = temp.Store.Tasks(project.Id)[0];
+
+        using (var agent = ProjectStore.Open(temp.Path))
+        {
+            agent.UpdateTask(original with { Priority = Priority.Urgent, DueDate = "2026-12-31" });
+        }
+
+        var patched = temp.Store.UpdateTaskFrom(original, original with { Title = "Edited from UI" });
+        Assert.Equal("Edited from UI", patched.Title);
+        Assert.Equal(Priority.Urgent, patched.Priority);
+        Assert.Equal("2026-12-31", patched.DueDate);
+    }
 }

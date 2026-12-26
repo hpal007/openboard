@@ -7,7 +7,7 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 use gtk4 as gtk;
-use openboard_core::{AgentSession, Lane, PinKind, Priority, Project, TaskItem, TaskStatus};
+use openboard_core::{AgentSession, Lane, PinKind, Priority, Project, SwimlaneMove, TaskItem, TaskStatus};
 
 use crate::ui::{self, Glyph, Item, Rgb};
 use crate::{A, Filter, State, View, dialogs};
@@ -168,6 +168,11 @@ fn chips(s: &State, task: &TaskItem) -> Vec<(gtk::Box, i32)> {
         let class = if is_overdue(task, &ui::today()) { "overdue" } else { "" };
         chips.push(ui::chip(Some(ui::glyph(Glyph::Icon("calendar"), 12)), &ui::due_text(due), class));
     }
+    if s.blocked.contains(&task.id) {
+        let (chip, width) = ui::chip(Some(ui::glyph(Glyph::Icon("alert"), 12)), "Blocked", "blocked");
+        chip.set_tooltip_text(Some("Waiting for an unfinished work item"));
+        chips.push((chip, width));
+    }
     if task.agent_session.holds() {
         let blocked = task.agent_session == AgentSession::Blocked;
         let icon = if blocked { "alert" } else { "spark" };
@@ -189,6 +194,11 @@ fn task_items(app: &A, task: &TaskItem) -> Vec<Item> {
         items.push(ui::item(&format!("Move to {}", lane.name), move || {
             a.act(a.store.move_task(id.clone(), lane_id.clone(), end));
         }));
+    }
+    if let Some(project) = s.projects.iter().find(|p| p.id == task.project_id) {
+        let id = task_id(&project.key, task);
+        let clipboard = app.win.clipboard();
+        items.push(ui::item("Copy task ID", move || clipboard.set_text(&id)));
     }
     let pinned = s.pins.iter().any(|p| p.kind == PinKind::Task && p.item_id == task.id);
     let (a, id) = (app.clone(), task.id.clone());
@@ -222,11 +232,18 @@ fn task_items(app: &A, task: &TaskItem) -> Vec<Item> {
     items
 }
 
-fn task_id(key: &str, task: &TaskItem) -> String {
+pub(crate) fn task_id(key: &str, task: &TaskItem) -> String {
     format!("{key}-{}", task.number)
 }
 
-fn card(app: &A, s: &State, key: &str, task: &TaskItem) -> gtk::Box {
+#[derive(Clone, glib::Boxed)]
+#[boxed_type(name = "OpenBoardCardDrag")]
+struct CardDrag {
+    id: String,
+    source: Option<SwimlaneMove>,
+}
+
+fn card(app: &A, s: &State, key: &str, task: &TaskItem, row: Option<&SwimlaneMove>) -> gtk::Box {
     let card = ui::tab_stop(gtk::Orientation::Vertical, 7);
     card.add_css_class("ob-card");
     if s.selected.as_ref() == Some(&task.id) {
@@ -249,15 +266,19 @@ fn card(app: &A, s: &State, key: &str, task: &TaskItem) -> gtk::Box {
 
     let (a, id) = (app.clone(), task.id.clone());
     ui::on_click(&card, move || a.select(Some(id.clone())));
-    let (a, t, target) = (app.clone(), task.clone(), card.clone());
-    ui::on_right_click(&card, move |x, y| ui::context_menu(&target, x, y, task_items(&a, &t)));
+    let (a, t, target) = (app.clone(), task.clone(), card.downgrade());
+    ui::on_right_click(&card, move |x, y| {
+        if let Some(target) = target.upgrade() {
+            ui::context_menu(&target, x, y, task_items(&a, &t));
+        }
+    });
 
     let drag = gtk::DragSource::new();
     drag.set_actions(gdk::DragAction::MOVE);
-    drag.set_content(Some(&gdk::ContentProvider::for_value(&task.id.to_value())));
-    let source = card.clone();
+    let payload = CardDrag { id: task.id.clone(), source: row.cloned() };
+    drag.set_content(Some(&gdk::ContentProvider::for_value(&payload.to_value())));
     drag.connect_drag_begin(move |drag, _| {
-        drag.set_icon(Some(&gtk::WidgetPaintable::new(Some(&source))), 20, 20);
+        drag.set_icon(Some(&gtk::WidgetPaintable::new(drag.widget().as_ref())), 20, 20);
     });
     card.add_controller(drag);
     card
@@ -329,12 +350,7 @@ fn column(app: &A, s: &State, key: &str, lane: &Lane) -> gtk::Box {
     column.set_size_request(304, -1);
     let visible = shown(s, lane);
 
-    let cards = ui::vbox(8);
-    let widgets: Rc<Vec<(String, gtk::Box)>> =
-        Rc::new(visible.iter().map(|task| (task.id.clone(), card(app, s, key, task))).collect());
-    for (_, widget) in widgets.iter() {
-        cards.append(widget);
-    }
+    let cards = lane_cards(app, s, key, lane, &visible, &column, None);
 
     // "New task" turns into a field in place; Return adds the item, leaving the field puts the row back.
     let at_top = Rc::new(Cell::new(false));
@@ -370,14 +386,7 @@ fn column(app: &A, s: &State, key: &str, lane: &Lane) -> gtk::Box {
     entry.add_controller(focus);
     cards.append(&stack);
 
-    let head = ui::hbox(8);
-    head.set_margin_start(6);
-    head.append(&ui::glyph(Glyph::Status(lane.status), 16));
-    head.append(&ui::lbl(&lane.name, "strong"));
-    head.append(&ui::lbl(&visible.len().to_string(), "count"));
-    head.append(&ui::spacer());
-    head.append(&ui::button(&ui::icon("plus"), "bare", "New task at the top", move || start(true)));
-    head.append(&ui::menu_button(&ui::icon("dots"), "Lane", lane_items(app, s, lane)));
+    let head = lane_header(app, s, lane, visible.len(), move || start(true));
     column.append(&head);
     let scroller = gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)
@@ -387,11 +396,42 @@ fn column(app: &A, s: &State, key: &str, lane: &Lane) -> gtk::Box {
         .build();
     column.append(&scroller);
 
+    column
+}
+
+fn lane_header(app: &A, s: &State, lane: &Lane, count: usize, add: impl Fn() + 'static) -> gtk::Box {
+    let head = ui::hbox(8);
+    head.set_margin_start(6);
+    head.append(&ui::glyph(Glyph::Status(lane.status), 16));
+    head.append(&ui::lbl(&lane.name, "strong"));
+    head.append(&ui::lbl(&count.to_string(), "count"));
+    head.append(&ui::spacer());
+    head.append(&ui::button(&ui::icon("plus"), "bare", "New task", add));
+    head.append(&ui::menu_button(&ui::icon("dots"), "Lane", lane_items(app, s, lane)));
+    head
+}
+
+fn lane_cards(
+    app: &A,
+    s: &State,
+    key: &str,
+    lane: &Lane,
+    visible: &[&TaskItem],
+    column: &gtk::Box,
+    row: Option<SwimlaneMove>,
+) -> gtk::Box {
+    let cards = ui::vbox(8);
+    let widgets: Vec<_> = visible.iter().map(|task| (task.id.clone(), card(app, s, key, task, row.as_ref()))).collect();
+    for (_, widget) in &widgets {
+        cards.append(widget);
+    }
+
     // A card dropped on the lane lands before the first card whose middle is below the pointer.
-    let drop = gtk::DropTarget::new(glib::types::Type::STRING, gdk::DragAction::MOVE);
-    let (a, lane_id, target) = (app.clone(), lane.id.clone(), column.clone());
-    drop.connect_drop(move |_, value, _, y| {
-        let Ok(id) = value.get::<String>() else { return false };
+    let drop = gtk::DropTarget::new(CardDrag::static_type(), gdk::DragAction::MOVE);
+    let (a, lane_id) = (app.clone(), lane.id.clone());
+    drop.connect_drop(move |drop, value, _, y| {
+        let Some(target) = drop.widget() else { return false };
+        let Ok(CardDrag { id, source }) = value.get::<CardDrag>() else { return false };
         let others: Vec<&(String, gtk::Box)> = widgets.iter().filter(|(other, _)| *other != id).collect();
         let above = others
             .iter()
@@ -409,18 +449,22 @@ fn column(app: &A, s: &State, key: &str, lane: &Lane) -> gtk::Box {
                 None => whole.len(),
             }
         };
-        a.act(a.store.move_task(id, lane_id.clone(), index as u32));
-        true
+        let change = row_change(source, row.clone());
+        a.act(a.store.move_task_to_swimlane(id, lane_id.clone(), index as u32, change)).is_some()
     });
-    let enter = column.clone();
-    drop.connect_enter(move |_, _, _| {
-        enter.add_css_class("ob-drop");
+    drop.connect_enter(|drop, _, _| {
+        if let Some(cell) = drop.widget() {
+            cell.add_css_class("ob-drop");
+        }
         gdk::DragAction::MOVE
     });
-    let leave = column.clone();
-    drop.connect_leave(move |_| leave.remove_css_class("ob-drop"));
+    drop.connect_leave(|drop| {
+        if let Some(cell) = drop.widget() {
+            cell.remove_css_class("ob-drop");
+        }
+    });
     column.add_controller(drop);
-    column
+    cards
 }
 
 fn check(list: &gtk::Box, text: &str, on: bool) -> gtk::CheckButton {
@@ -516,6 +560,8 @@ fn display_menu(app: &A, s: &State) -> gtk::MenuButton {
         .collect();
     let backlog = check(&list, "Backlog column", s.backlog_column);
     backlog.set_margin_top(8);
+    list.append(&ui::lbl("Swimlanes", "section"));
+    let groups = picker(&list, &["None", "Module", "Priority", "Label"], s.swimlanes);
     list.append(&ui::lbl("Cards", "section"));
     let cards = picker(&list, &["Liquid Glass", "Solid"], s.solid as usize);
     list.append(&ui::lbl("Density", "section"));
@@ -534,18 +580,19 @@ fn display_menu(app: &A, s: &State) -> gtk::MenuButton {
         let new = (
             flags,
             backlog.is_active(),
+            groups.selected() as usize,
             density.selected() == 1,
             cards.selected() == 1,
             DAYS[(done.selected() as usize).min(2)],
         );
         let old = {
             let s = a.st.borrow();
-            (s.show, s.backlog_column, s.dense, s.solid, s.done_days)
+            (s.show, s.backlog_column, s.swimlanes, s.dense, s.solid, s.done_days)
         };
         if new != old {
             {
                 let mut s = a.st.borrow_mut();
-                (s.show, s.backlog_column, s.dense, s.solid, s.done_days) = new;
+                (s.show, s.backlog_column, s.swimlanes, s.dense, s.solid, s.done_days) = new;
             }
             a.save_settings();
             a.refresh();
@@ -582,7 +629,133 @@ fn items_bar(app: &A, s: &State) -> gtk::Box {
     bar("layers", "Work items", count, trailing)
 }
 
+// A multi-label card can occur in several rows. Replace only the label it was dragged from.
+fn row_change(source: Option<SwimlaneMove>, mut target: Option<SwimlaneMove>) -> Option<SwimlaneMove> {
+    if source == target {
+        return None;
+    }
+    if let (Some(SwimlaneMove::Label { to_label_id, .. }), Some(SwimlaneMove::Label { from_label_id, .. })) =
+        (source, &mut target)
+    {
+        *from_label_id = to_label_id;
+    }
+    target
+}
+
+#[test]
+fn dragging_between_labels_replaces_only_the_source_label() {
+    let label = |id: &str| Some(SwimlaneMove::Label { from_label_id: None, to_label_id: Some(id.into()) });
+    assert_eq!(row_change(label("a"), label("a")), None);
+    assert_eq!(
+        row_change(label("a"), label("b")),
+        Some(SwimlaneMove::Label { from_label_id: Some("a".into()), to_label_id: Some("b".into()) })
+    );
+}
+
+fn swimlanes(s: &State) -> Vec<(String, SwimlaneMove)> {
+    use SwimlaneMove::*;
+    match s.swimlanes {
+        1 => s
+            .modules
+            .iter()
+            .map(|m| (m.name.clone(), Module { module_id: Some(m.id.clone()) }))
+            .chain([("No module".into(), Module { module_id: None })])
+            .collect(),
+        2 => ui::PRIOS.into_iter().map(|priority| (ui::prio_title(priority).into(), Priority { priority })).collect(),
+        3 => s
+            .labels
+            .iter()
+            .map(|l| (l.name.clone(), Label { from_label_id: None, to_label_id: Some(l.id.clone()) }))
+            .chain([("No label".into(), Label { from_label_id: None, to_label_id: None })])
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn in_row(task: &TaskItem, row: &SwimlaneMove) -> bool {
+    match row {
+        SwimlaneMove::Module { module_id } => task.module_id == *module_id,
+        SwimlaneMove::Priority { priority } => task.priority == *priority,
+        SwimlaneMove::Label { to_label_id: Some(id), .. } => task.label_ids.contains(id),
+        SwimlaneMove::Label { to_label_id: None, .. } => task.label_ids.is_empty(),
+    }
+}
+
+fn grouped_board(app: &A, s: &State, project: &Project) -> gtk::Widget {
+    let lanes: Vec<_> = s
+        .lanes
+        .iter()
+        .filter(|l| s.backlog_column || l.status != TaskStatus::Backlog)
+        .map(|lane| (lane, shown(s, lane)))
+        .collect();
+    let content = ui::vbox(12);
+    content.set_margin_top(14);
+    content.set_margin_start(14);
+    content.set_margin_end(14);
+    let headers = ui::hbox(14);
+    headers.set_homogeneous(true);
+    for (lane, tasks) in &lanes {
+        let (a, id) = (app.clone(), lane.id.clone());
+        let header = lane_header(app, s, lane, tasks.len(), move || dialogs::new_task(&a, Some(id.clone())));
+        header.set_width_request(304);
+        headers.append(&header);
+    }
+    content.append(&headers);
+    let rows = ui::vbox(12);
+    rows.set_margin_bottom(14);
+    for (title, row) in swimlanes(s) {
+        let cells = ui::hbox(14);
+        cells.set_homogeneous(true);
+        let mut count = 0;
+        for (lane, tasks) in &lanes {
+            let visible: Vec<_> = tasks.iter().copied().filter(|task| in_row(task, &row)).collect();
+            count += visible.len();
+            let cell = ui::vbox(0);
+            cell.add_css_class("ob-lane");
+            cell.set_size_request(304, 52);
+            if visible.is_empty() {
+                cell.append(&ui::lbl("Empty", "dim small"));
+            }
+            cell.append(&lane_cards(app, s, &project.key, lane, &visible, &cell, Some(row.clone())));
+            cells.append(&cell);
+        }
+        cells.set_margin_top(6);
+        let key = (project.id.clone(), row);
+        let expander = gtk::Expander::new(None);
+        let label = ui::hbox(8);
+        label.append(&ui::lbl(&title, "strong"));
+        label.append(&ui::lbl(&count.to_string(), "count"));
+        expander.set_label_widget(Some(&label));
+        expander.set_child(Some(&cells));
+        expander.set_expanded(!s.collapsed_rows.contains(&key));
+        let weak = Rc::downgrade(app);
+        expander.connect_expanded_notify(move |expander| {
+            if let Some(a) = weak.upgrade() {
+                let mut s = a.st.borrow_mut();
+                if expander.is_expanded() {
+                    s.collapsed_rows.retain(|item| item != &key);
+                } else {
+                    s.collapsed_rows.push(key.clone());
+                }
+            }
+        });
+        rows.append(&expander);
+    }
+    let vertical = scrolled(app, "swimlanes", &rows);
+    vertical.set_vexpand(true);
+    content.append(&vertical);
+    gtk::ScrolledWindow::builder()
+        .vscrollbar_policy(gtk::PolicyType::Never)
+        .hadjustment(&app.adjustment("board"))
+        .child(&content)
+        .build()
+        .upcast()
+}
+
 fn board(app: &A, s: &State, project: &Project) -> gtk::Widget {
+    if s.swimlanes != 0 {
+        return grouped_board(app, s, project);
+    }
     let lanes = ui::hbox(14);
     lanes.set_margin_top(14);
     lanes.set_margin_bottom(14);

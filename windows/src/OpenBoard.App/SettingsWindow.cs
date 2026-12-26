@@ -65,13 +65,18 @@ public sealed class SettingsWindow : Window
 
         searchBox.Id("settings-search", "Search settings");
         searchBox.Margin = new Thickness(12, 8, 12, 8);
+        var isSearchComposing = Ui.TrackComposition(searchBox, () =>
+        {
+            if (!suppressSearch) Render();
+        });
         searchBox.TextChanged += (_, _) =>
         {
-            if (suppressSearch) return;
+            if (suppressSearch || isSearchComposing()) return;
             Render();
         };
         searchBox.KeyDown += (_, e) =>
         {
+            if (isSearchComposing()) return;
             if (e.Key == VirtualKey.Enter)
             {
                 var first = SettingEntry.Matching(searchBox.Text).FirstOrDefault();
@@ -496,6 +501,11 @@ public sealed class SettingsWindow : Window
         yield return Heading("Backups");
         yield return Card(SettingEntry.AutomaticBackups, $"Backups are JSON exports kept next to your data. The newest {Backups.Kept} are kept.",
             Switch(SettingKey.AutomaticBackups, "setting-backups"), "");
+        var attachments = Card(SettingEntry.BackUpAttachments, "Also keeps a copy of each attached file.",
+            Switch(SettingKey.BackUpAttachments, "setting-backup-attachments"));
+        ToolTipService.SetToolTip(attachments, "Importing a backup then brings back files you deleted. The copy of a deleted file "
+            + "is kept until the last backup that includes it is removed.");
+        yield return attachments;
         var last = Backups.LastBackup(Settings) is { } when ? when.ToString("g", CultureInfo.CurrentCulture) : "Never";
         var show = Ui.Button("Show Backups", () =>
         {
@@ -503,10 +513,9 @@ public sealed class SettingsWindow : Window
             Directory.CreateDirectory(folder);
             Explorer.Open(folder);
         }).Id("setting-show-backups");
-        var now = Ui.Button("Back Up Now", () =>
-        {
-            if (Backups.BackUp(Model)) Render();
-        }, accent: true).Id("setting-back-up-now");
+        // The new time of the last backup draws the page again (OnSettingChanged).
+        var now = Ui.Button("Back Up Now", () => _ = Backups.BackUpAsync(Model.StorePath, Settings,
+            message => shell.DispatcherQueue.TryEnqueue(() => Model.ErrorMessage = message)), accent: true).Id("setting-back-up-now");
         yield return Card(SettingEntry.LastBackup, last, Ui.Row(8, show, now));
         yield return Heading("Move your data");
         var import = Ui.Button("Import…", () => _ = DataTransfer.Import(shell, this)).Id("setting-import");

@@ -1,6 +1,9 @@
 //! Everything that opens over the window: prompts, the work item and project forms, Settings,
 //! the Ctrl K bar, export, and import.
 
+mod connector_settings;
+pub(crate) mod links;
+
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -130,7 +133,9 @@ pub fn new_task(app: &A, lane: Option<String>) {
     title.set_placeholder_text(Some("Title"));
     body.append(&title);
     let notes = gtk::TextView::new();
-    crate::markdown::attach(&notes);
+    let copy_code = crate::markdown::attach(&notes);
+    copy_code.set_halign(gtk::Align::End);
+    body.append(&copy_code);
     notes.set_wrap_mode(gtk::WrapMode::WordChar);
     notes.add_css_class("ob-notes");
     notes.set_size_request(-1, 110);
@@ -398,6 +403,87 @@ pub fn project_items(app: &A, project: &Project) -> Vec<Item> {
     items
 }
 
+fn connectors(app: &A, parent: &gtk::Window) {
+    use openboard_core::connector::app::ConnectorHub;
+
+    let (window, body) = modal(app, "Connectors", 460);
+    window.set_transient_for(Some(parent));
+    let hub = ConnectorHub::new(app.store.clone(), app.store_path.clone());
+    let rows = ui::vbox(12);
+    match hub.list() {
+        Err(error) => rows.append(&ui::wrapped(&error.to_string(), "dim", 48)),
+        Ok(list) if list.is_empty() => rows.append(&ui::wrapped(
+            "No connectors installed. Add one with openboard connector add FOLDER.",
+            "dim",
+            48,
+        )),
+        Ok(list) => {
+            for item in list {
+                let row = ui::hbox(8);
+                let details = ui::vbox(3);
+                details.set_hexpand(true);
+                let state = if item.enabled { "Enabled" } else { "Disabled" };
+                details.append(&ui::lbl(&format!("{} · {state}", item.name), "strong"));
+                let message =
+                    if item.missing.is_empty() { item.attention } else { format!("Needs {}", item.missing.join(", ")) };
+                let status = ui::wrapped(&message, "dim small", 32);
+                status.set_visible(!message.is_empty());
+                details.append(&status);
+                row.append(&details);
+                let run = gtk::Button::with_label("Run now");
+                run.set_sensitive(item.enabled && item.missing.is_empty() && item.mode != "always");
+                run.set_valign(gtk::Align::Center);
+                let store = app.store_path.clone();
+                run.connect_clicked(move |button| {
+                    status.set_visible(true);
+                    let Ok(exe) = std::env::current_exe() else {
+                        status.set_text("Cannot locate OpenBoard.");
+                        return;
+                    };
+                    // Use the same CLI and store as the desktop app, without starting a scheduler.
+                    let process = gio::Subprocess::newv(
+                        &[
+                            exe.as_os_str(),
+                            "--store".as_ref(),
+                            store.as_ref(),
+                            "connector".as_ref(),
+                            "run".as_ref(),
+                            item.id.as_ref(),
+                        ],
+                        gio::SubprocessFlags::STDOUT_SILENCE | gio::SubprocessFlags::STDERR_SILENCE,
+                    );
+                    let process = match process {
+                        Ok(process) => process,
+                        Err(error) => {
+                            status.set_text(&error.to_string());
+                            return;
+                        }
+                    };
+                    status.set_text("Running…");
+                    button.set_sensitive(false);
+                    let (status, button) = (status.clone(), button.clone());
+                    glib::spawn_future_local(async move {
+                        let ok = process.wait_check_future().await.is_ok();
+                        status.set_text(if ok { "Completed" } else { "Run failed. Check the connector log." });
+                        button.set_sensitive(true);
+                    });
+                });
+                row.append(&run);
+                rows.append(&row);
+            }
+        }
+    }
+    body.append(
+        &gtk::ScrolledWindow::builder()
+            .child(&rows)
+            .propagate_natural_height(true)
+            .max_content_height(360)
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .build(),
+    );
+    window.present();
+}
+
 pub fn settings(app: &A) {
     let (window, body) = modal(app, "Settings", 440);
     let (appearance, accent) = {
@@ -464,10 +550,57 @@ pub fn settings(app: &A) {
     let a = app.clone();
     data.append(&ui::text_button("Import…", "pill", move || import(&a)));
     body.append(&field("Data", &data));
+    let (a, parent) = (app.clone(), window.downgrade());
+    body.append(&field(
+        "Connectors",
+        &ui::text_button("Manage…", "pill", move || {
+            if let Some(parent) = parent.upgrade() {
+                connectors(&a, &parent);
+            }
+        }),
+    ));
+    let folders = ui::hbox(8);
+    for (label, folder) in [("Data folder", app.data_folder().to_owned()), ("Backups folder", app.backups())] {
+        let parent = window.downgrade();
+        folders.append(&ui::text_button(label, "pill", move || {
+            let Some(parent) = parent.upgrade() else { return };
+            if !folder.is_dir() {
+                gtk::AlertDialog::builder()
+                    .message("Folder unavailable")
+                    .detail(folder.display().to_string())
+                    .build()
+                    .show(Some(&parent));
+                return;
+            }
+            let launcher = gtk::FileLauncher::new(Some(&gio::File::for_path(&folder)));
+            glib::spawn_future_local(async move {
+                if let Err(error) = launcher.launch_future(Some(&parent)).await {
+                    gtk::AlertDialog::builder()
+                        .message("Couldn’t open folder")
+                        .detail(error.to_string())
+                        .build()
+                        .show(Some(&parent));
+                }
+            });
+        }));
+    }
+    body.append(&field("Open", &folders));
     let path = ui::wrapped(&app.store_path, "dim small", 48);
     path.set_selectable(true);
     body.append(&path);
     body.append(&ui::lbl("A JSON backup is written to Backups beside it once a day.", "dim small"));
+    let files = gtk::CheckButton::with_label("Include attachments in backups");
+    files.set_active(app.st.borrow().back_up_files);
+    files.set_tooltip_text(Some(
+        "Also copies your attached files to the Backups folder, so importing a backup brings back files you deleted. \
+         The copy of a deleted file is kept until the last backup that includes it is removed.",
+    ));
+    let a = app.clone();
+    files.connect_toggled(move |files| {
+        a.st.borrow_mut().back_up_files = files.is_active();
+        a.save_settings();
+    });
+    body.append(&files);
 
     let archived: Vec<Project> =
         app.store.projects(true).unwrap_or_default().into_iter().filter(|p| p.archived).collect();
@@ -542,7 +675,16 @@ pub fn import(app: &A) {
                 return b.error("Couldn't write a backup first, so nothing was replaced.");
             }
             if let Some(summary) = b.act(b.store.import_json(json.clone(), mode)) {
-                b.error(&format!("Imported {} projects and {} work items.", summary.projects, summary.tasks));
+                let mut done = format!("Imported {} projects and {} work items.", summary.projects, summary.tasks);
+                match b.store.restore_attachments(path.to_string_lossy().into_owned()) {
+                    Ok(files) if files.missing > 0 => {
+                        done += &format!(" Attached files that couldn't be found: {}.", files.missing);
+                    }
+                    Ok(_) => {}
+                    Err(error) => done += &format!(" Some attached files couldn't be brought back: {error}"),
+                }
+                b.refresh();
+                b.error(&done);
             }
         });
     });
@@ -607,7 +749,8 @@ pub fn palette(app: &A) {
                     ));
                 }
             }
-            let commands: [Command; 9] = [
+            let commands: [Command; 11] = [
+                ("Work item links", "Ctrl L", links::show),
                 ("New work item", "Ctrl N", |a| new_task(a, None)),
                 ("New project", "Ctrl Shift N", |a| edit_project(a, None)),
                 ("Go to Home", "Ctrl 0", |a| a.go(View::Home)),
@@ -615,6 +758,7 @@ pub fn palette(app: &A) {
                 ("Show as List", "", |a| a.set_list(true)),
                 ("Hide or show the sidebar", "Ctrl S", |a| a.toggle_sidebar()),
                 ("Settings", "Ctrl ,", settings),
+                ("Configure connectors…", "", connector_settings::show),
                 ("Export everything…", "Ctrl Shift E", |a| export(a, None)),
                 ("Import…", "Ctrl Shift I", import),
             ];

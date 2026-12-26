@@ -1,0 +1,2302 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common_AppName" xml:space="preserve">
+    <value>OpenBoard</value>
+    <comment>Brand name; keep untranslated.</comment>
+  </data>
+  <data name="Common_Add" xml:space="preserve">
+    <value>添加</value>
+    <comment>Generic add button.</comment>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>取消</value>
+    <comment>Cancel dialog button.</comment>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>关闭</value>
+    <comment>Close button.</comment>
+  </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>复制</value>
+    <comment>Copy action.</comment>
+  </data>
+  <data name="Common_Copied" xml:space="preserve">
+    <value>已复制</value>
+    <comment>Confirmation after copying to clipboard.</comment>
+  </data>
+  <data name="Common_Create" xml:space="preserve">
+    <value>创建</value>
+    <comment>Create button.</comment>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>删除</value>
+    <comment>Delete action.</comment>
+  </data>
+  <data name="Common_DeleteEllipsis" xml:space="preserve">
+    <value>删除…</value>
+    <comment>Delete action opening confirmation.</comment>
+  </data>
+  <data name="Common_Done" xml:space="preserve">
+    <value>已完成</value>
+    <comment>Done / close button.</comment>
+  </data>
+  <data name="Common_EditEllipsis" xml:space="preserve">
+    <value>编辑…</value>
+    <comment>Edit action.</comment>
+  </data>
+  <data name="Common_More" xml:space="preserve">
+    <value>更多</value>
+    <comment>Overflow menu tooltip.</comment>
+  </data>
+  <data name="Common_Name" xml:space="preserve">
+    <value>名称</value>
+    <comment>Generic name input header.</comment>
+  </data>
+  <data name="Common_Description" xml:space="preserve">
+    <value>描述</value>
+    <comment>Generic description input header.</comment>
+  </data>
+  <data name="Common_None" xml:space="preserve">
+    <value>无</value>
+    <comment>Empty selection.</comment>
+  </data>
+  <data name="Common_OK" xml:space="preserve">
+    <value>确定</value>
+    <comment>Alert acknowledgement button.</comment>
+  </data>
+  <data name="Common_On" xml:space="preserve">
+    <value>开</value>
+    <comment>ToggleSwitch On label.</comment>
+  </data>
+  <data name="Common_Off" xml:space="preserve">
+    <value>关</value>
+    <comment>ToggleSwitch Off label.</comment>
+  </data>
+  <data name="Common_OpenEllipsis" xml:space="preserve">
+    <value>打开…</value>
+    <comment>Open work item in full editor.</comment>
+  </data>
+  <data name="Common_Rename" xml:space="preserve">
+    <value>重命名</value>
+    <comment>Rename action.</comment>
+  </data>
+  <data name="Common_RenameEllipsis" xml:space="preserve">
+    <value>重命名…</value>
+    <comment>Rename action opening dialog.</comment>
+  </data>
+  <data name="Common_Restore" xml:space="preserve">
+    <value>恢复</value>
+    <comment>Restore archived item or project.</comment>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>保存</value>
+    <comment>Save button.</comment>
+  </data>
+  <data name="Common_Search" xml:space="preserve">
+    <value>搜索</value>
+    <comment>Search label or placeholder.</comment>
+  </data>
+  <data name="Common_ErrorTitle" xml:space="preserve">
+    <value>出现错误</value>
+    <comment>Error InfoBar title.</comment>
+  </data>
+  <data name="Common_DataOpenFailed" xml:space="preserve">
+    <value>无法打开你的数据。</value>
+    <comment>Fatal store open failure heading.</comment>
+  </data>
+  <data name="Common_EmptyStoreAnswer" xml:space="preserve">
+    <value>数据存储未返回任何内容。</value>
+    <comment>Storage deserialization error.</comment>
+  </data>
+  <data name="Common_PathUpdateFailed" xml:space="preserve">
+    <value>无法更改 PATH。</value>
+    <comment>PATH update error.</comment>
+  </data>
+  <data name="Common_ProjectNeedsName" xml:space="preserve">
+    <value>请输入项目名称。</value>
+    <comment>Project name validation error.</comment>
+  </data>
+  <data name="Day_Today" xml:space="preserve">
+    <value>今天</value>
+    <comment>Due date label for today.</comment>
+  </data>
+  <data name="Day_Tomorrow" xml:space="preserve">
+    <value>明天</value>
+    <comment>Due date label for tomorrow.</comment>
+  </data>
+  <data name="Day_Yesterday" xml:space="preserve">
+    <value>昨天</value>
+    <comment>Due date label for yesterday.</comment>
+  </data>
+  <data name="Day_InAWeek" xml:space="preserve">
+    <value>一周后</value>
+    <comment>Quick due date preset: +7 days.</comment>
+  </data>
+  <data name="Day_InTwoWeeks" xml:space="preserve">
+    <value>两周后</value>
+    <comment>Quick due date preset: +14 days.</comment>
+  </data>
+  <data name="Day_Relative_Now" xml:space="preserve">
+    <value>刚刚</value>
+    <comment>Relative time &lt; 60s.</comment>
+  </data>
+  <data name="Day_Relative_Yesterday" xml:space="preserve">
+    <value>昨天</value>
+    <comment>Relative time = 1 day.</comment>
+  </data>
+  <data name="Day_Relative_LastWeek" xml:space="preserve">
+    <value>上周</value>
+    <comment>Relative time = 1 week.</comment>
+  </data>
+  <data name="Day_Relative_LastMonth" xml:space="preserve">
+    <value>上个月</value>
+    <comment>Relative time = 1 month.</comment>
+  </data>
+  <data name="Day_Relative_LastYear" xml:space="preserve">
+    <value>去年</value>
+    <comment>Relative time = 1 year.</comment>
+  </data>
+  <data name="Day_Greeting_Morning" xml:space="preserve">
+    <value>早上好</value>
+    <comment>Home greeting 05:00-11:59.</comment>
+  </data>
+  <data name="Day_Greeting_Afternoon" xml:space="preserve">
+    <value>下午好</value>
+    <comment>Home greeting 12:00-17:59.</comment>
+  </data>
+  <data name="Day_Greeting_Evening" xml:space="preserve">
+    <value>晚上好</value>
+    <comment>Home greeting 18:00-04:59.</comment>
+  </data>
+  <data name="TimeAgo_Minute_Zero" xml:space="preserve">
+    <value>{0} 分钟前</value>
+    <comment>{0} = minute count</comment>
+  </data>
+  <data name="TimeAgo_Minute_One" xml:space="preserve">
+    <value>{0} 分钟前</value>
+    <comment>{0} = 1</comment>
+  </data>
+  <data name="TimeAgo_Minute_Two" xml:space="preserve">
+    <value>{0} 分钟前</value>
+    <comment>{0} = 2</comment>
+  </data>
+  <data name="TimeAgo_Minute_Few" xml:space="preserve">
+    <value>{0} 分钟前</value>
+    <comment>{0} = 3..10 in Arabic</comment>
+  </data>
+  <data name="TimeAgo_Minute_Many" xml:space="preserve">
+    <value>{0} 分钟前</value>
+    <comment>{0} = 11..99 in Arabic</comment>
+  </data>
+  <data name="TimeAgo_Minute_Other" xml:space="preserve">
+    <value>{0} 分钟前</value>
+    <comment>{0} = other</comment>
+  </data>
+  <data name="TimeAgo_Hour_Zero" xml:space="preserve">
+    <value>{0} 小时前</value>
+    <comment>{0} = hour count</comment>
+  </data>
+  <data name="TimeAgo_Hour_One" xml:space="preserve">
+    <value>{0} 小时前</value>
+    <comment>{0} = 1</comment>
+  </data>
+  <data name="TimeAgo_Hour_Two" xml:space="preserve">
+    <value>{0} 小时前</value>
+    <comment>{0} = 2</comment>
+  </data>
+  <data name="TimeAgo_Hour_Few" xml:space="preserve">
+    <value>{0} 小时前</value>
+    <comment>{0} = 3..10 in Arabic</comment>
+  </data>
+  <data name="TimeAgo_Hour_Many" xml:space="preserve">
+    <value>{0} 小时前</value>
+    <comment>{0} = 11..99 in Arabic</comment>
+  </data>
+  <data name="TimeAgo_Hour_Other" xml:space="preserve">
+    <value>{0} 小时前</value>
+    <comment>{0} = other</comment>
+  </data>
+  <data name="TimeAgo_Day_Zero" xml:space="preserve">
+    <value>{0} 天前</value>
+    <comment>{0} = day count</comment>
+  </data>
+  <data name="TimeAgo_Day_One" xml:space="preserve">
+    <value>{0} 天前</value>
+    <comment>{0} = 1</comment>
+  </data>
+  <data name="TimeAgo_Day_Two" xml:space="preserve">
+    <value>{0} 天前</value>
+    <comment>{0} = 2</comment>
+  </data>
+  <data name="TimeAgo_Day_Few" xml:space="preserve">
+    <value>{0} 天前</value>
+    <comment>{0} = 3..10 in Arabic</comment>
+  </data>
+  <data name="TimeAgo_Day_Many" xml:space="preserve">
+    <value>{0} 天前</value>
+    <comment>{0} = 11..99 in Arabic</comment>
+  </data>
+  <data name="TimeAgo_Day_Other" xml:space="preserve">
+    <value>{0} 天前</value>
+    <comment>{0} = other</comment>
+  </data>
+  <data name="TimeAgo_Week_Zero" xml:space="preserve">
+    <value>{0} 周前</value>
+    <comment>{0} = week count</comment>
+  </data>
+  <data name="TimeAgo_Week_One" xml:space="preserve">
+    <value>{0} 周前</value>
+    <comment>{0} = 1</comment>
+  </data>
+  <data name="TimeAgo_Week_Two" xml:space="preserve">
+    <value>{0} 周前</value>
+    <comment>{0} = 2</comment>
+  </data>
+  <data name="TimeAgo_Week_Few" xml:space="preserve">
+    <value>{0} 周前</value>
+    <comment>{0} = 3..10 in Arabic</comment>
+  </data>
+  <data name="TimeAgo_Week_Many" xml:space="preserve">
+    <value>{0} 周前</value>
+    <comment>{0} = 11..99 in Arabic</comment>
+  </data>
+  <data name="TimeAgo_Week_Other" xml:space="preserve">
+    <value>{0} 周前</value>
+    <comment>{0} = other</comment>
+  </data>
+  <data name="TimeAgo_Month_Zero" xml:space="preserve">
+    <value>{0} 个月前</value>
+    <comment>{0} = month count</comment>
+  </data>
+  <data name="TimeAgo_Month_One" xml:space="preserve">
+    <value>{0} 个月前</value>
+    <comment>{0} = 1</comment>
+  </data>
+  <data name="TimeAgo_Month_Two" xml:space="preserve">
+    <value>{0} 个月前</value>
+    <comment>{0} = 2</comment>
+  </data>
+  <data name="TimeAgo_Month_Few" xml:space="preserve">
+    <value>{0} 个月前</value>
+    <comment>{0} = 3..10 in Arabic</comment>
+  </data>
+  <data name="TimeAgo_Month_Many" xml:space="preserve">
+    <value>{0} 个月前</value>
+    <comment>{0} = 11..99 in Arabic</comment>
+  </data>
+  <data name="TimeAgo_Month_Other" xml:space="preserve">
+    <value>{0} 个月前</value>
+    <comment>{0} = other</comment>
+  </data>
+  <data name="TimeAgo_Year_Zero" xml:space="preserve">
+    <value>{0} 年前</value>
+    <comment>{0} = year count</comment>
+  </data>
+  <data name="TimeAgo_Year_One" xml:space="preserve">
+    <value>{0} 年前</value>
+    <comment>{0} = 1</comment>
+  </data>
+  <data name="TimeAgo_Year_Two" xml:space="preserve">
+    <value>{0} 年前</value>
+    <comment>{0} = 2</comment>
+  </data>
+  <data name="TimeAgo_Year_Few" xml:space="preserve">
+    <value>{0} 年前</value>
+    <comment>{0} = 3..10 in Arabic</comment>
+  </data>
+  <data name="TimeAgo_Year_Many" xml:space="preserve">
+    <value>{0} 年前</value>
+    <comment>{0} = 11..99 in Arabic</comment>
+  </data>
+  <data name="TimeAgo_Year_Other" xml:space="preserve">
+    <value>{0} 年前</value>
+    <comment>{0} = other</comment>
+  </data>
+  <data name="Count_Item_Zero" xml:space="preserve">
+    <value>{0} 项</value>
+    <comment>{0} = item count</comment>
+  </data>
+  <data name="Count_Item_One" xml:space="preserve">
+    <value>{0} 项</value>
+    <comment>{0} = 1</comment>
+  </data>
+  <data name="Count_Item_Two" xml:space="preserve">
+    <value>{0} 项</value>
+    <comment>{0} = 2</comment>
+  </data>
+  <data name="Count_Item_Few" xml:space="preserve">
+    <value>{0} 项</value>
+    <comment>{0} = 3..10 in Arabic</comment>
+  </data>
+  <data name="Count_Item_Many" xml:space="preserve">
+    <value>{0} 项</value>
+    <comment>{0} = 11..99 in Arabic</comment>
+  </data>
+  <data name="Count_Item_Other" xml:space="preserve">
+    <value>{0} 项</value>
+    <comment>{0} = other</comment>
+  </data>
+  <data name="Count_Label_Zero" xml:space="preserve">
+    <value>{0} 个标签</value>
+    <comment>{0} = label count</comment>
+  </data>
+  <data name="Count_Label_One" xml:space="preserve">
+    <value>{0} 个标签</value>
+    <comment>{0} = 1</comment>
+  </data>
+  <data name="Count_Label_Two" xml:space="preserve">
+    <value>{0} 个标签</value>
+    <comment>{0} = 2</comment>
+  </data>
+  <data name="Count_Label_Few" xml:space="preserve">
+    <value>{0} 个标签</value>
+    <comment>{0} = 3..10 in Arabic</comment>
+  </data>
+  <data name="Count_Label_Many" xml:space="preserve">
+    <value>{0} 个标签</value>
+    <comment>{0} = 11..99 in Arabic</comment>
+  </data>
+  <data name="Count_Label_Other" xml:space="preserve">
+    <value>{0} 个标签</value>
+    <comment>{0} = other</comment>
+  </data>
+  <data name="Count_Project_Zero" xml:space="preserve">
+    <value>{0} 个项目</value>
+    <comment>{0} = project count</comment>
+  </data>
+  <data name="Count_Project_One" xml:space="preserve">
+    <value>{0} 个项目</value>
+    <comment>{0} = 1</comment>
+  </data>
+  <data name="Count_Project_Two" xml:space="preserve">
+    <value>{0} 个项目</value>
+    <comment>{0} = 2</comment>
+  </data>
+  <data name="Count_Project_Few" xml:space="preserve">
+    <value>{0} 个项目</value>
+    <comment>{0} = 3..10 in Arabic</comment>
+  </data>
+  <data name="Count_Project_Many" xml:space="preserve">
+    <value>{0} 个项目</value>
+    <comment>{0} = 11..99 in Arabic</comment>
+  </data>
+  <data name="Count_Project_Other" xml:space="preserve">
+    <value>{0} 个项目</value>
+    <comment>{0} = other</comment>
+  </data>
+  <data name="Count_Task_Zero" xml:space="preserve">
+    <value>{0} 个任务</value>
+    <comment>{0} = task count</comment>
+  </data>
+  <data name="Count_Task_One" xml:space="preserve">
+    <value>{0} 个任务</value>
+    <comment>{0} = 1</comment>
+  </data>
+  <data name="Count_Task_Two" xml:space="preserve">
+    <value>{0} 个任务</value>
+    <comment>{0} = 2</comment>
+  </data>
+  <data name="Count_Task_Few" xml:space="preserve">
+    <value>{0} 个任务</value>
+    <comment>{0} = 3..10 in Arabic</comment>
+  </data>
+  <data name="Count_Task_Many" xml:space="preserve">
+    <value>{0} 个任务</value>
+    <comment>{0} = 11..99 in Arabic</comment>
+  </data>
+  <data name="Count_Task_Other" xml:space="preserve">
+    <value>{0} 个任务</value>
+    <comment>{0} = other</comment>
+  </data>
+  <data name="Count_OpenWorkItems_Zero" xml:space="preserve">
+    <value>{0} 个未完成的工作项</value>
+    <comment>{0} = open count</comment>
+  </data>
+  <data name="Count_OpenWorkItems_One" xml:space="preserve">
+    <value>{0} 个未完成的工作项</value>
+    <comment>{0} = 1</comment>
+  </data>
+  <data name="Count_OpenWorkItems_Two" xml:space="preserve">
+    <value>{0} 个未完成的工作项</value>
+    <comment>{0} = 2</comment>
+  </data>
+  <data name="Count_OpenWorkItems_Few" xml:space="preserve">
+    <value>{0} 个未完成的工作项</value>
+    <comment>{0} = 3..10 in Arabic</comment>
+  </data>
+  <data name="Count_OpenWorkItems_Many" xml:space="preserve">
+    <value>{0} 个未完成的工作项</value>
+    <comment>{0} = 11..99 in Arabic</comment>
+  </data>
+  <data name="Count_OpenWorkItems_Other" xml:space="preserve">
+    <value>{0} 个未完成的工作项</value>
+    <comment>{0} = other</comment>
+  </data>
+  <data name="Status_Backlog" xml:space="preserve">
+    <value>待规划</value>
+    <comment>Task status: Backlog</comment>
+  </data>
+  <data name="Status_Todo" xml:space="preserve">
+    <value>待办</value>
+    <comment>Task status: To Do</comment>
+  </data>
+  <data name="Status_Doing" xml:space="preserve">
+    <value>进行中</value>
+    <comment>Task status: In Progress</comment>
+  </data>
+  <data name="Status_Done" xml:space="preserve">
+    <value>已完成</value>
+    <comment>Task status: Done</comment>
+  </data>
+  <data name="Kind_Task" xml:space="preserve">
+    <value>任务</value>
+    <comment>Work item kind: Task</comment>
+  </data>
+  <data name="Kind_Feature" xml:space="preserve">
+    <value>功能</value>
+    <comment>Work item kind: Feature</comment>
+  </data>
+  <data name="Kind_Improvement" xml:space="preserve">
+    <value>改进</value>
+    <comment>Work item kind: Improvement</comment>
+  </data>
+  <data name="Kind_Bug" xml:space="preserve">
+    <value>缺陷</value>
+    <comment>Work item kind: Bug</comment>
+  </data>
+  <data name="Priority_Urgent" xml:space="preserve">
+    <value>紧急</value>
+    <comment>Priority: Urgent</comment>
+  </data>
+  <data name="Priority_High" xml:space="preserve">
+    <value>高</value>
+    <comment>Priority: High</comment>
+  </data>
+  <data name="Priority_Medium" xml:space="preserve">
+    <value>中</value>
+    <comment>Priority: Medium</comment>
+  </data>
+  <data name="Priority_Low" xml:space="preserve">
+    <value>低</value>
+    <comment>Priority: Low</comment>
+  </data>
+  <data name="Priority_None" xml:space="preserve">
+    <value>无优先级</value>
+    <comment>Priority: None</comment>
+  </data>
+  <data name="AgentSession_Working" xml:space="preserve">
+    <value>工作中</value>
+    <comment>Agent session state: working</comment>
+  </data>
+  <data name="AgentSession_Blocked" xml:space="preserve">
+    <value>受阻</value>
+    <comment>Agent session state: blocked</comment>
+  </data>
+  <data name="AgentSession_Idle" xml:space="preserve">
+    <value>空闲</value>
+    <comment>Agent session state: idle</comment>
+  </data>
+  <data name="AgentSession_None" xml:space="preserve">
+    <value>无</value>
+    <comment>Agent session state: none</comment>
+  </data>
+  <data name="Color_Indigo" xml:space="preserve">
+    <value>靛蓝</value>
+    <comment>Palette color</comment>
+  </data>
+  <data name="Color_Blue" xml:space="preserve">
+    <value>蓝色</value>
+    <comment>Palette color</comment>
+  </data>
+  <data name="Color_Teal" xml:space="preserve">
+    <value>青绿色</value>
+    <comment>Palette color</comment>
+  </data>
+  <data name="Color_Green" xml:space="preserve">
+    <value>绿色</value>
+    <comment>Palette color</comment>
+  </data>
+  <data name="Color_Yellow" xml:space="preserve">
+    <value>黄色</value>
+    <comment>Palette color</comment>
+  </data>
+  <data name="Color_Orange" xml:space="preserve">
+    <value>橙色</value>
+    <comment>Palette color</comment>
+  </data>
+  <data name="Color_Red" xml:space="preserve">
+    <value>红色</value>
+    <comment>Palette color</comment>
+  </data>
+  <data name="Color_Pink" xml:space="preserve">
+    <value>粉色</value>
+    <comment>Palette color</comment>
+  </data>
+  <data name="Color_Purple" xml:space="preserve">
+    <value>紫色</value>
+    <comment>Palette color</comment>
+  </data>
+  <data name="Color_Gray" xml:space="preserve">
+    <value>灰色</value>
+    <comment>Palette color</comment>
+  </data>
+  <data name="Color_Graphite" xml:space="preserve">
+    <value>石墨色</value>
+    <comment>Accent color</comment>
+  </data>
+  <data name="History_Field_Created" xml:space="preserve">
+    <value>已创建</value>
+    <comment>History field: created</comment>
+  </data>
+  <data name="History_Field_Title" xml:space="preserve">
+    <value>标题</value>
+    <comment>History field: title</comment>
+  </data>
+  <data name="History_Field_Notes" xml:space="preserve">
+    <value>备注</value>
+    <comment>History field: notes</comment>
+  </data>
+  <data name="History_Field_Status" xml:space="preserve">
+    <value>状态</value>
+    <comment>History field: status</comment>
+  </data>
+  <data name="History_Field_Type" xml:space="preserve">
+    <value>类型</value>
+    <comment>History field: type</comment>
+  </data>
+  <data name="History_Field_Priority" xml:space="preserve">
+    <value>优先级</value>
+    <comment>History field: priority</comment>
+  </data>
+  <data name="History_Field_DueDate" xml:space="preserve">
+    <value>截止日期</value>
+    <comment>History field: due date</comment>
+  </data>
+  <data name="History_Field_Module" xml:space="preserve">
+    <value>模块</value>
+    <comment>History field: module</comment>
+  </data>
+  <data name="History_Field_Labels" xml:space="preserve">
+    <value>标签</value>
+    <comment>History field: labels</comment>
+  </data>
+  <data name="History_Field_Archived" xml:space="preserve">
+    <value>已归档</value>
+    <comment>History field: archived</comment>
+  </data>
+  <data name="History_Field_Restored" xml:space="preserve">
+    <value>已恢复</value>
+    <comment>History field: restored</comment>
+  </data>
+  <data name="History_Field_Agent" xml:space="preserve">
+    <value>智能体</value>
+    <comment>History field: agent</comment>
+  </data>
+  <data name="Tab_Overview" xml:space="preserve">
+    <value>概览</value>
+    <comment>Project tab: Overview</comment>
+  </data>
+  <data name="Tab_Board" xml:space="preserve">
+    <value>看板</value>
+    <comment>Project tab: Board</comment>
+  </data>
+  <data name="Tab_Modules" xml:space="preserve">
+    <value>模块</value>
+    <comment>Project tab: Modules</comment>
+  </data>
+  <data name="Tab_Labels" xml:space="preserve">
+    <value>标签</value>
+    <comment>Project tab: Labels</comment>
+  </data>
+  <data name="Menu_File" xml:space="preserve">
+    <value>文件</value>
+    <comment>Top menu bar: File</comment>
+  </data>
+  <data name="Menu_View" xml:space="preserve">
+    <value>视图</value>
+    <comment>Top menu bar: View</comment>
+  </data>
+  <data name="Menu_Project" xml:space="preserve">
+    <value>项目</value>
+    <comment>Top menu bar: Project</comment>
+  </data>
+  <data name="Menu_Task" xml:space="preserve">
+    <value>任务</value>
+    <comment>Top menu bar: Task</comment>
+  </data>
+  <data name="Menu_Help" xml:space="preserve">
+    <value>帮助</value>
+    <comment>Top menu bar: Help</comment>
+  </data>
+  <data name="Menu_GoToProject" xml:space="preserve">
+    <value>前往项目</value>
+    <comment>View submenu: Go to Project</comment>
+  </data>
+  <data name="Cmd_NewWorkItem" xml:space="preserve">
+    <value>新建工作项…</value>
+    <comment>Command title</comment>
+  </data>
+  <data name="Cmd_NewProject" xml:space="preserve">
+    <value>新建项目…</value>
+    <comment>Command title</comment>
+  </data>
+  <data name="Cmd_Import" xml:space="preserve">
+    <value>导入…</value>
+    <comment>Command title</comment>
+  </data>
+  <data name="Cmd_Export" xml:space="preserve">
+    <value>导出…</value>
+    <comment>Command title</comment>
+  </data>
+  <data name="Cmd_Settings" xml:space="preserve">
+    <value>设置</value>
+    <comment>Command title</comment>
+  </data>
+  <data name="Cmd_Exit" xml:space="preserve">
+    <value>退出</value>
+    <comment>Command title</comment>
+  </data>
+  <data name="Cmd_Search" xml:space="preserve">
+    <value>搜索…</value>
+    <comment>Command title</comment>
+  </data>
+  <data name="Cmd_Home" xml:space="preserve">
+    <value>主页</value>
+    <comment>Command &amp; nav title</comment>
+  </data>
+  <data name="Cmd_GoToHome" xml:space="preserve">
+    <value>前往主页</value>
+    <comment>Palette command</comment>
+  </data>
+  <data name="Cmd_NextProject" xml:space="preserve">
+    <value>下一个项目</value>
+    <comment>Command title</comment>
+  </data>
+  <data name="Cmd_PreviousProject" xml:space="preserve">
+    <value>上一个项目</value>
+    <comment>Command title</comment>
+  </data>
+  <data name="Cmd_AllProjects" xml:space="preserve">
+    <value>所有项目…</value>
+    <comment>Command title</comment>
+  </data>
+  <data name="Cmd_GoToTarget" xml:space="preserve">
+    <value>前往 {0}</value>
+    <comment>{0} = project or tab name</comment>
+  </data>
+  <data name="Cmd_GoToProjectRange" xml:space="preserve">
+    <value>前往项目 1–9</value>
+    <comment>Shortcuts dialog entry</comment>
+  </data>
+  <data name="Cmd_HidePageFrame" xml:space="preserve">
+    <value>隐藏页面边框</value>
+    <comment>Toggle command</comment>
+  </data>
+  <data name="Cmd_ShowPageFrame" xml:space="preserve">
+    <value>显示页面边框</value>
+    <comment>Toggle command</comment>
+  </data>
+  <data name="Cmd_HideSidebar" xml:space="preserve">
+    <value>隐藏侧边栏</value>
+    <comment>Toggle command</comment>
+  </data>
+  <data name="Cmd_ShowSidebar" xml:space="preserve">
+    <value>显示侧边栏</value>
+    <comment>Toggle command</comment>
+  </data>
+  <data name="Cmd_ChangeIcon" xml:space="preserve">
+    <value>更改图标…</value>
+    <comment>Project command</comment>
+  </data>
+  <data name="Cmd_EditTheme" xml:space="preserve">
+    <value>编辑主题…</value>
+    <comment>Project command</comment>
+  </data>
+  <data name="Cmd_ProjectSettings" xml:space="preserve">
+    <value>项目设置…</value>
+    <comment>Project command</comment>
+  </data>
+  <data name="Cmd_NewModule" xml:space="preserve">
+    <value>新建模块…</value>
+    <comment>Project command</comment>
+  </data>
+  <data name="Cmd_ExportProject" xml:space="preserve">
+    <value>导出项目…</value>
+    <comment>Project command</comment>
+  </data>
+  <data name="Cmd_ArchivedWorkItems" xml:space="preserve">
+    <value>已归档的工作项…</value>
+    <comment>Project command</comment>
+  </data>
+  <data name="Cmd_ManageProjects" xml:space="preserve">
+    <value>管理项目…</value>
+    <comment>Project command</comment>
+  </data>
+  <data name="Cmd_ArchiveProject" xml:space="preserve">
+    <value>归档项目</value>
+    <comment>Project command</comment>
+  </data>
+  <data name="Cmd_DeleteProject" xml:space="preserve">
+    <value>删除项目…</value>
+    <comment>Project command</comment>
+  </data>
+  <data name="Cmd_AddLink" xml:space="preserve">
+    <value>添加链接…</value>
+    <comment>Task command</comment>
+  </data>
+  <data name="Cmd_MoveNextLane" xml:space="preserve">
+    <value>移至下一列</value>
+    <comment>Task command</comment>
+  </data>
+  <data name="Cmd_MovePreviousLane" xml:space="preserve">
+    <value>移至上一列</value>
+    <comment>Task command</comment>
+  </data>
+  <data name="Cmd_MarkDone" xml:space="preserve">
+    <value>标记为已完成</value>
+    <comment>Task command</comment>
+  </data>
+  <data name="Cmd_ReleaseFromAgent" xml:space="preserve">
+    <value>解除智能体认领</value>
+    <comment>Task command</comment>
+  </data>
+  <data name="Cmd_ArchiveTask" xml:space="preserve">
+    <value>归档任务</value>
+    <comment>Task command</comment>
+  </data>
+  <data name="Cmd_DeleteTask" xml:space="preserve">
+    <value>删除任务…</value>
+    <comment>Task command</comment>
+  </data>
+  <data name="Cmd_KeyboardShortcuts" xml:space="preserve">
+    <value>键盘快捷键…</value>
+    <comment>Help command</comment>
+  </data>
+  <data name="Cmd_AgentGuide" xml:space="preserve">
+    <value>智能体与 openboard 命令…</value>
+    <comment>Help command</comment>
+  </data>
+  <data name="Cmd_About" xml:space="preserve">
+    <value>关于 OpenBoard</value>
+    <comment>Help command</comment>
+  </data>
+  <data name="Palette_EditThemeOf" xml:space="preserve">
+    <value>编辑 {0} 的主题…</value>
+    <comment>{0} = project name</comment>
+  </data>
+  <data name="Palette_ChangeIconOf" xml:space="preserve">
+    <value>更改 {0} 的图标…</value>
+    <comment>{0} = project name</comment>
+  </data>
+  <data name="Palette_RenameTarget" xml:space="preserve">
+    <value>重命名 {0}</value>
+    <comment>{0} = name or task ID</comment>
+  </data>
+  <data name="Palette_ProjectSettingsFor" xml:space="preserve">
+    <value>{0} 的项目设置…</value>
+    <comment>{0} = project name</comment>
+  </data>
+  <data name="Palette_NewModuleIn" xml:space="preserve">
+    <value>在 {0} 中新建模块…</value>
+    <comment>{0} = project name</comment>
+  </data>
+  <data name="Palette_ArchivedIn" xml:space="preserve">
+    <value>{0} 中已归档的工作项…</value>
+    <comment>{0} = project name</comment>
+  </data>
+  <data name="Palette_ArchiveTarget" xml:space="preserve">
+    <value>归档 {0}</value>
+    <comment>{0} = name or task ID</comment>
+  </data>
+  <data name="Palette_ShowWorkItemsAs" xml:space="preserve">
+    <value>以{0}形式显示工作项</value>
+    <comment>{0} = layout title</comment>
+  </data>
+  <data name="Palette_SwitchTo" xml:space="preserve">
+    <value>切换到 {0}</value>
+    <comment>{0} = project name</comment>
+  </data>
+  <data name="Palette_MarkTaskDone" xml:space="preserve">
+    <value>将 {0} 标记为已完成</value>
+    <comment>{0} = task ID</comment>
+  </data>
+  <data name="Palette_UnpinTask" xml:space="preserve">
+    <value>从侧边栏取消固定 {0}</value>
+    <comment>{0} = task ID</comment>
+  </data>
+  <data name="Palette_PinTask" xml:space="preserve">
+    <value>将 {0} 固定到侧边栏</value>
+    <comment>{0} = task ID</comment>
+  </data>
+  <data name="Palette_DeleteTarget" xml:space="preserve">
+    <value>删除 {0}…</value>
+    <comment>{0} = task ID</comment>
+  </data>
+  <data name="Palette_ReleaseTaskFrom" xml:space="preserve">
+    <value>解除 {1} 对 {0} 的认领</value>
+    <comment>{0} = task ID, {1} = agent</comment>
+  </data>
+  <data name="Palette_MoveTaskTo" xml:space="preserve">
+    <value>将 {0} 移至 {1}</value>
+    <comment>{0} = task ID, {1} = lane name</comment>
+  </data>
+  <data name="Palette_SetPriority" xml:space="preserve">
+    <value>将 {0} 的优先级设为{1}</value>
+    <comment>{0} = task ID, {1} = priority</comment>
+  </data>
+  <data name="Search_Prompt" xml:space="preserve">
+    <value>搜索或运行命令</value>
+    <comment>Title bar &amp; palette search placeholder</comment>
+  </data>
+  <data name="Search_ShortPrompt" xml:space="preserve">
+    <value>搜索</value>
+    <comment>Compact title bar search prompt</comment>
+  </data>
+  <data name="Search_AccessibleName" xml:space="preserve">
+    <value>搜索与命令</value>
+    <comment>Search palette automation name</comment>
+  </data>
+  <data name="Search_HintMove" xml:space="preserve">
+    <value>↑ ↓  移动</value>
+    <comment>Search palette footer hint</comment>
+  </data>
+  <data name="Search_HintOpen" xml:space="preserve">
+    <value>Enter  打开</value>
+    <comment>Search palette footer hint</comment>
+  </data>
+  <data name="Search_HintClose" xml:space="preserve">
+    <value>Esc  关闭</value>
+    <comment>Search palette footer hint</comment>
+  </data>
+  <data name="Search_HintScope" xml:space="preserve">
+    <value>搜索所有项目 · 运行命令</value>
+    <comment>Search palette footer scope</comment>
+  </data>
+  <data name="Search_TypeToSearch" xml:space="preserve">
+    <value>输入内容以搜索。</value>
+    <comment>Empty search query state</comment>
+  </data>
+  <data name="Search_NoMatches" xml:space="preserve">
+    <value>没有与“{0}”匹配的结果。</value>
+    <comment>{0} = query</comment>
+  </data>
+  <data name="Search_SectionProjects" xml:space="preserve">
+    <value>项目</value>
+    <comment>Search results section</comment>
+  </data>
+  <data name="Search_SectionTasks" xml:space="preserve">
+    <value>工作项</value>
+    <comment>Search results section</comment>
+  </data>
+  <data name="Search_SectionModules" xml:space="preserve">
+    <value>模块</value>
+    <comment>Search results section</comment>
+  </data>
+  <data name="Search_SectionActions" xml:space="preserve">
+    <value>操作</value>
+    <comment>Search results section</comment>
+  </data>
+  <data name="Search_SectionSettings" xml:space="preserve">
+    <value>设置</value>
+    <comment>Search results section</comment>
+  </data>
+  <data name="Home_NoProjectsTitle" xml:space="preserve">
+    <value>暂无项目</value>
+    <comment>Home empty state title</comment>
+  </data>
+  <data name="Home_NoProjectsMessage" xml:space="preserve">
+    <value>创建项目开始规划，或通过“文件 › 导入”导入数据。</value>
+    <comment>Home empty state description</comment>
+  </data>
+  <data name="Home_NewProject" xml:space="preserve">
+    <value>新建项目</value>
+    <comment>Primary button on Home/Sidebar</comment>
+  </data>
+  <data name="Home_Overdue" xml:space="preserve">
+    <value>已逾期</value>
+    <comment>Home section title</comment>
+  </data>
+  <data name="Home_NothingOverdue" xml:space="preserve">
+    <value>没有逾期的工作项。</value>
+    <comment>Home empty list</comment>
+  </data>
+  <data name="Home_DueThisWeek" xml:space="preserve">
+    <value>本周到期</value>
+    <comment>Home section title</comment>
+  </data>
+  <data name="Home_NothingDueThisWeek" xml:space="preserve">
+    <value>本周没有到期的工作项。</value>
+    <comment>Home empty list</comment>
+  </data>
+  <data name="Home_InProgress" xml:space="preserve">
+    <value>进行中</value>
+    <comment>Home section title</comment>
+  </data>
+  <data name="Home_NothingInProgress" xml:space="preserve">
+    <value>没有进行中的工作项。</value>
+    <comment>Home empty list</comment>
+  </data>
+  <data name="Home_Projects" xml:space="preserve">
+    <value>项目</value>
+    <comment>Home projects card heading</comment>
+  </data>
+  <data name="Home_OpenCount" xml:space="preserve">
+    <value>{0} 项未完成</value>
+    <comment>{0} = count of open tasks</comment>
+  </data>
+  <data name="Sidebar_NoProjectsTitle" xml:space="preserve">
+    <value>没有项目</value>
+    <comment>Sidebar empty title</comment>
+  </data>
+  <data name="Sidebar_NoProjectsMessage" xml:space="preserve">
+    <value>这里每次显示一个项目。</value>
+    <comment>Sidebar empty caption</comment>
+  </data>
+  <data name="Sidebar_Pinned" xml:space="preserve">
+    <value>已固定</value>
+    <comment>Sidebar section heading</comment>
+  </data>
+  <data name="Sidebar_Modules" xml:space="preserve">
+    <value>模块</value>
+    <comment>Sidebar section heading</comment>
+  </data>
+  <data name="Sidebar_Labels" xml:space="preserve">
+    <value>标签</value>
+    <comment>Sidebar section heading</comment>
+  </data>
+  <data name="Sidebar_AllProjectsTip" xml:space="preserve">
+    <value>所有项目 (Ctrl+P)</value>
+    <comment>SpaceBar left button tooltip</comment>
+  </data>
+  <data name="Sidebar_NewProjectTip" xml:space="preserve">
+    <value>新建项目 (Ctrl+Shift+N)</value>
+    <comment>SpaceBar right button tooltip</comment>
+  </data>
+  <data name="Sidebar_ProjectOptionsTip" xml:space="preserve">
+    <value>项目选项</value>
+    <comment>Sidebar project header overflow tooltip</comment>
+  </data>
+  <data name="NewProject_Title" xml:space="preserve">
+    <value>新建项目</value>
+    <comment>New project page heading</comment>
+  </data>
+  <data name="NewProject_Subtitle" xml:space="preserve">
+    <value>每个项目都有独立的页面、配色和任务编号。</value>
+    <comment>New project page subtitle</comment>
+  </data>
+  <data name="NewProject_NamePlaceholder" xml:space="preserve">
+    <value>项目名称</value>
+    <comment>New project name placeholder</comment>
+  </data>
+  <data name="NewProject_KeyHeader" xml:space="preserve">
+    <value>项目代号</value>
+    <comment>New project key header</comment>
+  </data>
+  <data name="NewProject_KeyPlaceholder" xml:space="preserve">
+    <value>代号</value>
+    <comment>New project key placeholder</comment>
+  </data>
+  <data name="NewProject_KeyHint" xml:space="preserve">
+    <value>任务显示为 {0}</value>
+    <comment>{0} = LTR-isolated sample task ID e.g. WEB-12</comment>
+  </data>
+  <data name="NewProject_Icon" xml:space="preserve">
+    <value>图标</value>
+    <comment>Icon picker button</comment>
+  </data>
+  <data name="NewProject_Theme" xml:space="preserve">
+    <value>选择主题…</value>
+    <comment>Theme picker button</comment>
+  </data>
+  <data name="NewProject_Create" xml:space="preserve">
+    <value>创建项目</value>
+    <comment>Create project button</comment>
+  </data>
+  <data name="ProjectList_FilterPlaceholder" xml:space="preserve">
+    <value>查找项目</value>
+    <comment>Project list filter placeholder</comment>
+  </data>
+  <data name="ProjectList_NoMatches" xml:space="preserve">
+    <value>没有与“{0}”匹配的项目。</value>
+    <comment>{0} = query</comment>
+  </data>
+  <data name="ProjectList_AccessibleName" xml:space="preserve">
+    <value>所有项目</value>
+    <comment>Project list automation name</comment>
+  </data>
+  <data name="Project_ShowAllItemsTip" xml:space="preserve">
+    <value>显示所有工作项</value>
+    <comment>Clear module scope chip tooltip</comment>
+  </data>
+  <data name="Project_EditProject" xml:space="preserve">
+    <value>编辑项目…</value>
+    <comment>Overview header button</comment>
+  </data>
+  <data name="Project_AddWorkItem" xml:space="preserve">
+    <value>添加工作项</value>
+    <comment>Board header primary button</comment>
+  </data>
+  <data name="Project_AddWorkItemTip" xml:space="preserve">
+    <value>添加工作项 (Ctrl+N)</value>
+    <comment>Board header primary tooltip</comment>
+  </data>
+  <data name="Project_NewModule" xml:space="preserve">
+    <value>新建模块</value>
+    <comment>Modules header primary button</comment>
+  </data>
+  <data name="Project_EditLabels" xml:space="preserve">
+    <value>编辑标签</value>
+    <comment>Labels header primary button</comment>
+  </data>
+  <data name="Project_LayoutTip" xml:space="preserve">
+    <value>布局</value>
+    <comment>Layout dropdown tooltip</comment>
+  </data>
+  <data name="Project_FiltersAccessible" xml:space="preserve">
+    <value>筛选</value>
+    <comment>Filter bar automation name</comment>
+  </data>
+  <data name="Project_FilterBy" xml:space="preserve">
+    <value>按{0}筛选</value>
+    <comment>{0} = filter name</comment>
+  </data>
+  <data name="Project_FilterTitle" xml:space="preserve">
+    <value>{0}筛选器</value>
+    <comment>{0} = filter name</comment>
+  </data>
+  <data name="Project_ClearFilter" xml:space="preserve">
+    <value>清除筛选</value>
+    <comment>Clear filter button</comment>
+  </data>
+  <data name="Project_AnyModule" xml:space="preserve">
+    <value>任意模块</value>
+    <comment>Module filter reset radio</comment>
+  </data>
+  <data name="Project_Display" xml:space="preserve">
+    <value>显示</value>
+    <comment>Display options dropdown label</comment>
+  </data>
+  <data name="Project_DisplayTip" xml:space="preserve">
+    <value>显示选项</value>
+    <comment>Display options tooltip</comment>
+  </data>
+  <data name="Project_BacklogColumn" xml:space="preserve">
+    <value>待规划列</value>
+    <comment>Display menu toggle</comment>
+  </data>
+  <data name="Project_Density" xml:space="preserve">
+    <value>密度</value>
+    <comment>Display menu submenu</comment>
+  </data>
+  <data name="Project_Swimlanes" xml:space="preserve">
+    <value>泳道</value>
+    <comment>Display menu submenu</comment>
+  </data>
+  <data name="Project_DueDates" xml:space="preserve">
+    <value>截止日期</value>
+    <comment>Overview card heading</comment>
+  </data>
+  <data name="Project_Next7Days" xml:space="preserve">
+    <value>未来 7 天</value>
+    <comment>Overview due section</comment>
+  </data>
+  <data name="Project_NothingDue7Days" xml:space="preserve">
+    <value>未来 7 天没有到期的工作项。</value>
+    <comment>Overview empty due state</comment>
+  </data>
+  <data name="Project_RecentlyCompleted" xml:space="preserve">
+    <value>最近完成</value>
+    <comment>Overview card heading</comment>
+  </data>
+  <data name="Project_NoCompletedWork" xml:space="preserve">
+    <value>暂无已完成的工作项。</value>
+    <comment>Overview empty completed state</comment>
+  </data>
+  <data name="Project_Progress" xml:space="preserve">
+    <value>进度</value>
+    <comment>Overview progress heading</comment>
+  </data>
+  <data name="Project_ProgressAccessible" xml:space="preserve">
+    <value>项目进度</value>
+    <comment>Overview progress automation name</comment>
+  </data>
+  <data name="Project_InProgressCount" xml:space="preserve">
+    <value>{0} 项进行中</value>
+    <comment>{0} = count</comment>
+  </data>
+  <data name="Project_CompleteRatio" xml:space="preserve">
+    <value>共 {1} 项，已完成 {0} 项</value>
+    <comment>{0} = done, {1} = total</comment>
+  </data>
+  <data name="Project_DoneRatio" xml:space="preserve">
+    <value>共 {1} 项，已完成 {0} 项</value>
+    <comment>{0} = done, {1} = total</comment>
+  </data>
+  <data name="Project_OpenBoard" xml:space="preserve">
+    <value>打开看板</value>
+    <comment>Overview button</comment>
+  </data>
+  <data name="Project_MoreOnBoard" xml:space="preserve">
+    <value>看板上还有 {0} 项</value>
+    <comment>{0} = remaining count</comment>
+  </data>
+  <data name="Project_AddWorkItemToLane" xml:space="preserve">
+    <value>向 {0} 添加工作项</value>
+    <comment>{0} = lane name</comment>
+  </data>
+  <data name="Project_WorkItemListAccessible" xml:space="preserve">
+    <value>工作项列表</value>
+    <comment>List layout automation name</comment>
+  </data>
+  <data name="Project_NoModulesTitle" xml:space="preserve">
+    <value>暂无模块</value>
+    <comment>Modules empty state title</comment>
+  </data>
+  <data name="Project_NoModulesMessage" xml:space="preserve">
+    <value>模块将相关的工作项归为一组，方便你查看大型任务或功能的进度。</value>
+    <comment>Modules empty state description</comment>
+  </data>
+  <data name="Project_NoDescription" xml:space="preserve">
+    <value>暂无描述。</value>
+    <comment>Empty module description</comment>
+  </data>
+  <data name="Project_ViewOnBoard" xml:space="preserve">
+    <value>在看板上查看</value>
+    <comment>Module/label action button</comment>
+  </data>
+  <data name="Project_ModulesAccessible" xml:space="preserve">
+    <value>项目模块</value>
+    <comment>Modules page automation name</comment>
+  </data>
+  <data name="Project_NoLabelsTitle" xml:space="preserve">
+    <value>暂无标签</value>
+    <comment>Labels empty state title</comment>
+  </data>
+  <data name="Project_NoLabelsMessage" xml:space="preserve">
+    <value>使用缺陷、设计或文档等标签跨模块整理工作项。</value>
+    <comment>Labels empty state description</comment>
+  </data>
+  <data name="Project_AddLabels" xml:space="preserve">
+    <value>添加标签</value>
+    <comment>Labels empty CTA</comment>
+  </data>
+  <data name="Project_LabelsAccessible" xml:space="preserve">
+    <value>项目标签</value>
+    <comment>Labels page automation name</comment>
+  </data>
+  <data name="Board_NoMatchingTasks" xml:space="preserve">
+    <value>没有匹配的任务</value>
+    <comment>Empty lane with active filters</comment>
+  </data>
+  <data name="Board_DropTasksHere" xml:space="preserve">
+    <value>将任务拖到这里</value>
+    <comment>Empty lane drop hint</comment>
+  </data>
+  <data name="Board_NewTask" xml:space="preserve">
+    <value>新建任务</value>
+    <comment>Inline lane new-task button</comment>
+  </data>
+  <data name="Board_OlderHidden" xml:space="preserve">
+    <value>已隐藏 {0} 个较早的任务 · {1}</value>
+    <comment>{0} = hidden count, {1} = done window title</comment>
+  </data>
+  <data name="Board_AddTaskToLane" xml:space="preserve">
+    <value>向 {0} 添加任务</value>
+    <comment>{0} = lane name</comment>
+  </data>
+  <data name="Board_LaneOptions" xml:space="preserve">
+    <value>列选项</value>
+    <comment>Lane overflow button tooltip</comment>
+  </data>
+  <data name="Board_CountsAs" xml:space="preserve">
+    <value>计为</value>
+    <comment>Lane status submenu</comment>
+  </data>
+  <data name="Board_CountsAsLine1" xml:space="preserve">
+    <value>在进度、主页和完成日期中，</value>
+    <comment>Lane status hint line 1</comment>
+  </data>
+  <data name="Board_CountsAsLine2" xml:space="preserve">
+    <value>此列的任务计为该状态。</value>
+    <comment>Lane status hint line 2</comment>
+  </data>
+  <data name="Board_MoveLaneBackward" xml:space="preserve">
+    <value>向左移动</value>
+    <comment>Move lane one column earlier in logical order</comment>
+  </data>
+  <data name="Board_MoveLaneForward" xml:space="preserve">
+    <value>向右移动</value>
+    <comment>Move lane one column later in logical order</comment>
+  </data>
+  <data name="Board_DeleteLane" xml:space="preserve">
+    <value>删除列…</value>
+    <comment>Lane menu delete item</comment>
+  </data>
+  <data name="Board_LaneNamePlaceholder" xml:space="preserve">
+    <value>列名</value>
+    <comment>Add lane text box placeholder</comment>
+  </data>
+  <data name="Board_AddLane" xml:space="preserve">
+    <value>添加列</value>
+    <comment>Add lane button tooltip</comment>
+  </data>
+  <data name="Board_TaskTitlePlaceholder" xml:space="preserve">
+    <value>任务标题</value>
+    <comment>Quick-add task text box placeholder</comment>
+  </data>
+  <data name="Board_ModuleTip" xml:space="preserve">
+    <value>模块：{0}</value>
+    <comment>{0} = module name</comment>
+  </data>
+  <data name="Board_NoModuleGroup" xml:space="preserve">
+    <value>无模块</value>
+    <comment>Swimlane group when task has no module</comment>
+  </data>
+  <data name="Board_NoLabelGroup" xml:space="preserve">
+    <value>无标签</value>
+    <comment>Swimlane group when task has no label</comment>
+  </data>
+  <data name="Parts_DueDate" xml:space="preserve">
+    <value>截止日期</value>
+    <comment>Due date label/tooltip</comment>
+  </data>
+  <data name="Parts_HeldByAgent" xml:space="preserve">
+    <value>由 {0} 认领 · {1}</value>
+    <comment>{0} = agent, {1} = session state</comment>
+  </data>
+  <data name="Parts_Module" xml:space="preserve">
+    <value>模块</value>
+    <comment>Module chip tooltip</comment>
+  </data>
+  <data name="Parts_Blocked" xml:space="preserve">
+    <value>受阻</value>
+    <comment>Blocked badge label</comment>
+  </data>
+  <data name="Parts_BlockedTip" xml:space="preserve">
+    <value>受未完成的工作项阻塞</value>
+    <comment>Blocked badge tooltip</comment>
+  </data>
+  <data name="Parts_Status" xml:space="preserve">
+    <value>状态</value>
+    <comment>Property/menu label</comment>
+  </data>
+  <data name="Parts_Priority" xml:space="preserve">
+    <value>优先级</value>
+    <comment>Property/menu label</comment>
+  </data>
+  <data name="Parts_Type" xml:space="preserve">
+    <value>类型</value>
+    <comment>Property/menu label</comment>
+  </data>
+  <data name="Parts_Labels" xml:space="preserve">
+    <value>标签</value>
+    <comment>Property/menu label</comment>
+  </data>
+  <data name="Parts_CopyId" xml:space="preserve">
+    <value>复制编号</value>
+    <comment>Task menu action</comment>
+  </data>
+  <data name="Parts_PinToSidebar" xml:space="preserve">
+    <value>固定到侧边栏</value>
+    <comment>Context menu action</comment>
+  </data>
+  <data name="Parts_UnpinFromSidebar" xml:space="preserve">
+    <value>从侧边栏取消固定</value>
+    <comment>Context menu action</comment>
+  </data>
+  <data name="Parts_ReleaseFrom" xml:space="preserve">
+    <value>解除 {0} 的认领</value>
+    <comment>{0} = agent name</comment>
+  </data>
+  <data name="Parts_Archive" xml:space="preserve">
+    <value>归档</value>
+    <comment>Archive action</comment>
+  </data>
+  <data name="Panel_AccessibleName" xml:space="preserve">
+    <value>工作项面板</value>
+    <comment>TaskPanel automation name</comment>
+  </data>
+  <data name="Panel_Details" xml:space="preserve">
+    <value>详情</value>
+    <comment>TaskPanel tab</comment>
+  </data>
+  <data name="Panel_History" xml:space="preserve">
+    <value>历史记录</value>
+    <comment>TaskPanel tab</comment>
+  </data>
+  <data name="Panel_HistoryAccessible" xml:space="preserve">
+    <value>工作项历史记录</value>
+    <comment>History scroll automation name</comment>
+  </data>
+  <data name="Panel_Notes" xml:space="preserve">
+    <value>备注</value>
+    <comment>Notes heading</comment>
+  </data>
+  <data name="Panel_TitlePlaceholder" xml:space="preserve">
+    <value>标题</value>
+    <comment>Task title placeholder</comment>
+  </data>
+  <data name="Panel_NotesPlaceholder" xml:space="preserve">
+    <value>添加备注…</value>
+    <comment>TaskPanel notes placeholder</comment>
+  </data>
+  <data name="Panel_NoDueDate" xml:space="preserve">
+    <value>无截止日期</value>
+    <comment>Due date placeholder &amp; clear tooltip</comment>
+  </data>
+  <data name="Panel_ExpandTip" xml:space="preserve">
+    <value>在更大的窗口中打开 (Ctrl+O)</value>
+    <comment>Expand task panel button tooltip</comment>
+  </data>
+  <data name="Panel_CloseTip" xml:space="preserve">
+    <value>关闭 (Esc)</value>
+    <comment>Close task panel button tooltip</comment>
+  </data>
+  <data name="Panel_Agent" xml:space="preserve">
+    <value>智能体</value>
+    <comment>Property row label</comment>
+  </data>
+  <data name="Panel_AddLinkTip" xml:space="preserve">
+    <value>添加链接… (Ctrl+L)</value>
+    <comment>Add link icon button tooltip</comment>
+  </data>
+  <data name="Panel_Links" xml:space="preserve">
+    <value>链接</value>
+    <comment>Links section heading</comment>
+  </data>
+  <data name="Panel_NoModule" xml:space="preserve">
+    <value>无模块</value>
+    <comment>Empty module option</comment>
+  </data>
+  <data name="Panel_Release" xml:space="preserve">
+    <value>解除认领</value>
+    <comment>Release held agent button</comment>
+  </data>
+  <data name="Panel_ReleaseTip" xml:space="preserve">
+    <value>解除 {0} 的认领，以便其他智能体认领</value>
+    <comment>{0} = agent name</comment>
+  </data>
+  <data name="Panel_ManageLabels" xml:space="preserve">
+    <value>管理标签…</value>
+    <comment>Labels menu footer item</comment>
+  </data>
+  <data name="Panel_EditLabelsTip" xml:space="preserve">
+    <value>添加或移除标签</value>
+    <comment>Add labels button tooltip</comment>
+  </data>
+  <data name="Panel_NoLinksYet" xml:space="preserve">
+    <value>暂无链接</value>
+    <comment>Empty links section</comment>
+  </data>
+  <data name="Panel_LinkBlocks" xml:space="preserve">
+    <value>阻塞</value>
+    <comment>Outgoing Blocks link badge</comment>
+  </data>
+  <data name="Panel_LinkBlockedBy" xml:space="preserve">
+    <value>受阻于</value>
+    <comment>Incoming Blocks link badge</comment>
+  </data>
+  <data name="Panel_LinkRelatesTo" xml:space="preserve">
+    <value>关联</value>
+    <comment>Relates link badge</comment>
+  </data>
+  <data name="Panel_LinkEvidence" xml:space="preserve">
+    <value>依据</value>
+    <comment>Evidence link badge</comment>
+  </data>
+  <data name="Panel_RemoveLinkTip" xml:space="preserve">
+    <value>移除链接</value>
+    <comment>Remove link button tooltip</comment>
+  </data>
+  <data name="Panel_Created" xml:space="preserve">
+    <value>已创建</value>
+    <comment>Dates section</comment>
+  </data>
+  <data name="Panel_Updated" xml:space="preserve">
+    <value>已更新</value>
+    <comment>Dates section</comment>
+  </data>
+  <data name="Panel_Completed" xml:space="preserve">
+    <value>已完成</value>
+    <comment>Dates section</comment>
+  </data>
+  <data name="Panel_NoChangesTitle" xml:space="preserve">
+    <value>暂无更改</value>
+    <comment>Empty history title</comment>
+  </data>
+  <data name="Panel_NoChangesMessage" xml:space="preserve">
+    <value>此处显示该工作项的编辑记录。</value>
+    <comment>Empty history caption</comment>
+  </data>
+  <data name="Panel_CreatedIn" xml:space="preserve">
+    <value>位于 {0}</value>
+    <comment>{0} = lane name where task was created</comment>
+  </data>
+  <data name="Sheet_NewWorkItem" xml:space="preserve">
+    <value>新建工作项</value>
+    <comment>TaskSheet header for new item</comment>
+  </data>
+  <data name="Sheet_DescriptionPlaceholder" xml:space="preserve">
+    <value>添加描述…</value>
+    <comment>TaskSheet notes placeholder</comment>
+  </data>
+  <data name="Sheet_CreateMore" xml:space="preserve">
+    <value>继续创建</value>
+    <comment>TaskSheet toggle switch</comment>
+  </data>
+  <data name="Sheet_NoLabelsInProject" xml:space="preserve">
+    <value>此项目没有标签</value>
+    <comment>TaskSheet empty label menu</comment>
+  </data>
+  <data name="Markdown_CopyCodeTip" xml:space="preserve">
+    <value>复制代码</value>
+    <comment>Code fence copy button tooltip</comment>
+  </data>
+  <data name="Markdown_DefaultCodeLang" xml:space="preserve">
+    <value>代码</value>
+    <comment>Default label for untagged code fence</comment>
+  </data>
+  <data name="Dialog_ManageProjectsTitle" xml:space="preserve">
+    <value>管理项目</value>
+    <comment>Dialog title</comment>
+  </data>
+  <data name="Dialog_InSidebar" xml:space="preserve">
+    <value>侧边栏中</value>
+    <comment>Manage projects section</comment>
+  </data>
+  <data name="Dialog_NoProjects" xml:space="preserve">
+    <value>没有项目。</value>
+    <comment>Manage projects empty active list</comment>
+  </data>
+  <data name="Dialog_MoveUp" xml:space="preserve">
+    <value>上移</value>
+    <comment>Reorder button tooltip</comment>
+  </data>
+  <data name="Dialog_MoveDown" xml:space="preserve">
+    <value>下移</value>
+    <comment>Reorder button tooltip</comment>
+  </data>
+  <data name="Dialog_Archived" xml:space="preserve">
+    <value>已归档</value>
+    <comment>Manage projects section</comment>
+  </data>
+  <data name="Dialog_ArchivedProjectsHint" xml:space="preserve">
+    <value>此处显示已归档的项目。</value>
+    <comment>Manage projects empty archived list</comment>
+  </data>
+  <data name="Dialog_DeleteProjectTitle" xml:space="preserve">
+    <value>删除“{0}”？</value>
+    <comment>{0} = project name</comment>
+  </data>
+  <data name="Dialog_DeleteProjectMessage" xml:space="preserve">
+    <value>其列、标签、模块和任务也将被删除。此操作无法撤销。</value>
+    <comment>Destructive confirmation message</comment>
+  </data>
+  <data name="Dialog_DeleteProjectConfirm" xml:space="preserve">
+    <value>删除项目</value>
+    <comment>Destructive confirmation button</comment>
+  </data>
+  <data name="Dialog_ReorderProjectsHint" xml:space="preserve">
+    <value>使用箭头调整侧边栏中的项目顺序。</value>
+    <comment>Manage projects footer</comment>
+  </data>
+  <data name="Dialog_ArchivedInTitle" xml:space="preserve">
+    <value>{0} 中已归档的工作项</value>
+    <comment>{0} = project name</comment>
+  </data>
+  <data name="Dialog_NothingArchivedTitle" xml:space="preserve">
+    <value>暂无归档</value>
+    <comment>Empty archive title</comment>
+  </data>
+  <data name="Dialog_NothingArchivedMessage" xml:space="preserve">
+    <value>从工作项菜单中将其归档。恢复前，工作项会保留在这里。</value>
+    <comment>Empty archive description</comment>
+  </data>
+  <data name="Dialog_DeleteForGoodTip" xml:space="preserve">
+    <value>永久删除…</value>
+    <comment>Archive permanent delete tooltip</comment>
+  </data>
+  <data name="Dialog_DeleteTaskTitle" xml:space="preserve">
+    <value>删除“{0}”？</value>
+    <comment>{0} = task title</comment>
+  </data>
+  <data name="Dialog_CannotUndo" xml:space="preserve">
+    <value>此操作无法撤销。</value>
+    <comment>Inline permanent delete warning</comment>
+  </data>
+  <data name="Dialog_DeleteTaskMessage" xml:space="preserve">
+    <value>此操作无法撤销。可在“设置 › 常规”中关闭此提示。</value>
+    <comment>Delete task confirmation message</comment>
+  </data>
+  <data name="Dialog_DeleteTaskConfirm" xml:space="preserve">
+    <value>删除任务</value>
+    <comment>Destructive confirmation button</comment>
+  </data>
+  <data name="Dialog_ArchiveAgentsHint" xml:space="preserve">
+    <value>智能体会将任务归档，避免误删。</value>
+    <comment>Archive dialog footer</comment>
+  </data>
+  <data name="Dialog_RenameLaneTitle" xml:space="preserve">
+    <value>重命名列</value>
+    <comment>Dialog title</comment>
+  </data>
+  <data name="Dialog_DeleteLaneTitle" xml:space="preserve">
+    <value>删除“{0}”列？</value>
+    <comment>{0} = lane name</comment>
+  </data>
+  <data name="Dialog_DeleteLaneMessage" xml:space="preserve">
+    <value>此列中的任务将移至“{0}”。</value>
+    <comment>{0} = receiving lane name</comment>
+  </data>
+  <data name="Dialog_DeleteLaneConfirm" xml:space="preserve">
+    <value>删除列</value>
+    <comment>Destructive confirmation button</comment>
+  </data>
+  <data name="Dialog_NewModuleTitle" xml:space="preserve">
+    <value>新建模块</value>
+    <comment>Dialog title</comment>
+  </data>
+  <data name="Dialog_EditModuleTitle" xml:space="preserve">
+    <value>编辑模块</value>
+    <comment>Dialog title</comment>
+  </data>
+  <data name="Dialog_ModuleNamePlaceholder" xml:space="preserve">
+    <value>入门指南</value>
+    <comment>Module name example placeholder</comment>
+  </data>
+  <data name="Dialog_ModuleDescPlaceholder" xml:space="preserve">
+    <value>此模块的交付目标</value>
+    <comment>Module description placeholder</comment>
+  </data>
+  <data name="Dialog_AddLinkTitle" xml:space="preserve">
+    <value>为 {0} 添加链接</value>
+    <comment>{0} = task ID</comment>
+  </data>
+  <data name="Dialog_LinkKindBlocks" xml:space="preserve">
+    <value>阻塞（此项阻塞其他工作项）</value>
+    <comment>Link kind dropdown option</comment>
+  </data>
+  <data name="Dialog_LinkKindRelates" xml:space="preserve">
+    <value>关联（其他工作项）</value>
+    <comment>Link kind dropdown option</comment>
+  </data>
+  <data name="Dialog_LinkKindEvidence" xml:space="preserve">
+    <value>依据（网址或文件路径）</value>
+    <comment>Link kind dropdown option</comment>
+  </data>
+  <data name="Dialog_ChooseWorkItem" xml:space="preserve">
+    <value>选择工作项</value>
+    <comment>AddLink target ComboBox placeholder</comment>
+  </data>
+  <data name="Dialog_EvidencePlaceholder" xml:space="preserve">
+    <value>https://… or C:\path\to\file</value>
+    <comment>Evidence input placeholder</comment>
+  </data>
+  <data name="Transfer_ImportQuestionTitle" xml:space="preserve">
+    <value>导入“{0}”？</value>
+    <comment>{0} = file name</comment>
+  </data>
+  <data name="Transfer_ImportQuestionBody" xml:space="preserve">
+    <value>“合并”会添加文件中的项目和任务，并更新现有项目和任务。“全部替换”会先删除当前数据。</value>
+    <comment>Import mode prompt body</comment>
+  </data>
+  <data name="Transfer_Merge" xml:space="preserve">
+    <value>合并</value>
+    <comment>Import Merge button</comment>
+  </data>
+  <data name="Transfer_ReplaceAll" xml:space="preserve">
+    <value>全部替换</value>
+    <comment>Import Replace All button</comment>
+  </data>
+  <data name="Transfer_ImportCompleteTitle" xml:space="preserve">
+    <value>导入完成</value>
+    <comment>Import summary dialog title</comment>
+  </data>
+  <data name="Transfer_ImportCompleteBody" xml:space="preserve">
+    <value>已导入 {0} 和 {1}。</value>
+    <comment>{0} = counted projects, {1} = counted tasks</comment>
+  </data>
+  <data name="Help_AboutTitle" xml:space="preserve">
+    <value>关于 OpenBoard</value>
+    <comment>About dialog title</comment>
+  </data>
+  <data name="Help_AboutBody" xml:space="preserve">
+    <value>版本 {0}
+
+本地项目管理工具。你的数据保存在
+{1}</value>
+    <comment>{0} = version, {1} = store path</comment>
+  </data>
+  <data name="Help_AgentsTitle" xml:space="preserve">
+    <value>智能体与 openboard 命令</value>
+    <comment>Agent guide dialog title</comment>
+  </data>
+  <data name="Help_AgentsBody" xml:space="preserve">
+    <value>OpenBoard 随附 openboard 命令。智能体可通过该命令或其 MCP 服务器读取和更改工作项。
+
+{0}
+
+在“设置 › 常规”中启用“将 openboard 添加到 PATH”，即可在任何终端中使用它。每次更改都会在一秒内显示在应用中，并保存到工作项的历史记录中。</value>
+    <comment>{0} = LTR MCP command</comment>
+  </data>
+  <data name="Help_ShortcutsTitle" xml:space="preserve">
+    <value>键盘快捷键</value>
+    <comment>Shortcuts dialog title</comment>
+  </data>
+  <data name="ProjectSettings_Title" xml:space="preserve">
+    <value>项目设置</value>
+    <comment>Dialog title</comment>
+  </data>
+  <data name="ProjectSettings_KeyTip" xml:space="preserve">
+    <value>1 至 5 个字母或数字，以字母开头</value>
+    <comment>Key validation tooltip</comment>
+  </data>
+  <data name="ProjectSettings_DescPlaceholder" xml:space="preserve">
+    <value>项目用途</value>
+    <comment>Project notes placeholder</comment>
+  </data>
+  <data name="ProjectSettings_NewLabelPlaceholder" xml:space="preserve">
+    <value>新建标签</value>
+    <comment>Add label input placeholder</comment>
+  </data>
+  <data name="ProjectSettings_DeleteLabelTip" xml:space="preserve">
+    <value>删除标签</value>
+    <comment>Delete label button tooltip</comment>
+  </data>
+  <data name="ProjectSettings_SectionIcon" xml:space="preserve">
+    <value>图标</value>
+    <comment>Project settings section</comment>
+  </data>
+  <data name="ProjectSettings_SectionTheme" xml:space="preserve">
+    <value>主题</value>
+    <comment>Project settings section</comment>
+  </data>
+  <data name="ProjectSettings_SectionLabels" xml:space="preserve">
+    <value>标签</value>
+    <comment>Project settings section</comment>
+  </data>
+  <data name="ProjectSettings_ThemeHint" xml:space="preserve">
+    <value>在侧边栏旁打开，实时预览配色、明暗模式、强度和颗粒感。</value>
+    <comment>Project settings theme hint</comment>
+  </data>
+  <data name="ProjectSettings_LabelColorTip" xml:space="preserve">
+    <value>标签颜色</value>
+    <comment>Color button tooltip</comment>
+  </data>
+  <data name="IconPicker_AccessibleName" xml:space="preserve">
+    <value>项目图标选择器</value>
+    <comment>Icon picker automation name</comment>
+  </data>
+  <data name="IconPicker_EmojiTab" xml:space="preserve">
+    <value>表情符号</value>
+    <comment>Icon picker tab</comment>
+  </data>
+  <data name="IconPicker_IconTab" xml:space="preserve">
+    <value>图标</value>
+    <comment>Icon picker tab</comment>
+  </data>
+  <data name="IconPicker_RemoveTip" xml:space="preserve">
+    <value>移除图标</value>
+    <comment>Clear icon button tooltip</comment>
+  </data>
+  <data name="ThemeEditor_AccessibleName" xml:space="preserve">
+    <value>项目主题</value>
+    <comment>Theme editor automation name</comment>
+  </data>
+  <data name="ThemeEditor_FieldAccessible" xml:space="preserve">
+    <value>颜色选择区。左右键调整色相，上下键调整饱和度。</value>
+    <comment>Color field accessibility label</comment>
+  </data>
+  <data name="ThemeEditor_RemoveColorTip" xml:space="preserve">
+    <value>移除所选颜色</value>
+    <comment>Remove handle tooltip</comment>
+  </data>
+  <data name="ThemeEditor_AddColorTip" xml:space="preserve">
+    <value>添加颜色</value>
+    <comment>Add handle tooltip</comment>
+  </data>
+  <data name="ThemeEditor_ModeAutoTip" xml:space="preserve">
+    <value>跟随系统</value>
+    <comment>Theme mode auto tooltip</comment>
+  </data>
+  <data name="ThemeEditor_ModeLightTip" xml:space="preserve">
+    <value>浅色侧边栏</value>
+    <comment>Theme mode light tooltip</comment>
+  </data>
+  <data name="ThemeEditor_ModeDarkTip" xml:space="preserve">
+    <value>深色侧边栏</value>
+    <comment>Theme mode dark tooltip</comment>
+  </data>
+  <data name="ThemeEditor_PrevPaletteTip" xml:space="preserve">
+    <value>上一组配色</value>
+    <comment>Swatches previous tooltip</comment>
+  </data>
+  <data name="ThemeEditor_NextPaletteTip" xml:space="preserve">
+    <value>下一组配色</value>
+    <comment>Swatches next tooltip</comment>
+  </data>
+  <data name="ThemeEditor_NoColorTip" xml:space="preserve">
+    <value>无颜色</value>
+    <comment>Zero intensity swatch tooltip</comment>
+  </data>
+  <data name="ThemeEditor_IntensityTip" xml:space="preserve">
+    <value>着色强度</value>
+    <comment>Intensity slider tooltip</comment>
+  </data>
+  <data name="ThemeEditor_TintOff" xml:space="preserve">
+    <value>着色 · 关</value>
+    <comment>Intensity 0 label</comment>
+  </data>
+  <data name="ThemeEditor_TintPercent" xml:space="preserve">
+    <value>着色 · {0}%</value>
+    <comment>{0} = percentage</comment>
+  </data>
+  <data name="ThemeEditor_GrainTip" xml:space="preserve">
+    <value>颗粒纹理</value>
+    <comment>Grain dial tooltip</comment>
+  </data>
+  <data name="ThemeEditor_GrainOff" xml:space="preserve">
+    <value>颗粒感</value>
+    <comment>Grain 0 label</comment>
+  </data>
+  <data name="ThemeEditor_GrainPercent" xml:space="preserve">
+    <value>颗粒感 · {0}%</value>
+    <comment>{0} = percentage</comment>
+  </data>
+  <data name="Settings_WindowTitle" xml:space="preserve">
+    <value>OpenBoard 设置</value>
+    <comment>Settings window title</comment>
+  </data>
+  <data name="Settings_Caption" xml:space="preserve">
+    <value>设置</value>
+    <comment>Settings titlebar caption</comment>
+  </data>
+  <data name="Settings_SearchPlaceholder" xml:space="preserve">
+    <value>搜索设置</value>
+    <comment>Settings search box placeholder</comment>
+  </data>
+  <data name="Settings_SearchResults" xml:space="preserve">
+    <value>搜索结果</value>
+    <comment>Settings search results heading</comment>
+  </data>
+  <data name="Settings_NoResults" xml:space="preserve">
+    <value>没有与“{0}”匹配的设置。</value>
+    <comment>{0} = query</comment>
+  </data>
+  <data name="Settings_PaneTitleFormat" xml:space="preserve">
+    <value>{0}设置</value>
+    <comment>{0} = pane title</comment>
+  </data>
+  <data name="Settings_Pixels" xml:space="preserve">
+    <value>{0} 像素</value>
+    <comment>{0} = pixel count</comment>
+  </data>
+  <data name="Settings_Tab_General" xml:space="preserve">
+    <value>常规</value>
+    <comment>Settings tab</comment>
+  </data>
+  <data name="Settings_Tab_Appearance" xml:space="preserve">
+    <value>外观</value>
+    <comment>Settings tab</comment>
+  </data>
+  <data name="Settings_Tab_Sidebar" xml:space="preserve">
+    <value>侧边栏</value>
+    <comment>Settings tab</comment>
+  </data>
+  <data name="Settings_Tab_Board" xml:space="preserve">
+    <value>看板</value>
+    <comment>Settings tab</comment>
+  </data>
+  <data name="Settings_Tab_Data" xml:space="preserve">
+    <value>数据</value>
+    <comment>Settings tab</comment>
+  </data>
+  <data name="Settings_Tab_Icon" xml:space="preserve">
+    <value>图标</value>
+    <comment>Settings tab</comment>
+  </data>
+  <data name="Settings_Section_Agents" xml:space="preserve">
+    <value>智能体</value>
+    <comment>Settings section</comment>
+  </data>
+  <data name="Settings_Section_PageFrame" xml:space="preserve">
+    <value>页面边框</value>
+    <comment>Settings section</comment>
+  </data>
+  <data name="Settings_Section_ShowOnCards" xml:space="preserve">
+    <value>卡片显示内容</value>
+    <comment>Settings section</comment>
+  </data>
+  <data name="Settings_Section_Lanes" xml:space="preserve">
+    <value>列</value>
+    <comment>Settings section</comment>
+  </data>
+  <data name="Settings_Section_Backups" xml:space="preserve">
+    <value>备份</value>
+    <comment>Settings section</comment>
+  </data>
+  <data name="Settings_Section_MoveData" xml:space="preserve">
+    <value>迁移数据</value>
+    <comment>Settings section</comment>
+  </data>
+  <data name="Settings_Section_AppIcon" xml:space="preserve">
+    <value>应用图标</value>
+    <comment>Settings section</comment>
+  </data>
+  <data name="Setting_Language" xml:space="preserve">
+    <value>语言</value>
+    <comment>App language setting title</comment>
+  </data>
+  <data name="Setting_Language_Desc" xml:space="preserve">
+    <value>跟随 Windows 或选择菜单和标签的语言及布局方向。</value>
+    <comment>App language setting description</comment>
+  </data>
+  <data name="Setting_Language_System" xml:space="preserve">
+    <value>系统默认</value>
+    <comment>Follow Windows language</comment>
+  </data>
+  <data name="Setting_LaunchPage" xml:space="preserve">
+    <value>启动时打开</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_NewTaskPosition" xml:space="preserve">
+    <value>新任务添加位置</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_ConfirmDeletes" xml:space="preserve">
+    <value>删除任务前询问</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_CommandPath" xml:space="preserve">
+    <value>将 openboard 添加到 PATH</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_CommandPath_Desc" xml:space="preserve">
+    <value>允许智能体和终端运行 openboard 命令及其 MCP 服务器 (openboard mcp)。文件夹：{0}</value>
+    <comment>{0} = bin folder path</comment>
+  </data>
+  <data name="Setting_CopyMcpCommand" xml:space="preserve">
+    <value>复制 MCP 命令</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_CopyMcpCommand_Desc" xml:space="preserve">
+    <value>复制在 Windows 或 WSL 中将 Claude Code 连接到 OpenBoard MCP 服务器的命令。</value>
+    <comment>Setting description</comment>
+  </data>
+  <data name="Setting_Appearance" xml:space="preserve">
+    <value>应用主题</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_Appearance_Desc" xml:space="preserve">
+    <value>浅色、深色或跟随 Windows。</value>
+    <comment>Setting description</comment>
+  </data>
+  <data name="Setting_Accent" xml:space="preserve">
+    <value>强调色</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_Accent_Desc" xml:space="preserve">
+    <value>选择按钮和选中项的高亮颜色。第一个色块跟随 Windows。</value>
+    <comment>Setting description</comment>
+  </data>
+  <data name="Setting_Density" xml:space="preserve">
+    <value>卡片密度</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_Density_DescProject" xml:space="preserve">
+    <value>{0} 看板的卡片间距。</value>
+    <comment>{0} = project name</comment>
+  </data>
+  <data name="Setting_Density_DescDefault" xml:space="preserve">
+    <value>看板卡片间距。</value>
+    <comment>Setting description</comment>
+  </data>
+  <data name="Setting_TintedOverlays" xml:space="preserve">
+    <value>为搜索和菜单着色</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_TintedOverlays_Desc" xml:space="preserve">
+    <value>搜索面板和菜单的实验性外观。</value>
+    <comment>Setting description</comment>
+  </data>
+  <data name="Setting_PageFrame" xml:space="preserve">
+    <value>显示页面边框</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_PageFrame_Desc" xml:space="preserve">
+    <value>页面显示在圆角卡片上，四周显示项目主题。按 Ctrl+Alt+F 切换。</value>
+    <comment>Setting description</comment>
+  </data>
+  <data name="Setting_PageFrameWidth" xml:space="preserve">
+    <value>边框宽度</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_PageCornerRadius" xml:space="preserve">
+    <value>页面圆角</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_PageFrameInFullScreen" xml:space="preserve">
+    <value>全屏时</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_SidebarAutoHides" xml:space="preserve">
+    <value>指向左边缘时显示隐藏的侧边栏</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_ThemeTint" xml:space="preserve">
+    <value>项目主题</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_ThemeTint_Desc" xml:space="preserve">
+    <value>项目配色的显示位置。</value>
+    <comment>Setting description</comment>
+  </data>
+  <data name="Setting_SwipeBetweenProjects" xml:space="preserve">
+    <value>滚动切换项目</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_SwipeBetweenProjects_Desc" xml:space="preserve">
+    <value>按住 Shift 滚动，或使用精确式触摸板在侧边栏上横向轻扫。</value>
+    <comment>Setting description</comment>
+  </data>
+  <data name="Setting_SidebarShowsPlanning" xml:space="preserve">
+    <value>显示模块和标签</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_SidebarFootnote" xml:space="preserve">
+    <value>可在项目设置中为各项目设置颜色、渐变、强度和颗粒感。通过菜单将任务和模块固定到项目页面，单击分区标题即可折叠。单击侧边栏底部的项目圆点，或按 Ctrl+Alt+←、Ctrl+Alt+→ 或 Alt+1 至 Alt+9 切换项目。</value>
+    <comment>Sidebar settings footnote</comment>
+  </data>
+  <data name="Setting_BoardScopeFootnote" xml:space="preserve">
+    <value>这些看板选项适用于 {0}。</value>
+    <comment>{0} = project name</comment>
+  </data>
+  <data name="Setting_CardStyle" xml:space="preserve">
+    <value>卡片</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_CardStyle_Desc" xml:space="preserve">
+    <value>亚克力卡片可透出项目主题。</value>
+    <comment>Setting description</comment>
+  </data>
+  <data name="Setting_ShowTaskId" xml:space="preserve">
+    <value>类型和编号</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_ShowPriority" xml:space="preserve">
+    <value>优先级</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_ShowLabels" xml:space="preserve">
+    <value>标签</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_ShowDueDate" xml:space="preserve">
+    <value>截止日期</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_ShowModule" xml:space="preserve">
+    <value>模块</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_ShowBacklogColumn" xml:space="preserve">
+    <value>将待规划列显示为看板第一列</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_DoneDisplay" xml:space="preserve">
+    <value>已完成列</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_DoneDisplay_Desc" xml:space="preserve">
+    <value>将已完成列折叠为窄条，或从看板和列表中隐藏。</value>
+    <comment>Setting description</comment>
+  </data>
+  <data name="Setting_DoneWindow" xml:space="preserve">
+    <value>已完成列显示范围</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Opt_DoneDisplay_Expanded" xml:space="preserve">
+    <value>展开</value>
+    <comment>DoneDisplay.Expanded</comment>
+  </data>
+  <data name="Opt_DoneDisplay_Collapsed" xml:space="preserve">
+    <value>折叠</value>
+    <comment>DoneDisplay.Collapsed</comment>
+  </data>
+  <data name="Opt_DoneDisplay_Hidden" xml:space="preserve">
+    <value>隐藏</value>
+    <comment>DoneDisplay.Hidden</comment>
+  </data>
+  <data name="Cmd_CollapseDoneLanes" xml:space="preserve">
+    <value>折叠已完成列</value>
+    <comment>Menu command</comment>
+  </data>
+  <data name="Cmd_ExpandDoneLanes" xml:space="preserve">
+    <value>展开已完成列</value>
+    <comment>Menu command</comment>
+  </data>
+  <data name="Cmd_HideDoneLanes" xml:space="preserve">
+    <value>隐藏已完成列</value>
+    <comment>Menu command</comment>
+  </data>
+  <data name="Cmd_ShowDoneLanes" xml:space="preserve">
+    <value>显示已完成列</value>
+    <comment>Menu command</comment>
+  </data>
+  <data name="Board_CollapseLaneTip" xml:space="preserve">
+    <value>折叠 {0} (Ctrl+Shift+D)</value>
+    <comment>{0} = lane name</comment>
+  </data>
+  <data name="Board_BrowseHiddenDoneTip" xml:space="preserve">
+    <value>浏览隐藏的已完成项 ({0})</value>
+    <comment>{0} = count</comment>
+  </data>
+  <data name="Board_HiddenDoneAccessible" xml:space="preserve">
+    <value>隐藏的已完成项 ({0})</value>
+    <comment>{0} = count</comment>
+  </data>
+  <data name="Board_NoMatchingDone" xml:space="preserve">
+    <value>没有匹配的已完成项。</value>
+    <comment>Empty settled done state</comment>
+  </data>
+  <data name="Board_NoCompletedYet" xml:space="preserve">
+    <value>暂无已完成项。</value>
+    <comment>Empty settled done state</comment>
+  </data>
+  <data name="Board_Expand" xml:space="preserve">
+    <value>展开</value>
+    <comment>Settled done expand button</comment>
+  </data>
+  <data name="Board_CollapseToRail" xml:space="preserve">
+    <value>折叠为窄条</value>
+    <comment>Settled done collapse button</comment>
+  </data>
+  <data name="Board_Hide" xml:space="preserve">
+    <value>隐藏</value>
+    <comment>Settled done hide button</comment>
+  </data>
+  <data name="Board_DoneCount" xml:space="preserve">
+    <value>已完成 ({0})</value>
+    <comment>{0} = count</comment>
+  </data>
+  <data name="Board_SettledDoneAccessible" xml:space="preserve">
+    <value>较早完成的工作项</value>
+    <comment>Accessible name</comment>
+  </data>
+  <data name="Setting_DoneWindow_Desc" xml:space="preserve">
+    <value>较早完成的任务仅在看板中隐藏，仍保留在数据和导出文件中。</value>
+    <comment>Setting description</comment>
+  </data>
+  <data name="Setting_DataFile" xml:space="preserve">
+    <value>数据文件</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_ShowInExplorer" xml:space="preserve">
+    <value>在文件资源管理器中显示</value>
+    <comment>Data file action button</comment>
+  </data>
+  <data name="Setting_AutomaticBackups" xml:space="preserve">
+    <value>每天自动备份</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_AutomaticBackups_Desc" xml:space="preserve">
+    <value>备份以 JSON 格式保存在数据文件旁，仅保留最近的 {0} 份。</value>
+    <comment>{0} = max kept backups</comment>
+  </data>
+  <data name="Setting_LastBackup" xml:space="preserve">
+    <value>上次备份</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_Never" xml:space="preserve">
+    <value>从未</value>
+    <comment>Last backup when never run</comment>
+  </data>
+  <data name="Setting_ShowBackups" xml:space="preserve">
+    <value>查看备份</value>
+    <comment>Show backups button</comment>
+  </data>
+  <data name="Setting_BackUpNow" xml:space="preserve">
+    <value>立即备份</value>
+    <comment>Back up now button</comment>
+  </data>
+  <data name="Setting_Transfer" xml:space="preserve">
+    <value>导入或导出</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_Transfer_Desc" xml:space="preserve">
+    <value>将数据迁移到另一台电脑，或在任意位置保留副本。Mac 应用也能读取此 JSON 文件。</value>
+    <comment>Setting description</comment>
+  </data>
+  <data name="Setting_AppIconLook" xml:space="preserve">
+    <value>外观</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_AppIconLook_Desc" xml:space="preserve">
+    <value>白色或黑色底板，在浅色和深色模式下保持不变。</value>
+    <comment>Setting description</comment>
+  </data>
+  <data name="Setting_AppIcon" xml:space="preserve">
+    <value>应用图标</value>
+    <comment>Setting title</comment>
+  </data>
+  <data name="Setting_AppIconFootnote" xml:space="preserve">
+    <value>标题栏和任务栏图标将立即更新。</value>
+    <comment>Icon settings footnote</comment>
+  </data>
+  <data name="Opt_Appearance_System" xml:space="preserve">
+    <value>使用系统设置</value>
+    <comment>AppAppearance.System</comment>
+  </data>
+  <data name="Opt_Appearance_Light" xml:space="preserve">
+    <value>浅色</value>
+    <comment>AppAppearance.Light</comment>
+  </data>
+  <data name="Opt_Appearance_Dark" xml:space="preserve">
+    <value>深色</value>
+    <comment>AppAppearance.Dark</comment>
+  </data>
+  <data name="Opt_Accent_System" xml:space="preserve">
+    <value>Windows 强调色</value>
+    <comment>AccentChoice.System</comment>
+  </data>
+  <data name="Opt_Density_Comfortable" xml:space="preserve">
+    <value>舒适</value>
+    <comment>CardDensity.Comfortable</comment>
+  </data>
+  <data name="Opt_Density_Compact" xml:space="preserve">
+    <value>紧凑</value>
+    <comment>CardDensity.Compact</comment>
+  </data>
+  <data name="Opt_DoneWindow_Week" xml:space="preserve">
+    <value>过去 7 天</value>
+    <comment>DoneWindow.Week</comment>
+  </data>
+  <data name="Opt_DoneWindow_Month" xml:space="preserve">
+    <value>过去 30 天</value>
+    <comment>DoneWindow.Month</comment>
+  </data>
+  <data name="Opt_DoneWindow_All" xml:space="preserve">
+    <value>所有任务</value>
+    <comment>DoneWindow.All</comment>
+  </data>
+  <data name="Opt_Swimlane_None" xml:space="preserve">
+    <value>无</value>
+    <comment>SwimlaneGroup.None</comment>
+  </data>
+  <data name="Opt_Swimlane_Module" xml:space="preserve">
+    <value>模块</value>
+    <comment>SwimlaneGroup.Module</comment>
+  </data>
+  <data name="Opt_Swimlane_Priority" xml:space="preserve">
+    <value>优先级</value>
+    <comment>SwimlaneGroup.Priority</comment>
+  </data>
+  <data name="Opt_Swimlane_Label" xml:space="preserve">
+    <value>标签</value>
+    <comment>SwimlaneGroup.Label</comment>
+  </data>
+  <data name="Opt_Launch_Home" xml:space="preserve">
+    <value>主页</value>
+    <comment>LaunchPage.Home</comment>
+  </data>
+  <data name="Opt_Launch_LastProject" xml:space="preserve">
+    <value>上次查看的项目</value>
+    <comment>LaunchPage.LastProject</comment>
+  </data>
+  <data name="Opt_Layout_Kanban" xml:space="preserve">
+    <value>看板</value>
+    <comment>WorkLayout.Kanban</comment>
+  </data>
+  <data name="Opt_Layout_List" xml:space="preserve">
+    <value>列表</value>
+    <comment>WorkLayout.List</comment>
+  </data>
+  <data name="Opt_CardStyle_Solid" xml:space="preserve">
+    <value>纯色</value>
+    <comment>CardStyle.Solid</comment>
+  </data>
+  <data name="Opt_CardStyle_Glass" xml:space="preserve">
+    <value>亚克力</value>
+    <comment>CardStyle.Glass</comment>
+  </data>
+  <data name="Opt_FullScreen_Keep" xml:space="preserve">
+    <value>保留边框</value>
+    <comment>FullScreenFrame.Keep</comment>
+  </data>
+  <data name="Opt_FullScreen_Hide" xml:space="preserve">
+    <value>隐藏边框</value>
+    <comment>FullScreenFrame.Hide</comment>
+  </data>
+  <data name="Opt_NewTaskPos_Top" xml:space="preserve">
+    <value>列顶部</value>
+    <comment>NewTaskPosition.Top</comment>
+  </data>
+  <data name="Opt_NewTaskPos_Bottom" xml:space="preserve">
+    <value>列底部</value>
+    <comment>NewTaskPosition.Bottom</comment>
+  </data>
+  <data name="Opt_ThemeTint_Window" xml:space="preserve">
+    <value>侧边栏和窗口</value>
+    <comment>ThemeTint.Window</comment>
+  </data>
+  <data name="Opt_ThemeTint_Sidebar" xml:space="preserve">
+    <value>仅侧边栏</value>
+    <comment>ThemeTint.Sidebar</comment>
+  </data>
+  <data name="Opt_ThemeTint_Off" xml:space="preserve">
+    <value>关</value>
+    <comment>ThemeTint.Off</comment>
+  </data>
+  <data name="Opt_IconStyle_Columns" xml:space="preserve">
+    <value>分栏</value>
+    <comment>AppIconStyle.Columns</comment>
+  </data>
+  <data name="Opt_IconStyle_Roadmap" xml:space="preserve">
+    <value>路线图</value>
+    <comment>AppIconStyle.Roadmap</comment>
+  </data>
+  <data name="Opt_IconStyle_Checkmark" xml:space="preserve">
+    <value>对勾</value>
+    <comment>AppIconStyle.Checkmark</comment>
+  </data>
+  <data name="Opt_IconStyle_Stack" xml:space="preserve">
+    <value>堆叠</value>
+    <comment>AppIconStyle.Stack</comment>
+  </data>
+  <data name="Opt_IconStyle_Cycle" xml:space="preserve">
+    <value>循环</value>
+    <comment>AppIconStyle.Cycle</comment>
+  </data>
+  <data name="Opt_IconStyle_Forward" xml:space="preserve">
+    <value>前进</value>
+    <comment>AppIconStyle.Forward</comment>
+  </data>
+  <data name="Opt_IconStyle_Modules" xml:space="preserve">
+    <value>模块</value>
+    <comment>AppIconStyle.Modules</comment>
+  </data>
+  <data name="Opt_IconStyle_Progress" xml:space="preserve">
+    <value>进度</value>
+    <comment>AppIconStyle.Progress</comment>
+  </data>
+  <data name="Opt_IconStyle_Checklist" xml:space="preserve">
+    <value>清单</value>
+    <comment>AppIconStyle.Checklist</comment>
+  </data>
+  <data name="Opt_IconStyle_Focus" xml:space="preserve">
+    <value>专注</value>
+    <comment>AppIconStyle.Focus</comment>
+  </data>
+</root>

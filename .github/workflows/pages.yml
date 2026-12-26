@@ -34,6 +34,10 @@ jobs:
           # The version on the site is the latest release's, when there is one.
           version=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null | sed 's/^v//' || true)
           [[ -n "$version" ]] && sed -i "s/^  version: \".*\",/  version: \"$version\",/" "$out/shared/facts.js"
+          # The changelog reads every release's notes; the committed snapshot stays if GitHub doesn't answer.
+          if releases=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select((.draft or .prerelease) | not) | {version: (.tag_name | ltrimstr("v")), date: .published_at, url: .html_url, body: (.body // "" | gsub("\r"; ""))}]'); then
+            printf 'window.RELEASES = %s;\n' "$releases" > "$out/shared/releases.js"
+          fi
           find "$out" -name README.md -delete
           touch "$out/.nojekyll"
       - uses: actions/upload-pages-artifact@v5

@@ -6,6 +6,7 @@ struct BoardView: View {
     @AppStorage(SettingKey.showBacklogColumn) private var showsBacklog = true
     @AppStorage(SettingKey.swimlanes) private var swimlanes: SwimlaneGroup = .none
     @AppStorage(SettingKey.doneWindow) private var doneWindow: DoneWindow = .month
+    @AppStorage(SettingKey.foldedLanes) private var folded = FoldedLanes()
     @ViewState private var scrollPosition = ScrollPosition(edge: .leading)
     @ViewState private var scrollMetrics = BoardScrollMetrics()
     @ViewState private var viewportWidth: CGFloat = 0
@@ -22,9 +23,11 @@ struct BoardView: View {
 
     /// Lanes shrink a little (to `Board.minLaneWidth`) before the board scrolls sideways.
     private var laneWidth: CGFloat {
-        let count = CGFloat(max(1, columns.count))
-        let room = viewportWidth - 32 - Board.laneSpacing * count - AddLaneColumn.collapsedWidth
-        return (room / count).clamped(to: Board.minLaneWidth...Board.laneWidth)
+        let columns = columns
+        let foldedCount = columns.filter(folded.contains).count
+        let room = viewportWidth - 32 - Board.laneSpacing * CGFloat(max(1, columns.count))
+            - Board.foldedLaneWidth * CGFloat(foldedCount) - AddLaneColumn.collapsedWidth
+        return (room / CGFloat(max(1, columns.count - foldedCount))).clamped(to: Board.minLaneWidth...Board.laneWidth)
     }
 
     var body: some View {
@@ -33,7 +36,8 @@ struct BoardView: View {
                 if swimlanes == .none {
                     HStack(alignment: .top, spacing: Board.laneSpacing) {
                         ForEach(columns, id: \.id) { lane in
-                            LaneColumn(model: model, lane: lane, drag: drag, dragging: dragState(for: lane))
+                            LaneColumn(model: model, lane: lane, drag: drag, dragging: dragState(for: lane),
+                                       isFolded: folded.contains(lane))
                                 .equatable()
                         }
                         AddLaneColumn(model: model)
@@ -45,6 +49,7 @@ struct BoardView: View {
                         model: model,
                         columns: columns,
                         mode: swimlanes,
+                        folded: folded,
                         doneCutoff: doneWindow.cutoffMillis,
                         drag: drag,
                         collapsedSwimlanes: $collapsedSwimlanes
@@ -52,6 +57,7 @@ struct BoardView: View {
                 }
             }
             .environment(\.laneWidth, laneWidth)
+            .animation(Board.motion, value: folded)
             .onChange(of: swimlanes) { _, mode in
                 if mode != .none { model.addingTaskInLaneID = nil }
             }
@@ -87,7 +93,9 @@ struct BoardView: View {
                 }
         )
         .onChange(of: isDragging) {
-            guard !isDragging, let task = drag.pointer.task else { return }
+            guard !isDragging else { return }
+            drag.gestureEnded()
+            guard let task = drag.pointer.task else { return }
             Task { drag.abandon(task, model: model) }
         }
         .focusable()
@@ -120,10 +128,11 @@ private struct LaneColumn: View, @MainActor Equatable {
     let lane: Lane
     let drag: BoardDrag
     let dragging: DraggedTask?
+    let isFolded: Bool
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.model === rhs.model && lhs.drag === rhs.drag && lhs.lane == rhs.lane
-            && lhs.dragging == rhs.dragging
+            && lhs.dragging == rhs.dragging && lhs.isFolded == rhs.isFolded
     }
     @AppStorage(SettingKey.doneWindow) private var doneWindow: DoneWindow = .month
     @AppStorage(SettingKey.newTaskPosition) private var newTaskPosition: NewTaskPosition = .bottom
@@ -152,21 +161,35 @@ private struct LaneColumn: View, @MainActor Equatable {
         let tasks = tasks
         let hiddenDoneCount = lane.status == .done
             ? model.tasks(in: lane).filter(model.matchesFilters).count - tasks.count : 0
-        VStack(alignment: .leading, spacing: 0) {
-            LaneHeader(model: model, lane: lane, count: tasks.count)
-                .padding(.horizontal, 12)
-                .padding(.top, 12)
-                .padding(.bottom, 8)
+        // One view for both, so the lane keeps its place in the drag geometry while it folds.
+        ZStack(alignment: .topLeading) {
+            if isFolded {
+                FoldedLane(model: model, lane: lane, count: tasks.count)
+                    .transition(.opacity)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    LaneHeader(model: model, lane: lane, count: tasks.count)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 12)
+                        .padding(.bottom, 8)
 
-            LaneScrollView(model: model, laneID: lane.id, drag: drag,
-                           content: content(tasks: tasks, hiddenDoneCount: hiddenDoneCount))
+                    LaneScrollView(model: model, laneID: lane.id, drag: drag,
+                                   content: content(tasks: tasks, hiddenDoneCount: hiddenDoneCount))
+                }
+                .frame(width: laneWidth)
+                .transition(.opacity)
+            }
         }
-        .frame(width: laneWidth)
+        .frame(width: isFolded ? Board.foldedLaneWidth : laneWidth, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(
             RoundedRectangle(cornerRadius: Board.laneCorner, style: .continuous)
-                .fill(.quaternary.opacity(dropSlot == nil ? 0.3 : 0.5))
+                .fill(.quaternary.opacity(dropSlot == nil ? 0.3 : isFolded ? 0.9 : 0.5))
         )
+        .clipShape(RoundedRectangle(cornerRadius: Board.laneCorner, style: .continuous))
+        .onChange(of: isFolded, initial: true) { _, isFolded in
+            if isFolded { drag.geometry.folded.insert(lane.id) } else { drag.geometry.folded.remove(lane.id) }
+        }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Board.space)) } action: {
             drag.geometry.lanes[lane.id] = $0
         }
@@ -477,18 +500,27 @@ private struct LaneHeader: View {
     var onAdd: (() -> Void)? = nil
 
     var body: some View {
-        HStack(spacing: 8) {
-            StatusIcon(status: lane.status)
-            Text(lane.name)
-                .font(.system(size: 13, weight: .semibold))
-                .lineLimit(1)
-            Text("\(count)")
-                .font(.system(size: 11, weight: .semibold).monospacedDigit())
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 6)
-                .frame(minWidth: 20, minHeight: 18)
-                .background(Capsule().fill(.quaternary.opacity(0.8)))
-            Spacer(minLength: 4)
+        HStack(spacing: 6) {
+            Button {
+                model.setFolded(true, lanes: [lane])
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                    StatusIcon(status: lane.status)
+                    Text(lane.name)
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
+                    LaneCount(count: count)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .focusEffectDisabled()
+            .help("Fold \(lane.name)")
+            .accessibilityLabel("Fold \(lane.name), \(count) work items")
+            Spacer(minLength: 0)
             Group {
                 Button {
                     if let onAdd {
@@ -516,11 +548,84 @@ private struct LaneHeader: View {
     }
 }
 
+private struct LaneCount: View {
+    let count: Int
+
+    var body: some View {
+        Text("\(count)")
+            .font(.system(size: 11, weight: .semibold).monospacedDigit())
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 6)
+            .frame(minWidth: 20, minHeight: 18)
+            .background(Capsule().fill(.quaternary.opacity(0.8)))
+    }
+}
+
+/// A lane folded to a strip: its icon, count, and name, and no cards. A click opens it, and a card can
+/// still be dropped on it.
+private struct FoldedLane: View {
+    let model: AppModel
+    let lane: Lane
+    let count: Int
+    /// Over the swimlanes, where only the header's height is free.
+    var isCompact = false
+
+    var body: some View {
+        Button {
+            model.setFolded(false, lanes: [lane])
+        } label: {
+            VStack(spacing: isCompact ? 2 : 10) {
+                if !isCompact {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(height: 20)
+                }
+                StatusIcon(status: lane.status)
+                LaneCount(count: count)
+                if !isCompact {
+                    Sideways {
+                        Text(lane.name)
+                            .font(.system(size: 13, weight: .semibold))
+                            .lineLimit(1)
+                            .rotationEffect(.degrees(90))
+                    }
+                }
+            }
+            .padding(.vertical, isCompact ? 0 : 14)
+            .frame(width: Board.foldedLaneWidth)
+            .frame(maxHeight: .infinity, alignment: isCompact ? .center : .top)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .help("Unfold \(lane.name)")
+        .accessibilityLabel("Unfold \(lane.name), \(count) work items")
+        .contextMenu { LaneMenu(model: model, lane: lane) }
+    }
+}
+
+/// Gives a view turned by 90 degrees the room it takes: its height across, its width down.
+private struct Sideways: Layout {
+    private static let longest = ProposedViewSize(width: 240, height: nil)
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews.first?.sizeThatFits(Self.longest) ?? .zero
+        return CGSize(width: size.height, height: size.width)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: Self.longest)
+    }
+}
+
 struct LaneMenu: View {
     let model: AppModel
     let lane: Lane
 
     var body: some View {
+        let isFolded = model.isFolded(lane)
+        Button(isFolded ? "Unfold Lane" : "Fold Lane") { model.setFolded(!isFolded, lanes: [lane]) }
         Button("Rename…") { model.laneBeingRenamed = lane }
         if lane.status != .backlog {
             Menu("Counts As") {
@@ -677,6 +782,7 @@ private struct SwimlanesBoardView: View {
     let model: AppModel
     let columns: [Lane]
     let mode: SwimlaneGroup
+    let folded: FoldedLanes
     let doneCutoff: Int64?
     let drag: BoardDrag
     @Binding var collapsedSwimlanes: Set<String>
@@ -703,19 +809,28 @@ private struct SwimlanesBoardView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: Board.laneSpacing) {
                 ForEach(columns, id: \.id) { lane in
-                    LaneHeader(model: model, lane: lane, count: tasksByLane[lane.id]?.count ?? 0) {
-                        model.beginNewTask(in: lane)
+                    let count = tasksByLane[lane.id]?.count ?? 0
+                    Group {
+                        if folded.contains(lane) {
+                            FoldedLane(model: model, lane: lane, count: count, isCompact: true)
+                        } else {
+                            LaneHeader(model: model, lane: lane, count: count) {
+                                model.beginNewTask(in: lane)
+                            }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 10)
+                                .frame(width: laneWidth)
+                        }
                     }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .frame(width: laneWidth)
-                        .background(
-                            RoundedRectangle(cornerRadius: Board.laneCorner, style: .continuous)
-                                .fill(.quaternary.opacity(0.35))
-                        )
+                    .frame(maxHeight: .infinity)
+                    .background(
+                        RoundedRectangle(cornerRadius: Board.laneCorner, style: .continuous)
+                            .fill(.quaternary.opacity(0.35))
+                    )
                 }
                 AddLaneColumn(model: model)
             }
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16)
             .padding(.top, 16)
 
@@ -730,6 +845,7 @@ private struct SwimlanesBoardView: View {
                             tasksByLane: tasksByLane,
                             totalCount: rowTasks.count,
                             isCollapsed: collapsedSwimlanes.contains(row.key),
+                            folded: folded,
                             spacing: density.spacing,
                             drag: drag
                         ) {
@@ -783,6 +899,7 @@ private struct SwimlaneSection: View {
     let tasksByLane: [String: [TaskItem]]
     let totalCount: Int
     let isCollapsed: Bool
+    let folded: FoldedLanes
     let spacing: CGFloat
     let drag: BoardDrag
     let toggleCollapse: () -> Void
@@ -826,7 +943,8 @@ private struct SwimlaneSection: View {
                             tasks: cellTasks,
                             spacing: spacing,
                             drag: drag,
-                            dragging: dragState(for: lane)
+                            dragging: dragState(for: lane),
+                            isFolded: folded.contains(lane)
                         )
                         .equatable()
                     }
@@ -882,11 +1000,12 @@ private struct SwimlaneCell: View, @MainActor Equatable {
     let spacing: CGFloat
     let drag: BoardDrag
     let dragging: DraggedTask?
+    let isFolded: Bool
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.model === rhs.model && lhs.drag === rhs.drag && lhs.lane == rhs.lane
             && lhs.row == rhs.row && lhs.tasks == rhs.tasks && lhs.spacing == rhs.spacing
-            && lhs.dragging == rhs.dragging
+            && lhs.dragging == rhs.dragging && lhs.isFolded == rhs.isFolded
     }
 
     @Namespace private var placeholderSpace
@@ -910,9 +1029,47 @@ private struct SwimlaneCell: View, @MainActor Equatable {
     }
 
     var body: some View {
+        Group {
+            if isFolded {
+                Text("\(tasks.count)")
+                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity, minHeight: 48, maxHeight: .infinity)
+            } else {
+                cards
+            }
+        }
+        .frame(width: isFolded ? Board.foldedLaneWidth : laneWidth, alignment: .top)
+        .frame(minHeight: 48, alignment: .top)
+        .coordinateSpace(name: cellKey)
+        .background(
+            RoundedRectangle(cornerRadius: Board.cardCorner, style: .continuous)
+                .fill(dropSlot == nil ? Color.clear : Color.accentColor.opacity(isFolded ? 0.18 : 0.06))
+        )
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Board.space)) } action: { frame in
+            drag.geometry.cellMeta[cellKey] = (lane.id, row.key)
+            drag.geometry.lanes[cellKey] = frame
+            drag.geometry.viewports[cellKey] = frame
+            drag.geometry.measureContentOrigin(frame.origin, laneID: cellKey)
+            drag.scrolled(model: model)
+        }
+        .onChange(of: isFolded, initial: true) { _, isFolded in
+            if isFolded { drag.geometry.folded.insert(cellKey) } else { drag.geometry.folded.remove(cellKey) }
+        }
+        .onChange(of: tasks, initial: true) { _, tasks in
+            drag.geometry.orders[cellKey, default: BoardDropLayout()].update(tasks.map(\.id))
+        }
+        .onDisappear {
+            drag.geometry.cellMeta[cellKey] = nil
+            drag.removedLane(cellKey, model: model)
+            drag.geometry.removeContentOrigin(laneID: cellKey)
+        }
+    }
+
+    private var cards: some View {
         let draggedIndex = tasks.firstIndex { isSourceCard($0.id) }
         let otherCount = tasks.count - (draggedIndex == nil ? 0 : 1)
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             ForEach(Array(tasks.enumerated()), id: \.element.id) { index, task in
                 let slot = index - ((draggedIndex.map { $0 < index } ?? false) ? 1 : 0)
                 let source = isSourceCard(task.id)
@@ -953,28 +1110,6 @@ private struct SwimlaneCell: View, @MainActor Equatable {
                             .strokeBorder(.quaternary, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     )
             }
-        }
-        .frame(width: laneWidth, alignment: .top)
-        .frame(minHeight: 48, alignment: .top)
-        .coordinateSpace(name: cellKey)
-        .background(
-            RoundedRectangle(cornerRadius: Board.cardCorner, style: .continuous)
-                .fill(dropSlot == nil ? Color.clear : Color.accentColor.opacity(0.06))
-        )
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Board.space)) } action: { frame in
-            drag.geometry.cellMeta[cellKey] = (lane.id, row.key)
-            drag.geometry.lanes[cellKey] = frame
-            drag.geometry.viewports[cellKey] = frame
-            drag.geometry.measureContentOrigin(frame.origin, laneID: cellKey)
-            drag.scrolled(model: model)
-        }
-        .onChange(of: tasks, initial: true) { _, tasks in
-            drag.geometry.orders[cellKey, default: BoardDropLayout()].update(tasks.map(\.id))
-        }
-        .onDisappear {
-            drag.geometry.cellMeta[cellKey] = nil
-            drag.removedLane(cellKey, model: model)
-            drag.geometry.removeContentOrigin(laneID: cellKey)
         }
     }
 }

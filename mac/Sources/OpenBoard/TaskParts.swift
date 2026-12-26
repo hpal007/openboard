@@ -5,6 +5,7 @@ enum Board {
     static let laneWidth: CGFloat = 300
     static let minLaneWidth: CGFloat = 240
     static let laneSpacing: CGFloat = 12
+    static let foldedLaneWidth: CGFloat = 40
     static let cardCorner: CGFloat = 8
     static let laneCorner: CGFloat = 12
     nonisolated static let space = "board"

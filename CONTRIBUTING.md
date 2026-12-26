@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. OpenBoard is kept small on purpose: one person's projects, on their Mac, with
+Thanks for helping. OpenBoard is kept small on purpose: one person's projects, on their own computer, with
 no accounts or servers. Changes that keep it lean are the easiest to take.
 
 ## Finding something to work on
@@ -21,15 +21,16 @@ taking, so two people don't build the same thing.
 
 ## Making a change
 
-1. Build it: `mac/build.sh --open` (see [Build from source](README.md#build-from-source)).
+1. Follow the build steps for [macOS](README.md#macos), [Windows](README.md#windows), or [Linux](README.md#linux).
 2. Rules and data changes go in the Rust core (`core/`), each with a test: `cd core && cargo test`.
 3. A new stored field needs a migration appended to `MIGRATIONS` in `core/src/db.rs`, so existing
    data keeps loading.
-4. UI changes: run `mac/tools/snap.sh` and look at the light and dark screenshots in
+4. Check UI changes in light and dark mode. On macOS, run `mac/tools/snap.sh` and look at the light and dark screenshots in
    `/tmp/OpenBoard-shots/`.
-5. Every new action gets a menu item and a keyboard shortcut (`mac/Sources/OpenBoard/AppCommands.swift`).
+5. Every new action gets a menu item and a keyboard shortcut (on macOS, see `mac/Sources/OpenBoard/AppCommands.swift`).
 
-The Mac app lives in `mac/` (`Package.swift`, `Sources/`, `Tests/`, `tools/`, `build.sh`). If you have an open pull request from before the move, rebase it; Git follows the renames.
+The native apps live in `mac/Sources/OpenBoard/` (SwiftUI), `windows/src/OpenBoard.App/` (WinUI 3),
+and `linux/src/` (GTK 4). They share the Rust core in `core/`.
 
 The second half of `AGENTS.md` (Working on OpenBoard's code) is the map of the code and its rules;
 it's written for AI agents, and it's just as useful for people.

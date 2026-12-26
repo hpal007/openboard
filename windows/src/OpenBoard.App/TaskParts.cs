@@ -168,6 +168,7 @@ public static class Parts
             Ui.Item("Rename", () => model.BeginRename(project), "", "project-menu-rename"),
             Ui.Item("Edit Theme…", () => model.EditTheme(project), "", "project-menu-theme"),
             Ui.Item("Project Settings…", () => model.ProjectBeingEdited = project, "", "project-menu-settings"),
+            Ui.Item("Git Repository…", () => _ = GitDialogs.Repository(shell, project), "", "project-menu-repository"),
             Ui.Separator(),
             Ui.Item("New Module…", () => model.NewModule(project), "", "project-menu-module"),
             Ui.Separator(),
@@ -191,7 +192,7 @@ public static class Parts
         var priority = Ui.Submenu("Priority", "", Names.Priorities.Select(value =>
             (MenuFlyoutItemBase)Ui.Radio(value.Title(), $"priority-{task.Id}", value == task.Priority, () => model.SetPriority(value, task))).ToArray());
         var kind = Ui.Submenu("Type", "", Names.Kinds.Select(value =>
-            (MenuFlyoutItemBase)Ui.Radio(value.Title(), $"kind-{task.Id}", value == task.Kind, () => model.Save(task with { Kind = value }))).ToArray());
+            (MenuFlyoutItemBase)Ui.Radio(value.Title(), $"kind-{task.Id}", value == task.Kind, () => model.Save(task with { Kind = value }, task))).ToArray());
         var labels = model.LabelsFor(task.ProjectId);
         var labelMenu = labels.Count == 0 ? null : Ui.Submenu("Labels", "", labels.Select(label =>
             (MenuFlyoutItemBase)Ui.Toggle(label.Name, task.LabelIds.Contains(label.Id), _ => model.ToggleLabel(label, task))).ToArray());
@@ -241,7 +242,7 @@ public static class Parts
                 if (pinned) model.Unpin(PinKind.Module, module.Id); else model.PinItem(PinKind.Module, module.Id);
             }, pinned ? "" : ""),
             Ui.Separator(),
-            Ui.Item("Delete", () => model.DeleteModule(module), ""));
+            Ui.Item("Delete…", () => model.ModulePendingDeletion = module, ""));
     }
 
     public static (int Done, int Total, double Fraction, string Percent) Progress(IEnumerable<TaskItem> tasks)

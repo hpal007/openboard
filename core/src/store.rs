@@ -1,20 +1,21 @@
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use rusqlite::{Connection, TransactionBehavior};
 use serde_json::json;
 
+use crate::attachments::{self, AttachmentCopies};
 use crate::db;
 use crate::error::CoreError;
 use crate::model::{
-    AgentSession, Cycle, ItemLink, Lane, LinkKind, Module, NewProject, OutsideLink, PROJECT_COLORS, Pin, PinKind,
-    Priority, Project, SwimlaneMove, TaskChange, TaskItem, TaskKind, TaskLabel, TaskStatus, normalize_agent,
+    AgentSession, Attachment, Cycle, ItemLink, Lane, LinkKind, Module, NewProject, OutsideLink, PROJECT_COLORS, Pin,
+    PinKind, Priority, Project, SwimlaneMove, TaskChange, TaskItem, TaskKind, TaskLabel, TaskStatus, normalize_agent,
     normalize_claim_key, normalized_key, normalized_theme_colors, required_text, suggested_key, validate_cycle_dates,
     validate_date,
 };
 use crate::search::{SearchIndex, SearchResults};
-use crate::transfer::{self, ImportMode, ImportSummary};
+use crate::transfer::{self, BundleSummary, ImportMode, ImportSummary};
 
 pub const IN_MEMORY: &str = ":memory:";
 
@@ -23,6 +24,7 @@ pub struct ProjectStore {
     connection: Mutex<Connection>,
     search_index: Mutex<SearchIndex>,
     actor: Mutex<String>,
+    attachments_dir: Option<PathBuf>,
 }
 
 #[uniffi::export]
@@ -45,6 +47,7 @@ impl ProjectStore {
             connection: Mutex::new(connection),
             search_index: Mutex::default(),
             actor: Mutex::new(String::new()),
+            attachments_dir: attachments::dir_for_store(&path),
         }))
     }
 
@@ -206,10 +209,18 @@ impl ProjectStore {
     }
 
     pub fn delete_project(&self, id: String) -> Result<(), CoreError> {
-        let deleted = db::delete_row(&self.connection(), "project", &id)?;
-        if deleted == 0 {
-            return Err(CoreError::not_found(&id));
-        }
+        let keys = {
+            let mut connection = self.connection();
+            let transaction = db::write(&mut connection)?;
+            let keys = db::attachment_keys_in_project(&transaction, &id)?;
+            let deleted = db::delete_row(&transaction, "project", &id)?;
+            if deleted == 0 {
+                return Err(CoreError::not_found(&id));
+            }
+            transaction.commit()?;
+            keys
+        };
+        attachments::remove_files_best_effort(self.attachments_dir.as_deref(), &keys);
         Ok(())
     }
 
@@ -652,10 +663,18 @@ impl ProjectStore {
     }
 
     pub fn delete_task(&self, id: String) -> Result<(), CoreError> {
-        let deleted = db::delete_row(&self.connection(), "task", &id)?;
-        if deleted == 0 {
-            return Err(CoreError::not_found(&id));
-        }
+        let keys = {
+            let mut connection = self.connection();
+            let transaction = db::write(&mut connection)?;
+            let keys = db::attachment_keys_for_task(&transaction, &id)?;
+            let deleted = db::delete_row(&transaction, "task", &id)?;
+            if deleted == 0 {
+                return Err(CoreError::not_found(&id));
+            }
+            transaction.commit()?;
+            keys
+        };
+        attachments::remove_files_best_effort(self.attachments_dir.as_deref(), &keys);
         Ok(())
     }
 
@@ -975,6 +994,77 @@ impl ProjectStore {
         db::blocked_task_ids(&self.connection(), project_id.as_deref())
     }
 
+    /// Local file attachments for `task_id`, oldest first.
+    pub fn attachments(&self, task_id: String) -> Result<Vec<Attachment>, CoreError> {
+        db::attachments(&self.connection(), Some(&task_id))
+    }
+
+    /// Copies a regular file (up to 100 MB) into `attachments/` beside the store and records it on
+    /// `task_id`. Rejected for in-memory stores.
+    pub fn add_attachment(
+        &self,
+        task_id: String,
+        source_path: String,
+        filename: Option<String>,
+    ) -> Result<Attachment, CoreError> {
+        let dir = attachments::require_dir(self.attachments_dir.as_deref())?.to_path_buf();
+        let display_name = attachments::resolve_display_name(&source_path, filename.as_deref())?;
+        attachments::validate_source(&source_path)?;
+        {
+            let connection = self.connection();
+            db::task(&connection, &task_id)?;
+        }
+        let storage_key = attachments::make_storage_key(&display_name, &source_path);
+        let mime_type = attachments::mime_type_for(&display_name, &storage_key).to_string();
+        let size_bytes = attachments::copy_into_store(&dir, &source_path, &storage_key)?;
+        let write_result = (|| -> Result<Attachment, CoreError> {
+            let mut connection = self.connection();
+            let transaction = db::write(&mut connection)?;
+            db::task(&transaction, &task_id)?;
+            let attachment = Attachment {
+                id: db::new_id(),
+                task_id: task_id.clone(),
+                filename: display_name,
+                storage_key: storage_key.clone(),
+                mime_type,
+                size_bytes,
+                created_at: db::now_millis(),
+            };
+            db::write_attachment(&transaction, &attachment)?;
+            record(&transaction, &task_id, "attachments", "", &attachment.filename, &self.current_actor())?;
+            transaction.commit()?;
+            Ok(attachment)
+        })();
+        if write_result.is_err() {
+            attachments::remove_file_best_effort(Some(&dir), &storage_key);
+        }
+        write_result
+    }
+
+    /// Removes an attachment's metadata, records it in history, and deletes its file after commit.
+    pub fn remove_attachment(&self, id: String) -> Result<(), CoreError> {
+        let storage_key = {
+            let mut connection = self.connection();
+            let transaction = db::write(&mut connection)?;
+            let attachment = db::attachment(&transaction, &id)?;
+            db::delete_attachment(&transaction, &id)?;
+            record(&transaction, &attachment.task_id, "attachments", &attachment.filename, "", &self.current_actor())?;
+            transaction.commit()?;
+            attachment.storage_key
+        };
+        attachments::remove_file_best_effort(self.attachments_dir.as_deref(), &storage_key);
+        Ok(())
+    }
+
+    /// Full local path for an attachment inside `attachments/`. Missing files still return their
+    /// expected contained path so callers can display a missing-file state.
+    pub fn attachment_path(&self, id: String) -> Result<String, CoreError> {
+        let dir = attachments::require_dir(self.attachments_dir.as_deref())?;
+        let attachment = db::attachment(&self.connection(), &id)?;
+        let path = attachments::resolve_path(dir, &attachment.storage_key)?;
+        Ok(path.to_string_lossy().into_owned())
+    }
+
     /// Links to items outside OpenBoard: of one task, of one connector, or all of them.
     pub fn outside_links(
         &self,
@@ -1169,12 +1259,143 @@ impl ProjectStore {
         transfer::import(&mut self.connection(), &json, mode)
     }
 
+    /// The files of the JSON backups in `Backups` beside the store: copies every attachment to
+    /// `Backups/attachments/`, once each for all of them, and drops the copies that no backup lists
+    /// any more. Call it after writing a backup; without `copying` (the setting is off) it only drops.
+    pub fn back_up_attachments(&self, copying: bool) -> Result<AttachmentCopies, CoreError> {
+        let Some(dir) = self.attachments_dir.clone() else { return Ok(AttachmentCopies::default()) };
+        let backups = attachments::backups_dir(&dir);
+        let keys = self.attachment_keys()?;
+        let copied = if copying {
+            attachments::copy_missing(&keys, &[dir], &backups.join("attachments"))
+        } else {
+            Ok(AttachmentCopies::default())
+        };
+        attachments::prune_backup(&backups, &keys.into_iter().collect())?;
+        copied
+    }
+
+    /// After an import: brings back the attachment files the store lacks, from `attachments/` beside
+    /// the imported file or from this store's own backups.
+    pub fn restore_attachments(&self, imported_file: String) -> Result<AttachmentCopies, CoreError> {
+        let Some(dir) = &self.attachments_dir else { return Ok(AttachmentCopies::default()) };
+        let sources = [
+            Path::new(&imported_file).with_file_name("attachments"),
+            attachments::backups_dir(dir).join("attachments"),
+        ];
+        attachments::copy_missing(&self.attachment_keys()?, &sources, dir)
+    }
+
+    /// Exports the entire store plus present attachment files into a new directory bundle
+    /// (`data.json` + `attachments/`). Daily JSON backups (`export_json`) list attachments only; their
+    /// files go through `back_up_attachments`.
+    pub fn export_bundle(&self, destination: String) -> Result<BundleSummary, CoreError> {
+        let (json, attachments, projects, tasks) = transfer::export_snapshot(&self.connection(), None)?;
+        transfer::write_bundle(
+            &json,
+            &attachments,
+            self.attachments_dir.as_deref(),
+            Path::new(&destination),
+            projects,
+            tasks,
+        )
+    }
+
+    /// Exports one project plus its present attachment files into a new directory bundle.
+    pub fn export_project_bundle(&self, project_id: String, destination: String) -> Result<BundleSummary, CoreError> {
+        let (json, attachments, projects, tasks) = transfer::export_snapshot(&self.connection(), Some(&project_id))?;
+        transfer::write_bundle(
+            &json,
+            &attachments,
+            self.attachments_dir.as_deref(),
+            Path::new(&destination),
+            projects,
+            tasks,
+        )
+    }
+
+    /// Imports a directory bundle (`data.json` + `attachments/`), copying eligible attachment files
+    /// into this store's `attachments/` directory. Requires a file-backed store.
+    pub fn import_bundle(&self, source: String, mode: ImportMode) -> Result<BundleSummary, CoreError> {
+        let target_dir = attachments::require_dir(self.attachments_dir.as_deref())?.to_path_buf();
+        let bundle_dir = Path::new(&source);
+        let bundle = transfer::read_and_validate_bundle(bundle_dir)?;
+        let (existing_tasks, existing_keys) = if mode == ImportMode::Merge {
+            let connection = self.connection();
+            let tasks = db::all_tasks(&connection)?.into_iter().map(|t| t.id).collect();
+            let keys = db::attachments(&connection, None)?.into_iter().map(|a| (a.storage_key, a.id)).collect();
+            (tasks, keys)
+        } else {
+            (HashSet::new(), HashMap::new())
+        };
+        let (created_keys, attachments_copied, attachments_missing) = transfer::stage_bundle_attachments(
+            &bundle,
+            bundle_dir,
+            &target_dir,
+            &existing_tasks,
+            &existing_keys,
+            mode,
+        )?;
+        let result = transfer::import(&mut self.connection(), &bundle.json, mode);
+        match result {
+            Ok(summary) => Ok(BundleSummary {
+                projects: summary.projects,
+                tasks: summary.tasks,
+                attachments_copied,
+                attachments_missing,
+            }),
+            Err(error) => {
+                attachments::remove_files_best_effort(Some(&target_dir), &created_keys);
+                Err(error)
+            }
+        }
+    }
+
     pub fn import_external(&self, project_id: String, content: String) -> Result<i64, CoreError> {
         crate::external_import::import_external(self, &project_id, &content)
     }
 }
 
 impl ProjectStore {
+    /// Apply only the label edits from the dialog. Leave the machine-local repository
+    /// and labels added by other clients alone.
+    pub(crate) fn save_project_labels(
+        &self,
+        project: Project,
+        edits: Vec<TaskLabel>,
+        deleted: Vec<String>,
+    ) -> Result<Project, CoreError> {
+        let mut connection = self.connection();
+        let tx = db::write(&mut connection)?;
+        let saved = updated_project(&tx, project)?;
+        for id in deleted {
+            if db::label(&tx, &id)?.project_id != saved.id {
+                return Err(CoreError::invalid("A label can only be deleted from its own project."));
+            }
+            db::delete_row(&tx, "label", &id)?;
+        }
+        for label in edits {
+            if label.project_id != saved.id {
+                return Err(CoreError::invalid("A label can only be saved with its own project."));
+            }
+            if label.id.is_empty() {
+                new_label(&tx, saved.id.clone(), &label.name, label.color)?;
+            } else {
+                if db::label(&tx, &label.id)?.project_id != saved.id {
+                    return Err(CoreError::invalid("A label can only be saved with its own project."));
+                }
+                updated_label(&tx, label)?;
+            }
+        }
+        tx.commit()?;
+        Ok(saved)
+    }
+
+    /// The file name of every attachment, archived items' too.
+    fn attachment_keys(&self) -> Result<Vec<String>, CoreError> {
+        Ok(db::attachments(&self.connection(), None)?.into_iter().map(|attachment| attachment.storage_key).collect())
+    }
+
     /// The newest change feed number, 0 when there is none.
     pub(crate) fn latest_change(&self) -> Result<i64, CoreError> {
         Ok(self.connection().query_row("SELECT coalesce(max(seq), 0) FROM change_feed", [], |row| row.get(0))?)
@@ -3110,7 +3331,9 @@ mod tests {
             let conn = rusqlite::Connection::open(&path).unwrap();
             conn.execute_batch("ALTER TABLE task DROP COLUMN agent; ALTER TABLE task DROP COLUMN agent_session;")
                 .unwrap();
-            conn.pragma_update(None, "user_version", (db::MIGRATIONS.len() - 1) as i64).unwrap();
+            let same = |a: db::Migration, b: db::Migration| a as usize == b as usize;
+            let stop = db::MIGRATIONS.iter().position(|m| same(*m, db::ensure_module_archive_and_task_agent)).unwrap();
+            conn.pragma_update(None, "user_version", stop as i64).unwrap();
         }
 
         let store = ProjectStore::open(path).unwrap();
@@ -3418,5 +3641,110 @@ mod tests {
         let history_fields: Vec<String> =
             store.task_history(a.id.clone()).unwrap().into_iter().map(|h| h.field).collect();
         assert!(history_fields.iter().any(|f| f == "links"));
+    }
+
+    #[test]
+    fn attachments_copy_remove_cascade_and_survive_archive_and_discard() {
+        let root = std::env::temp_dir().join(format!("openboard-attach-store-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let src_dir = root.join("src");
+        std::fs::create_dir_all(&src_dir).unwrap();
+        let pdf_src = src_dir.join("brief.pdf");
+        std::fs::write(&pdf_src, b"%PDF-1.4 hello").unwrap();
+        let empty_src = src_dir.join("empty.txt");
+        std::fs::write(&empty_src, b"").unwrap();
+
+        let memory = ProjectStore::open(IN_MEMORY.into()).unwrap();
+        let mem_project = memory.create_project("Mem".into()).unwrap();
+        let mem_task = memory.create_task(lane(&memory, &mem_project, TaskStatus::Todo).id, "T".into(), false).unwrap();
+        assert!(memory.add_attachment(mem_task.id, pdf_src.to_string_lossy().into_owned(), None).is_err());
+
+        let store_path = root.join("OpenBoard.sqlite");
+        let store = ProjectStore::open(store_path.to_string_lossy().into_owned()).unwrap();
+        store.set_actor("tester");
+        let p1 = store.create_project("One".into()).unwrap();
+        let p2 = store.create_project("Two".into()).unwrap();
+        let t1 = store.create_task(lane(&store, &p1, TaskStatus::Todo).id, "Task 1".into(), false).unwrap();
+        let t2 = store.create_task(lane(&store, &p1, TaskStatus::Todo).id, "Task 2".into(), false).unwrap();
+        let t3 = store.create_task(lane(&store, &p2, TaskStatus::Todo).id, "Task 3".into(), false).unwrap();
+
+        let feed_before = store.latest_change().unwrap();
+        let a1 = store.add_attachment(t1.id.clone(), pdf_src.to_string_lossy().into_owned(), None).unwrap();
+        let a2 = store
+            .add_attachment(t2.id.clone(), empty_src.to_string_lossy().into_owned(), Some("Renamed notes.md".into()))
+            .unwrap();
+        let a3 = store.add_attachment(t3.id.clone(), pdf_src.to_string_lossy().into_owned(), None).unwrap();
+        assert_eq!(store.latest_change().unwrap(), feed_before);
+
+        assert_eq!(a1.filename, "brief.pdf");
+        assert_eq!(a1.mime_type, "application/pdf");
+        assert_eq!(a1.size_bytes, 14);
+        assert_eq!(a2.filename, "Renamed notes.md");
+        assert_eq!(a2.mime_type, "text/markdown");
+        assert_eq!(a2.size_bytes, 0);
+        assert!(a1.storage_key.ends_with(".pdf"));
+        assert!(a2.storage_key.ends_with(".md"));
+
+        let a1_path = PathBuf::from(store.attachment_path(a1.id.clone()).unwrap());
+        let a2_path = PathBuf::from(store.attachment_path(a2.id.clone()).unwrap());
+        let a3_path = PathBuf::from(store.attachment_path(a3.id.clone()).unwrap());
+        assert_eq!(std::fs::read(&a1_path).unwrap(), b"%PDF-1.4 hello");
+        assert_eq!(a1_path.parent().unwrap().file_name().unwrap(), "attachments");
+
+        let history = store.task_history(t1.id.clone()).unwrap();
+        let added_entry = history.iter().find(|h| h.field == "attachments").unwrap();
+        assert_eq!(added_entry.new_value, "brief.pdf");
+        assert_eq!(added_entry.actor, "tester");
+        assert!(matches!(store.restore_change(format!("t{}", added_entry.seq)), Err(CoreError::InvalidInput { .. })));
+
+        // Archiving keeps metadata and bytes on disk.
+        store.archive_task(t1.id.clone()).unwrap();
+        assert_eq!(store.attachments(t1.id.clone()).unwrap().len(), 1);
+        assert!(a1_path.exists());
+        store.restore_task(t1.id.clone()).unwrap();
+
+        // Removing an attachment deletes metadata and file without writing to change_feed.
+        let feed_before_remove = store.latest_change().unwrap();
+        let a1_extra = store
+            .add_attachment(t1.id.clone(), pdf_src.to_string_lossy().into_owned(), Some("copy.pdf".into()))
+            .unwrap();
+        let a1_extra_path = PathBuf::from(store.attachment_path(a1_extra.id.clone()).unwrap());
+        assert!(a1_extra_path.exists());
+        store.remove_attachment(a1_extra.id).unwrap();
+        assert!(!a1_extra_path.exists());
+        assert_eq!(store.latest_change().unwrap(), feed_before_remove);
+        assert_eq!(store.attachments(t1.id.clone()).unwrap().len(), 1);
+
+        // Missing file still resolves inside attachments/ so UI can display missing-file state.
+        let a1_temp = store.add_attachment(t1.id.clone(), empty_src.to_string_lossy().into_owned(), None).unwrap();
+        let a1_temp_path = PathBuf::from(store.attachment_path(a1_temp.id.clone()).unwrap());
+        std::fs::remove_file(&a1_temp_path).unwrap();
+        assert_eq!(PathBuf::from(store.attachment_path(a1_temp.id.clone()).unwrap()), a1_temp_path);
+        store.remove_attachment(a1_temp.id).unwrap();
+
+        // Deleting a label then discarding changes rebuilds the project and must preserve attachments.
+        let after = store.latest_change().unwrap();
+        let lbl = store.create_label(p1.id.clone(), "Temp".into(), "blue".into()).unwrap();
+        store.delete_label(lbl.id).unwrap();
+        store.discard_changes(after).unwrap();
+        assert_eq!(store.attachments(t1.id.clone()).unwrap().len(), 1);
+        assert_eq!(store.attachments(t2.id.clone()).unwrap().len(), 1);
+        assert!(a1_path.exists());
+        assert!(a2_path.exists());
+
+        // delete_task removes that task's file only.
+        store.delete_task(t1.id).unwrap();
+        assert!(!a1_path.exists());
+        assert!(a2_path.exists());
+        assert!(a3_path.exists());
+
+        // delete_project removes remaining files in that project only.
+        store.delete_project(p1.id).unwrap();
+        assert!(!a2_path.exists());
+        assert!(a3_path.exists());
+        assert_eq!(store.attachments(t3.id).unwrap().len(), 1);
+
+        drop(store);
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }

@@ -7,22 +7,27 @@ import SwiftUI
 struct ContentView: View {
     @Bindable var model: AppModel
     @AppStorage(SettingKey.sidebarWidth) private var sidebarWidth = Sidebar.defaultWidth
+    @AppStorage(SettingKey.taskPanelWidth) private var taskPanelWidth = TaskPanel.defaultWidth
     @AppStorage(SettingKey.pageFrame) private var showsFrame = true
     @AppStorage(SettingKey.pageFrameWidth) private var frameWidth = PageFrame.defaultWidth
     @AppStorage(SettingKey.pageCornerRadius) private var cornerRadius = PageFrame.defaultCornerRadius
     @AppStorage(SettingKey.pageFrameInFullScreen) private var inFullScreen: FullScreenFrame = .keep
     @AppStorage(SettingKey.sidebarAutoHides) private var autoHides = true
-    @ViewState private var isFullScreen = false
     @ViewState private var isPeeking = false
+    /// The peeking sidebar is settling into place after Show Sidebar; the one beside the page takes over
+    /// once it's there.
+    @ViewState private var isDocking = false
+    @ViewState private var windowWidth: CGFloat = 0
 
     private var inset: CGFloat {
-        guard showsFrame, !(isFullScreen && inFullScreen == .hide) else { return 0 }
+        guard showsFrame, !(model.isFullScreen && inFullScreen == .hide) else { return 0 }
         return frameWidth.clamped(to: PageFrame.widths)
     }
 
     var body: some View {
         let inset = inset
         let width = sidebarWidth.clamped(to: Sidebar.widths)
+        let panelWidths = TaskPanel.widths(room: windowWidth - (model.isSidebarVisible ? width : 0) - 2 * inset)
         ZStack(alignment: .leading) {
             HStack(spacing: 0) {
                 if model.isSidebarVisible {
@@ -32,43 +37,63 @@ struct ContentView: View {
                             // On the page's left edge, where the line reads as the edge being dragged.
                             // The handle's trailing edge starts on the sidebar's; move its middle line
                             // past the frame onto the page's edge.
-                            SidebarResizeHandle(width: $sidebarWidth, verticalInset: inset + cornerRadius)
-                                .offset(x: inset + SidebarResizeHandle.hitWidth / 2)
+                            ResizeHandle(width: $sidebarWidth, widths: Sidebar.widths, verticalInset: inset + cornerRadius)
+                                .offset(x: inset + ResizeHandle.hitWidth / 2)
                         }
-                        .transition(.move(edge: .leading))
+                        // Already in view while it peeks: only the page moves.
+                        .transition(isPeeking ? .identity : .move(edge: .leading))
                         .zIndex(1)
                 }
                 PageCard(model: model, inset: inset, cornerRadius: cornerRadius)
                 if model.showsInspector, let task = model.selectedTask {
                     TaskPanel(model: model, task: task)
+                        .frame(width: taskPanelWidth.clamped(to: panelWidths))
+                        .overlay(alignment: .leading) {
+                            // On the page's right edge, like the sidebar's handle on its left edge.
+                            ResizeHandle(width: $taskPanelWidth, widths: panelWidths, edge: .leading, verticalInset: inset + cornerRadius)
+                                .offset(x: -(inset + ResizeHandle.hitWidth / 2))
+                        }
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
             .animation(.snappy(duration: 0.25), value: model.showsInspector)
-            if !model.isSidebarVisible && autoHides {
-                if isPeeking {
-                    PeekingSidebar(model: model, width: width, cornerRadius: cornerRadius) {
-                        isPeeking = false
-                    }
-                    .transition(.move(edge: .leading).combined(with: .opacity))
-                    .zIndex(2)
-                } else {
-                    // A thin strip along the left edge: pointing at it slides the sidebar in, like Arc.
-                    Color.clear
-                        .frame(width: 6)
-                        .frame(maxHeight: .infinity)
-                        .contentShape(Rectangle())
-                        .onHover { if $0 { isPeeking = true } }
+            if isPeeking {
+                PeekingSidebar(model: model, width: width, cornerRadius: cornerRadius, isDocking: isDocking) {
+                    if !isDocking { isPeeking = false }
                 }
+                .transition(.move(edge: .leading).combined(with: .opacity))
+                .zIndex(2)
+            } else if !model.isSidebarVisible && autoHides {
+                // A thin strip along the left edge: pointing at it slides the sidebar in, like Arc.
+                Color.clear
+                    .frame(width: 6)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .onHover { if $0 { isPeeking = true } }
+            }
+            if let y = model.fullScreenLightsY {
+                FullScreenLights(y: y)
+                    .transition(.opacity)
+                    .zIndex(3)
             }
         }
+        .animation(.easeOut(duration: 0.15), value: model.fullScreenLightsY)
         .animation(.snappy(duration: 0.22), value: isPeeking)
-        .onChange(of: model.isSidebarVisible) { isPeeking = false }
-        // The traffic lights belong to the sidebar: they hide with it and come back while it peeks.
-        .background(WindowControls(isHidden: !model.isSidebarVisible && !isPeeking))
-        .background(MainWindowSetup())
+        .onChange(of: model.isSidebarVisible) { _, isVisible in
+            if isVisible && isPeeking {
+                dockPeekingSidebar()
+            } else {
+                isPeeking = false
+                isDocking = false
+            }
+        }
+        // The traffic lights belong to the sidebar: they hide with it and come back while it peeks. In full
+        // screen macOS shows them with the menu bar instead, so they stay there for it.
+        .background(WindowControls(isHidden: !model.isSidebarVisible && !isPeeking && !model.isFullScreen))
+        .background(MainWindowSetup { model.fullScreenLightsY = $0 })
         .background { WindowBackground(model: model) }
         .ignoresSafeArea()
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
         .overlay {
             if model.isSearching {
                 SearchPalette(model: model)
@@ -76,11 +101,11 @@ struct ContentView: View {
             }
         }
         .animation(.snappy(duration: 0.18), value: model.isSearching)
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { _ in
-            isFullScreen = true
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { _ in
+            model.isFullScreen = true
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { _ in
-            isFullScreen = false
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { _ in
+            model.isFullScreen = false
         }
         .sheet(item: $model.commitBeingViewed) { commit in
             CommitDetailSheet(commit: commit)
@@ -105,6 +130,40 @@ struct ContentView: View {
         .modifier(LanePrompts(model: model))
         .modifier(TaskAndErrorPrompts(model: model))
     }
+
+    /// Moves the peeking sidebar onto the place of the one beside the page, then swaps them unseen.
+    private func dockPeekingSidebar() {
+        withAnimation(.snappy(duration: 0.28)) { isDocking = true }
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            guard isDocking else { return }
+            var swap = Transaction()
+            swap.disablesAnimations = true
+            withTransaction(swap) {
+                isPeeking = false
+                isDocking = false
+            }
+        }
+    }
+}
+
+/// The glass capsule under the traffic lights in full screen, while the menu bar shows them. The buttons
+/// are AppKit's, in a window above this one (`TrafficLights`).
+private struct FullScreenLights: View {
+    let y: CGFloat
+    private static let height = 32.0
+    private static let leading = 10.0
+
+    var body: some View {
+        Color.clear
+            .frame(width: (TrafficLights.fullScreenX - Self.leading) * 2 + TrafficLights.spacing * 2, height: Self.height)
+            .liquidGlass(in: Capsule())
+            .padding(.leading, Self.leading)
+            .padding(.top, y - Self.height / 2)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
 }
 
 /// The hidden sidebar, slid in over the page while the pointer is on it, with the traffic lights and
@@ -113,18 +172,21 @@ private struct PeekingSidebar: View {
     let model: AppModel
     let width: CGFloat
     let cornerRadius: Double
+    let isDocking: Bool
     let dismiss: () -> Void
+    private static let inset = 4.0
     @ViewState private var leaveTask: Task<Void, Never>?
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: max(10, cornerRadius), style: .continuous)
-        SidebarView(model: model)
+        let shape = RoundedRectangle(cornerRadius: isDocking ? 0 : max(10, cornerRadius), style: .continuous)
+        let inset = isDocking ? 0 : Self.inset
+        SidebarView(model: model, windowInset: inset)
             .frame(width: width)
             .background { WindowBackground(model: model).clipShape(shape) }
             .clipShape(shape)
-            .overlay(shape.strokeBorder(.separator.opacity(0.7), lineWidth: 0.5))
-            .shadow(color: .black.opacity(0.25), radius: 18, y: 6)
-            .padding(4)
+            .overlay(shape.strokeBorder(.separator.opacity(isDocking ? 0 : 0.7), lineWidth: 0.5))
+            .shadow(color: .black.opacity(isDocking ? 0 : 0.25), radius: 18, y: 6)
+            .padding(inset)
             .onHover { inside in
                 leaveTask?.cancel()
                 guard !inside else { return }
@@ -218,12 +280,15 @@ private struct PageCard: View {
     }
 }
 
-/// Drags the sidebar's inner edge to resize it. A thin line shows where to grab while the pointer is
-/// on it or a drag is under way.
-private struct SidebarResizeHandle: View {
+/// Drags a side column's inner edge (the sidebar's, the task panel's) to resize it. A thin line shows
+/// where to grab while the pointer is on it or a drag is under way.
+private struct ResizeHandle: View {
     /// How wide the area that takes the drag is; the line runs down its middle.
     static let hitWidth: CGFloat = 9
     @Binding var width: Double
+    let widths: ClosedRange<Double>
+    /// The column's edge the handle sits on: dragging away from the column widens it.
+    var edge: HorizontalEdge = .trailing
     /// Keeps the line on the straight part of the page's edge, clear of its rounded corners.
     var verticalInset: CGFloat = 12
     @ViewState private var startWidth: Double?
@@ -247,13 +312,14 @@ private struct SidebarResizeHandle: View {
         .gesture(
             DragGesture(minimumDistance: 1, coordinateSpace: .global)
                 .onChanged { value in
-                    let start = startWidth ?? width
+                    let start = startWidth ?? width.clamped(to: widths)
                     startWidth = start
-                    width = (start + value.translation.width).clamped(to: Sidebar.widths)
+                    let delta = edge == .trailing ? value.translation.width : -value.translation.width
+                    width = (start + delta).clamped(to: widths)
                 }
                 .onEnded { _ in startWidth = nil }
         )
-        .help("Drag to resize the sidebar")
+        .help(edge == .trailing ? "Drag to resize the sidebar" : "Drag to resize the panel")
     }
 }
 
@@ -272,6 +338,27 @@ struct SidebarToggle: View {
         .focusEffectDisabled()
         .focusable(false)
         .help(model.isSidebarVisible ? "Hide Sidebar (⌘S)" : "Show Sidebar (⌘S)")
+    }
+}
+
+/// Opens Home, the page for all projects (⌘0).
+struct HomeButton: View {
+    let model: AppModel
+
+    var body: some View {
+        let isSelected = model.destination == .home
+        Button {
+            model.destination = .home
+        } label: {
+            Image(systemName: isSelected ? "house.fill" : "house")
+        }
+        .glassButton(circle: true)
+        .controlSize(.small)
+        .focusEffectDisabled()
+        .focusable(false)
+        .help("Home: all projects (⌘0)")
+        .accessibilityLabel("Home")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

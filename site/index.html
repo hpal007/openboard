@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OpenBoard · A local project manager for the Mac</title>
-  <meta name="description" content="A free, open-source project manager for the Mac: projects as spaces, a board built for one person, live Markdown notes, and agents that can help. Local from the very first launch.">
+  <title>OpenBoard · A local project manager for macOS, Windows, and Linux</title>
+  <meta name="description" content="A free, open-source project manager for macOS, Windows, and Linux: projects as spaces, a board built for one person, live Markdown notes, and agents that can help. Local from the very first launch.">
   <meta name="color-scheme" content="light">
   <link rel="icon" type="image/png" href="shared/icons/columns-light.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,7 +42,7 @@
   <section class="dark hero" id="top">
     <header class="nav">
       <a class="brand" href="#top"><img src="shared/icons/columns-light.png" alt="" width="28" height="28">OpenBoard</a>
-      <nav aria-label="Sections"><a href="#features">Features</a><a href="#themes">Themes</a><a href="#yours">Your data</a><a href="#build">Developers</a><a href="#faq">FAQ</a></nav>
+      <nav aria-label="Sections"><a href="#features">Features</a><a href="#themes">Themes</a><a href="#yours">Your data</a><a href="#build">Developers</a><a href="#faq">FAQ</a><a href="changelog.html">Changelog</a></nav>
       <div class="nav-end">
         <a class="stars" href="https://github.com/igorsyrbu/openboard" data-fact-href="repo" aria-label="OpenBoard on GitHub"><svg class="gh"><use href="#i-github"/></svg><span class="stars-count" hidden><svg class="star"><use href="#i-star"/></svg><span id="star-count"></span></span></a>
         <a class="btn btn-donate btn-sm" href="https://ko-fi.com/igorrivera" data-fact-href="donate"><svg class="ico"><use href="#i-heart"/></svg>Donate</a>
@@ -52,12 +52,12 @@
     <div class="hero-in">
       <img class="hero-icon" src="shared/icons/columns-light.png" alt="" width="88" height="88">
       <h1><span class="sans">Plans in their place.</span> <span class="serif">Clutter out of it.</span></h1>
-      <p class="hero-sub">A free, open-source project manager for the Mac, with projects as spaces, a board built for one person, and nothing to sign up for from the very first launch.</p>
+      <p class="hero-sub">A free, open-source project manager for macOS, Windows, and Linux, with projects as spaces, a board built for one person, and nothing to sign up for from the very first launch.</p>
       <div class="btns">
         <a class="btn btn-light" id="hero-download" href="https://github.com/igorsyrbu/openboard/releases/latest/download/OpenBoard.dmg" data-fact-href="dmg"><svg class="ico"><use href="#i-apple"/></svg>Download for Mac</a>
         <a class="btn btn-ghost" href="https://github.com/igorsyrbu/openboard" data-fact-href="repo"><svg class="ico"><use href="#i-github"/></svg>View on GitHub</a>
       </div>
-      <p class="hero-meta"><a href="https://github.com/igorsyrbu/openboard/releases" data-fact-href="releases">What's new in <span data-fact="version">0.1.0</span></a> · Apple silicon · <span data-fact="macos">macOS 15 or later</span> · <span data-fact="appSize">5.9 MB</span><br>Also for <a href="#download">Windows and Linux</a></p>
+      <p class="hero-meta"><a href="changelog.html">What's new in <span data-fact="version">0.2.0</span></a> · <a href="#download">All downloads and system requirements</a></p>
     </div>
     <div class="hero-shot">
       <video data-clip="hero" data-clip-theme="light" data-clip-label="Dragging a card from To Do to In Progress"></video>
@@ -67,15 +67,15 @@
   <main>
     <div class="facts">
       <div><b>Free and open source</b><span>MIT license, no account needed</span></div>
-      <div><b>Built native</b><span>SwiftUI and Liquid Glass on a Rust core</span></div>
-      <div><b>On your Mac</b><span>One SQLite file, export it as JSON</span></div>
+      <div><b>Built native</b><span>Three desktop apps, one Rust core</span></div>
+      <div><b>On your computer</b><span>One SQLite file, export it as JSON</span></div>
       <div><b>Agents welcome</b><span>A command and an MCP server built in</span></div>
     </div>
 
     <div class="marquee dark" aria-hidden="true">
       <div class="marquee-track">
-        <span>Spaces</span><i>✦</i><span>Kanban board</span><i>✦</i><span>⌘K command bar</span><i>✦</i><span>Live Markdown notes</span><i>✦</i><span>History</span><i>✦</i><span>Themes</span><i>✦</i><span>Project icons</span><i>✦</i><span>Agents and MCP</span><i>✦</i><span>JSON export</span><i>✦</i><span>Liquid Glass</span><i>✦</i><span>Daily backups</span><i>✦</i>
-        <span>Spaces</span><i>✦</i><span>Kanban board</span><i>✦</i><span>⌘K command bar</span><i>✦</i><span>Live Markdown notes</span><i>✦</i><span>History</span><i>✦</i><span>Themes</span><i>✦</i><span>Project icons</span><i>✦</i><span>Agents and MCP</span><i>✦</i><span>JSON export</span><i>✦</i><span>Liquid Glass</span><i>✦</i><span>Daily backups</span><i>✦</i>
+        <span>Spaces</span><i>✦</i><span>Kanban board</span><i>✦</i><span>Command bar</span><i>✦</i><span>Live Markdown notes</span><i>✦</i><span>History</span><i>✦</i><span>Themes</span><i>✦</i><span>Project icons</span><i>✦</i><span>Agents and MCP</span><i>✦</i><span>JSON export</span><i>✦</i><span>Liquid Glass on Mac</span><i>✦</i><span>Daily backups</span><i>✦</i>
+        <span>Spaces</span><i>✦</i><span>Kanban board</span><i>✦</i><span>Command bar</span><i>✦</i><span>Live Markdown notes</span><i>✦</i><span>History</span><i>✦</i><span>Themes</span><i>✦</i><span>Project icons</span><i>✦</i><span>Agents and MCP</span><i>✦</i><span>JSON export</span><i>✦</i><span>Liquid Glass on Mac</span><i>✦</i><span>Daily backups</span><i>✦</i>
       </div>
     </div>
 
@@ -111,7 +111,7 @@
       <div class="row-copy">
         <p class="eyebrow">Task panel <kbd>⌘O</kbd></p>
         <h2>Every change, written down.</h2>
-        <p>The selected work item opens beside the board on Liquid Glass. Set its status, type, priority, labels, due date, and module; write notes in Markdown that formats as you type, code blocks included; then read its History, one line per change.</p>
+        <p>The selected work item opens beside the board in the task panel. Set its status, type, priority, labels, due date, and module; write notes in Markdown that formats as you type, code blocks included; then read its History, one line per change.</p>
       </div>
       <div class="row-media frame-mint"><video data-clip="history" data-clip-theme="light" data-clip-label="Raising a priority, then reading the History tab"></video></div>
     </section>
@@ -207,11 +207,11 @@
       <div class="band-copy">
         <p class="eyebrow eyebrow-light">Your data</p>
         <h2><span class="sans">Yours before you</span> <span class="serif">change a thing.</span></h2>
-        <p>There's no account, no server, and no network. Everything is one SQLite file in your Library, from the first launch, and leaves only when you export it.</p>
+        <p>Your board lives in a SQLite file on your computer. You can work offline from the first launch. Optional connectors run separately and can sync with services you choose.</p>
         <ul class="checks">
           <li><svg><use href="#i-check"/></svg><b>No account</b><span>Nothing to sign up for, ever</span></li>
-          <li><svg><use href="#i-check"/></svg><b>No network</b><span>The app makes no requests at all</span></li>
-          <li><svg><use href="#i-check"/></svg><b>One file</b><span>SQLite in Application Support</span></li>
+          <li><svg><use href="#i-check"/></svg><b>Works offline</b><span>No server required</span></li>
+          <li><svg><use href="#i-check"/></svg><b>One file</b><span>A local SQLite database</span></li>
           <li><svg><use href="#i-check"/></svg><b>Export anytime</b><span>All of it, or one project, as JSON</span></li>
           <li><svg><use href="#i-check"/></svg><b>Daily backups</b><span>A JSON copy each day, kept quietly</span></li>
           <li><svg><use href="#i-check"/></svg><b>Archive, not delete</b><span>Off the board, history kept, back in a click</span></li>
@@ -248,11 +248,11 @@
       <h2>Light enough to <span class="serif">leave open all day.</span></h2>
       <div class="bench-grid">
         <div><b data-fact="appSize">5.9 MB</b><span>the whole app</span></div>
-        <div><b data-fact="idleCpu">0.09%</b><span>CPU when idle</span></div>
+        <div><b data-fact="idleCpu">0.05%</b><span>CPU when idle</span></div>
         <div><b data-fact="idleRam">46 MB</b><span>memory when idle</span></div>
         <div><b data-fact="accounts">0</b><span>accounts to make</span></div>
       </div>
-      <p class="bench-note">Tested on a MacBook Air with M1 and 16 GB of RAM, with sample data; CPU and memory measured a minute after launch.</p>
+      <p class="bench-note">Mac app tested on a MacBook Air with M1 and 16 GB of RAM, with sample data; CPU and memory measured a minute after launch.</p>
     </section>
 
     <section class="dev" id="build">
@@ -260,7 +260,7 @@
         <div class="dev-copy">
           <p class="eyebrow eyebrow-light">For developers</p>
           <h2><span class="sans">Build it in a minute,</span> <span class="serif">no Xcode.</span></h2>
-          <p>A Rust core holds the data and every rule; a SwiftUI app draws the window. It builds with the Command Line Tools and Rust, and the agent command comes with it. A fork is a few files away from your own app.</p>
+          <p>The Rust core handles storage and board rules. Each desktop app uses native controls, with SwiftUI on macOS, WinUI 3 on Windows, and GTK 4 on Linux. All three include the agent command.</p>
           <div class="pills"><span>Rename the app</span><span>Change the defaults</span><span>Add a field</span><span>Write your own agent tool</span></div>
           <a class="dev-link" href="https://github.com/igorsyrbu/openboard#build-from-source" data-fact-href="build">Read the build steps <svg><use href="#i-arrow"/></svg></a>
         </div>
@@ -285,7 +285,7 @@ openboard help</pre>
       <dl class="faq-list">
         <dt>Is it really free?</dt><dd>Yes. It's open source under the MIT license, with no paid tier and no account.</dd>
         <dt>Why does macOS stop it the first time?</dt><dd>The app isn't notarized by Apple yet, so the first time you open it, go to System Settings › Privacy &amp; Security and click Open Anyway. After that it opens like any other app. Or build it from source.</dd>
-        <dt>Where does my data live?</dt><dd>In <code>~/Library/Application Support/OpenBoard/</code>, one SQLite file with a JSON backup each day. Export it from the File menu whenever you like.</dd>
+        <dt>Where does my data live?</dt><dd>Look for <code>OpenBoard.sqlite</code> in <code>~/Library/Application Support/OpenBoard/</code> on macOS, <code>%APPDATA%\OpenBoard</code> on Windows, or <code>~/.local/share/OpenBoard/</code> on Linux. You can export your board as JSON.</dd>
         <dt>How do agents use it?</dt><dd>Run <code>openboard help</code>, or add the MCP server: <code>claude mcp add openboard -- openboard mcp</code>. The guide is built into the command, so any agent can read it.</dd>
         <dt>Does it update itself?</dt><dd>That comes in a later release. For now, download the new version and replace the app; your data stays put.</dd>
         <dt>Does it work with a team?</dt><dd>No, on purpose: it's for one person's projects. Share a project by exporting it as JSON.</dd>
@@ -311,7 +311,7 @@ openboard help</pre>
         <p>x86_64 · <span data-fact="linuxMin">Ubuntu 24.04 or later</span></p>
       </div>
     </div>
-    <p class="get-meta">Version <span data-fact="version">0.1.0</span> · <a href="https://github.com/igorsyrbu/openboard/releases" data-fact-href="releases">All releases</a><br>Rather build it? <a href="https://github.com/igorsyrbu/openboard#build-from-source" data-fact-href="build">Follow the build steps</a></p>
+    <p class="get-meta">Version <span data-fact="version">0.2.0</span> · <a href="https://github.com/igorsyrbu/openboard/releases" data-fact-href="releases">All releases</a><br>Rather build it? <a href="https://github.com/igorsyrbu/openboard#build-from-source" data-fact-href="build">Follow the build steps</a></p>
     <ol class="steps">
       <li><span>1</span><b>Install</b><p>Mac: open the DMG and drag OpenBoard into Applications. Windows: unzip it and run OpenBoard.exe. Linux: unpack it and run ./install.sh.</p></li>
       <li><span>2</span><b>Open it once</b><p>On a Mac, System Settings › Privacy &amp; Security › Open Anyway. On Windows, if SmartScreen asks, More info › Run anyway. Only the first time.</p></li>
@@ -319,7 +319,7 @@ openboard help</pre>
     </ol>
     <footer class="foot">
       <span><img src="shared/icons/columns-light.png" alt="" width="16" height="16">OpenBoard · Free software under the MIT license</span>
-      <nav><a href="https://github.com/igorsyrbu/openboard" data-fact-href="repo">GitHub</a><a href="https://github.com/igorsyrbu/openboard/releases" data-fact-href="releases">Releases</a><a href="https://github.com/igorsyrbu/openboard/blob/main/AGENTS.md">Agent guide</a><a href="https://github.com/igorsyrbu/openboard/blob/main/LICENSE" data-fact-href="license">License</a></nav>
+      <nav><a href="https://github.com/igorsyrbu/openboard" data-fact-href="repo">GitHub</a><a href="https://github.com/igorsyrbu/openboard/releases" data-fact-href="releases">Releases</a><a href="changelog.html">Changelog</a><a href="https://github.com/igorsyrbu/openboard/blob/main/AGENTS.md">Agent guide</a><a href="https://github.com/igorsyrbu/openboard/blob/main/LICENSE" data-fact-href="license">License</a></nav>
     </footer>
   </section>
 

@@ -35,6 +35,8 @@ public sealed record MdLine(int Start, int Length, bool IsActive)
     public int CodeBlock { get; init; }
     public bool IsFence { get; init; }
     public string Language { get; init; } = "";
+    public string? ImageSource { get; init; }
+    public string ImageAlt { get; init; } = "";
 }
 
 public sealed record MdResult(IReadOnlyList<MdLine> Lines, IReadOnlyList<MdSpan> Spans)
@@ -62,6 +64,8 @@ public static class MarkdownStyler
     private static readonly Regex ItalicPattern = R(@"(?<![*_\w])([*_])(?=[^\s*_])(.+?)(?<=[^\s*_])\1(?![*_\w])");
     private static readonly Regex StrikePattern = R(@"~~(?=\S)(.+?)(?<=\S)~~");
     private static readonly Regex LinkPattern = R(@"\[([^\]\n]+)\]\(([^)\s]+)\)");
+    private static readonly Regex ImagePattern = R(@"!\[([^\]\n]*)\]\(([^)\s]+)\)");
+    private static readonly Regex BareUrl = R(@"https?://[^\s<>\]]+");
 
     public static List<(int Start, int Length)> Paragraphs(string text)
     {
@@ -203,6 +207,12 @@ public static class MarkdownStyler
 
         if (contentStart >= raw.Length) return line;
         var content = raw[contentStart..];
+        if (ImagePattern.Match(content) is { Success: true } image && image.Index == 0 && image.Length == content.TrimEnd().Length)
+        {
+            var source = image.Groups[2].Value;
+            Hide(contentStart, content.Length);
+            return line with { ImageSource = source, ImageAlt = image.Groups[1].Value };
+        }
 
         var codeRanges = new List<(int Start, int End)>();
         foreach (Match match in InlineCode.Matches(content))
@@ -247,14 +257,34 @@ public static class MarkdownStyler
             spans.Add(new MdSpan(start + contentStart + match.Groups[1].Index, match.Groups[1].Length, MdStyle.Strike));
             Markers(match, 1);
         }
-        foreach (Match match in LinkPattern.Matches(content))
+        var imageRanges = new List<(int Start, int End)>();
+        foreach (Match match in ImagePattern.Matches(content))
         {
             if (!OutsideCode(contentStart + match.Index, match.Length)) continue;
+            var at = contentStart + match.Index;
+            imageRanges.Add((at, at + match.Length));
+            var alt = match.Groups[1];
+            if (alt.Length > 0)
+            {
+                spans.Add(new MdSpan(start + contentStart + alt.Index, alt.Length, MdStyle.None, MdColor.Secondary));
+            }
+            Hide(at, 2);
+            Dim(at, 2);
+            var afterAlt = contentStart + alt.Index + alt.Length;
+            Hide(afterAlt, at + match.Length - afterAlt);
+            Dim(afterAlt, at + match.Length - afterAlt);
+        }
+        bool OutsideImage(int at, int length) => !imageRanges.Any(range => at < range.End && at + length > range.Start);
+        var linkRanges = new List<(int Start, int End)>();
+        foreach (Match match in LinkPattern.Matches(content))
+        {
+            var at = contentStart + match.Index;
+            if (!OutsideCode(at, match.Length) || !OutsideImage(at, match.Length)) continue;
+            linkRanges.Add((at, at + match.Length));
             var label = match.Groups[1];
             var target = match.Groups[2].Value;
             var link = Uri.TryCreate(target, UriKind.Absolute, out _) ? target : null;
             spans.Add(new MdSpan(start + contentStart + label.Index, label.Length, MdStyle.None, MdColor.Link, link));
-            var at = contentStart + match.Index;
             var labelEnd = contentStart + label.Index + label.Length;
             foreach (var (offset, count) in new[] { (at, 1), (labelEnd, at + match.Length - labelEnd) })
             {
@@ -262,7 +292,62 @@ public static class MarkdownStyler
                 Hide(offset, count);
             }
         }
+        foreach (Match match in BareUrl.Matches(content))
+        {
+            var at = contentStart + match.Index;
+            if (!OutsideCode(at, match.Length) || !OutsideImage(at, match.Length)) continue;
+            if (linkRanges.Any(range => at < range.End && at + match.Length > range.Start)) continue;
+            var target = match.Value.TrimEnd('.', ',', ';', ':', ')', ']');
+            if (target.Length == 0) continue;
+            spans.Add(new MdSpan(start + at, target.Length, MdStyle.None, MdColor.Link, target));
+        }
         return line;
+    }
+
+    public static string SetHeading(string line, int level)
+    {
+        var body = Heading.Replace(line, "");
+        if (level <= 0) return body;
+        return new string('#', Math.Clamp(level, 1, 3)) + " " + body;
+    }
+
+    public static string SetList(string line, string marker)
+    {
+        var indent = new string(line.TakeWhile(char.IsWhiteSpace).ToArray());
+        var body = line[indent.Length..];
+        if (Check.IsMatch(body)) body = Check.Replace(body, "", 1);
+        else if (Bullet.IsMatch(body)) body = Bullet.Replace(body, "", 1);
+        else if (Numbered.IsMatch(body)) body = Numbered.Replace(body, "", 1);
+        if (body.StartsWith(marker, StringComparison.Ordinal)) return indent + body;
+        return indent + marker + body;
+    }
+
+    public static string LinkMarkup(string label, string url)
+    {
+        var text = string.IsNullOrWhiteSpace(label) ? url : label;
+        return $"[{text}]({url.Trim()})";
+    }
+
+    public static string ImageMarkup(string alt, string source) => $"![{alt}]({source.Trim()})";
+
+    public static List<(int Start, int Length, string Alt, string Source)> Images(string text, int from, int to)
+    {
+        var found = new List<(int Start, int Length, string Alt, string Source)>();
+        if (to <= from || from < 0 || to > text.Length) return found;
+        var slice = text[from..to];
+        var code = new List<(int Start, int End)>();
+        foreach (Match match in InlineCode.Matches(slice))
+        {
+            code.Add((from + match.Index, from + match.Index + match.Length));
+        }
+        foreach (Match match in ImagePattern.Matches(slice))
+        {
+            var start = from + match.Index;
+            var end = start + match.Length;
+            if (code.Any(range => start < range.End && end > range.Start)) continue;
+            found.Add((start, match.Length, match.Groups[1].Value, match.Groups[2].Value));
+        }
+        return found;
     }
 
     public static string ToggleCheck(string text, int lineStart, int checkIndex)

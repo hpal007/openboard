@@ -1,25 +1,30 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::fs::{self, File};
+use std::io::{ErrorKind, Write};
+use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
+use crate::attachments;
 use crate::db;
 use crate::error::CoreError;
 use crate::model::{
-    AgentSession, Cycle, DEFAULT_PROJECT_ICON, ItemLink, Lane, LinkKind, Module, OutsideLink, PROJECT_COLORS, Pin,
-    Project, TaskChange, TaskItem, TaskLabel, TaskStatus, normalize_agent, normalized_key, normalized_theme_colors,
-    required_text, suggested_key, validate_cycle_dates, validate_date,
+    AgentSession, Attachment, Cycle, DEFAULT_PROJECT_ICON, ItemLink, Lane, LinkKind, MAX_ATTACHMENT_BYTES, Module,
+    OutsideLink, PROJECT_COLORS, Pin, Project, TaskChange, TaskItem, TaskLabel, TaskStatus, normalize_agent,
+    normalized_key, normalized_theme_colors, required_text, suggested_key, validate_cycle_dates, validate_date,
 };
 
 const FORMAT: &str = "openboard";
 /// Version 2 added lanes, version 3 project keys, task numbers, labels, and five priorities,
 /// version 4 task types, cycles, and modules, version 5 project themes, version 6 sidebar pins, version 7 task history, version 8 archived tasks,
 /// version 9 the agent that holds a task, version 10 commit metadata, version 11 history actor, version 12 work item links,
-/// version 13 History outcomes and outside links, version 14 archived modules.
+/// version 13 History outcomes and outside links, version 14 archived modules,
+/// version 15 attachment metadata (files remain in `attachments/`).
 /// Older files still import:
 /// tasks land in lanes by status and get keys and numbers on the way in, and projects get the
 /// default theme.
-const VERSION: u32 = 14;
+const VERSION: u32 = 15;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, uniffi::Enum)]
 #[serde(rename_all = "lowercase")]
@@ -34,6 +39,30 @@ pub enum ImportMode {
 pub struct ImportSummary {
     pub projects: u32,
     pub tasks: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+pub struct BundleSummary {
+    pub projects: u32,
+    pub tasks: u32,
+    pub attachments_copied: u32,
+    pub attachments_missing: u32,
+}
+
+pub(crate) struct PreparedBundle {
+    pub(crate) json: String,
+    pub(crate) attachments: Vec<Attachment>,
+    pub(crate) task_ids: HashSet<String>,
+}
+
+struct TempDirGuard(Option<PathBuf>);
+
+impl Drop for TempDirGuard {
+    fn drop(&mut self) {
+        if let Some(path) = self.0.take() {
+            let _ = fs::remove_dir_all(path);
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -60,6 +89,9 @@ struct ExportFile {
     /// Version 13: tasks' links to items outside OpenBoard, made by connectors.
     #[serde(default)]
     outside_links: Vec<OutsideLink>,
+    /// Version 15: local attachment metadata only; file bytes remain in `attachments/`.
+    #[serde(default)]
+    attachments: Vec<Attachment>,
 }
 
 pub(crate) fn export(connection: &Connection) -> Result<String, CoreError> {
@@ -72,7 +104,7 @@ pub(crate) fn export_project(connection: &Connection, project_id: &str) -> Resul
     export_projects(connection, Some(project_id))
 }
 
-fn export_projects(connection: &Connection, only: Option<&str>) -> Result<String, CoreError> {
+fn build_export_file(connection: &Connection, only: Option<&str>) -> Result<ExportFile, CoreError> {
     let keep = |id: &str| only.is_none_or(|only| only == id);
     let exported_tasks: Vec<TaskItem> =
         db::all_tasks(connection)?.into_iter().filter(|t| keep(&t.project_id)).collect();
@@ -94,7 +126,11 @@ fn export_projects(connection: &Connection, only: Option<&str>) -> Result<String
         .into_iter()
         .filter(|l| exported_task_ids.contains(l.task_id.as_str()))
         .collect();
-    let file = ExportFile {
+    let attachments = db::attachments(connection, None)?
+        .into_iter()
+        .filter(|a| exported_task_ids.contains(a.task_id.as_str()))
+        .collect();
+    Ok(ExportFile {
         format: FORMAT.into(),
         version: VERSION,
         exported_at: db::now_millis(),
@@ -108,8 +144,190 @@ fn export_projects(connection: &Connection, only: Option<&str>) -> Result<String
         history,
         links,
         outside_links,
-    };
+        attachments,
+    })
+}
+
+fn export_projects(connection: &Connection, only: Option<&str>) -> Result<String, CoreError> {
+    let file = build_export_file(connection, only)?;
     serde_json::to_string_pretty(&file).map_err(|error| CoreError::Storage { message: error.to_string() })
+}
+
+pub(crate) fn export_snapshot(
+    connection: &Connection,
+    only: Option<&str>,
+) -> Result<(String, Vec<Attachment>, u32, u32), CoreError> {
+    if let Some(project_id) = only {
+        db::project(connection, project_id)?;
+    }
+    let file = build_export_file(connection, only)?;
+    let json =
+        serde_json::to_string_pretty(&file).map_err(|error| CoreError::Storage { message: error.to_string() })?;
+    let projects = file.projects.len() as u32;
+    let tasks = file.tasks.len() as u32;
+    Ok((json, file.attachments, projects, tasks))
+}
+
+/// Writes a portable bundle directory (`data.json` + `attachments/<storage_key>`) atomically
+/// via a sibling staging directory. Refuses to overwrite an existing path.
+pub(crate) fn write_bundle(
+    json: &str,
+    attachments: &[Attachment],
+    source_dir: Option<&Path>,
+    destination: &Path,
+    projects: u32,
+    tasks: u32,
+) -> Result<BundleSummary, CoreError> {
+    if destination.as_os_str().is_empty() {
+        return Err(CoreError::invalid("Bundle destination cannot be empty."));
+    }
+    match fs::symlink_metadata(destination) {
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(error) => return Err(error.into()),
+        Ok(_) => return Err(CoreError::invalid("Bundle destination already exists.")),
+    }
+    let parent = match destination.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent,
+        _ => Path::new("."),
+    };
+    fs::create_dir_all(parent)?;
+    let staging = parent.join(format!(".openboard-bundle-{}", uuid::Uuid::new_v4().simple()));
+    fs::create_dir(&staging)?;
+    let mut guard = TempDirGuard(Some(staging.clone()));
+
+    let mut data_file = File::create(staging.join("data.json"))?;
+    data_file.write_all(json.as_bytes())?;
+    data_file.sync_all()?;
+    drop(data_file);
+
+    let staging_attachments = staging.join("attachments");
+    fs::create_dir(&staging_attachments)?;
+
+    let mut attachments_copied = 0u32;
+    let mut attachments_missing = 0u32;
+    for attachment in attachments {
+        let Some(dir) = source_dir else {
+            attachments_missing += 1;
+            continue;
+        };
+        let src_path = attachments::resolve_path(dir, &attachment.storage_key)?;
+        match fs::symlink_metadata(&src_path) {
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                attachments_missing += 1;
+            }
+            Err(error) => return Err(error.into()),
+            Ok(_) => {
+                let src_text =
+                    src_path.to_str().ok_or_else(|| CoreError::invalid("Attachment path contains invalid Unicode."))?;
+                attachments::copy_into_store(&staging_attachments, src_text, &attachment.storage_key)?;
+                attachments_copied += 1;
+            }
+        }
+    }
+
+    fs::rename(&staging, destination)?;
+    guard.0 = None;
+    Ok(BundleSummary { projects, tasks, attachments_copied, attachments_missing })
+}
+
+/// Reads and validates `<source>/data.json` without touching the store or copying any files.
+pub(crate) fn read_and_validate_bundle(source: &Path) -> Result<PreparedBundle, CoreError> {
+    if source.as_os_str().is_empty() {
+        return Err(CoreError::invalid("Bundle source path cannot be empty."));
+    }
+    let meta = fs::metadata(source)?;
+    if !meta.is_dir() {
+        return Err(CoreError::import("Bundle source must be a directory containing data.json."));
+    }
+    let data_path = source.join("data.json");
+    let data_meta = fs::symlink_metadata(&data_path).map_err(|error| {
+        if error.kind() == ErrorKind::NotFound {
+            CoreError::import("Bundle directory is missing data.json.")
+        } else {
+            error.into()
+        }
+    })?;
+    if data_meta.file_type().is_symlink() || !data_meta.is_file() {
+        return Err(CoreError::import("Bundle data.json must be a regular file."));
+    }
+    let json = fs::read_to_string(&data_path)?;
+    let file: ExportFile = serde_json::from_str(&json)
+        .map_err(|error| CoreError::import(format!("This is not an OpenBoard export file ({error}).")))?;
+    validate(&file)?;
+    let task_ids = file.tasks.iter().map(|t| t.id.clone()).collect();
+    Ok(PreparedBundle { json, attachments: file.attachments, task_ids })
+}
+
+/// Copies eligible attachment files from `<bundle_dir>/attachments/` into `target_dir`, returning
+/// the keys newly created (for rollback cleanup if the DB import fails) plus copy/missing counts.
+pub(crate) fn stage_bundle_attachments(
+    bundle: &PreparedBundle,
+    bundle_dir: &Path,
+    target_dir: &Path,
+    existing_tasks: &HashSet<String>,
+    existing_keys: &HashMap<String, String>,
+    mode: ImportMode,
+) -> Result<(Vec<String>, u32, u32), CoreError> {
+    let bundle_attachments = bundle_dir.join("attachments");
+    let has_attachments_dir = match fs::symlink_metadata(&bundle_attachments) {
+        Err(error) if error.kind() == ErrorKind::NotFound => false,
+        Err(error) => return Err(error.into()),
+        Ok(meta) => {
+            if meta.file_type().is_symlink() || !meta.is_dir() {
+                return Err(CoreError::import("Bundle attachments entry must be a regular directory."));
+            }
+            true
+        }
+    };
+
+    let mut created_keys = Vec::new();
+    let mut copied = 0u32;
+    let mut missing = 0u32;
+    let copy_result = (|| -> Result<(), CoreError> {
+        for attachment in &bundle.attachments {
+            let task_present = bundle.task_ids.contains(&attachment.task_id)
+                || (mode == ImportMode::Merge && existing_tasks.contains(&attachment.task_id));
+            if !task_present {
+                continue;
+            }
+            if mode == ImportMode::Merge
+                && existing_keys.get(&attachment.storage_key).is_some_and(|id| id != &attachment.id)
+            {
+                continue;
+            }
+            let dest_path = attachments::resolve_path(target_dir, &attachment.storage_key)?;
+            match fs::symlink_metadata(&dest_path) {
+                Ok(_) => continue,
+                Err(error) if error.kind() == ErrorKind::NotFound => {}
+                Err(error) => return Err(error.into()),
+            }
+            if !has_attachments_dir {
+                missing += 1;
+                continue;
+            }
+            let src_path = attachments::resolve_path(&bundle_attachments, &attachment.storage_key)?;
+            match fs::symlink_metadata(&src_path) {
+                Err(error) if error.kind() == ErrorKind::NotFound => {
+                    missing += 1;
+                }
+                Err(error) => return Err(error.into()),
+                Ok(_) => {
+                    let src_text = src_path
+                        .to_str()
+                        .ok_or_else(|| CoreError::invalid("Attachment path contains invalid Unicode."))?;
+                    attachments::copy_into_store(target_dir, src_text, &attachment.storage_key)?;
+                    created_keys.push(attachment.storage_key.clone());
+                    copied += 1;
+                }
+            }
+        }
+        Ok(())
+    })();
+    if let Err(error) = copy_result {
+        attachments::remove_files_best_effort(Some(target_dir), &created_keys);
+        return Err(error);
+    }
+    Ok((created_keys, copied, missing))
 }
 
 /// Before a replace empties the store: everything the file doesn't have is deleted, so the change feed
@@ -164,7 +382,7 @@ pub(crate) fn import(connection: &mut Connection, json: &str, mode: ImportMode) 
     if mode == ImportMode::Replace {
         record_replaced(&transaction, &file)?;
         transaction.execute_batch(
-            "DELETE FROM outside_link; DELETE FROM item_link; DELETE FROM task_change; DELETE FROM pin; DELETE FROM task; DELETE FROM label; \
+            "DELETE FROM attachment; DELETE FROM outside_link; DELETE FROM item_link; DELETE FROM task_change; DELETE FROM pin; DELETE FROM task; DELETE FROM label; \
              DELETE FROM cycle; DELETE FROM module; DELETE FROM lane; DELETE FROM project;",
         )?;
     }
@@ -303,6 +521,25 @@ pub(crate) fn import(connection: &mut Connection, json: &str, mode: ImportMode) 
             db::upsert_outside_link(&transaction, &link)?;
         }
     }
+    // Attachments are local-only metadata in JSON exports: drop orphans and storage_key clashes.
+    for attachment in &file.attachments {
+        if db::task(&transaction, &attachment.task_id).is_err() {
+            continue;
+        }
+        let clash = db::attachment_by_storage_key(&transaction, &attachment.storage_key)?
+            .is_some_and(|existing| existing.id != attachment.id);
+        if clash {
+            continue;
+        }
+        let mime_type = if attachment.mime_type.trim().is_empty() {
+            attachments::mime_type_for(&attachment.filename, &attachment.storage_key).to_string()
+        } else {
+            attachment.mime_type.clone()
+        };
+        let normalized =
+            Attachment { filename: attachment.filename.trim().to_string(), mime_type, ..attachment.clone() };
+        db::write_attachment(&transaction, &normalized)?;
+    }
     transaction.commit()?;
 
     Ok(ImportSummary { projects: file.projects.len() as u32, tasks: file.tasks.len() as u32 })
@@ -434,6 +671,28 @@ fn validate(file: &ExportFile) -> Result<(), CoreError> {
             return Err(CoreError::import(format!("Task id {} appears twice.", task.id)));
         }
     }
+    let mut attachment_ids = HashSet::new();
+    let mut storage_keys = HashSet::new();
+    for attachment in &file.attachments {
+        required_text(&attachment.id, "Attachment id").map_err(as_import_error)?;
+        attachments::validate_filename(&attachment.filename).map_err(as_import_error)?;
+        attachments::validate_storage_key(&attachment.storage_key).map_err(as_import_error)?;
+        if !(0..=MAX_ATTACHMENT_BYTES).contains(&attachment.size_bytes) {
+            return Err(CoreError::import(format!(
+                "Attachment '{}' has an invalid size ({} bytes).",
+                attachment.filename, attachment.size_bytes
+            )));
+        }
+        if !attachment_ids.insert(attachment.id.as_str()) {
+            return Err(CoreError::import(format!("Attachment id {} appears twice.", attachment.id)));
+        }
+        if !storage_keys.insert(attachment.storage_key.as_str()) {
+            return Err(CoreError::import(format!(
+                "Attachment storage key '{}' appears twice.",
+                attachment.storage_key
+            )));
+        }
+    }
     Ok(())
 }
 
@@ -443,6 +702,7 @@ fn as_import_error(error: CoreError) -> CoreError {
 
 #[cfg(test)]
 mod tests {
+    use crate::attachments::AttachmentCopies;
     use crate::model::{Priority, TaskStatus};
     use crate::store::{IN_MEMORY, ProjectStore};
 
@@ -664,5 +924,350 @@ mod tests {
         let legacy_history = legacy_store.task_history("t1".into()).unwrap();
         assert_eq!(legacy_history.len(), 1);
         assert_eq!(legacy_history[0].actor, "");
+    }
+
+    #[test]
+    fn attachments_metadata_round_trips_validates_and_keeps_disk_files_on_replace() {
+        let root = std::env::temp_dir().join(format!("openboard-attach-transfer-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let sample = root.join("spec.pdf");
+        std::fs::write(&sample, b"%PDF-1.4").unwrap();
+
+        let source = ProjectStore::open(root.join("src.sqlite").to_string_lossy().into_owned()).unwrap();
+        let p = source.create_project("Docs".into()).unwrap();
+        let t = source.create_task(lane(&source, &p.id, TaskStatus::Todo).id, "Read spec".into(), false).unwrap();
+        let att = source.add_attachment(t.id.clone(), sample.to_string_lossy().into_owned(), None).unwrap();
+        let exported = source.export_json().unwrap();
+        assert!(exported.contains(&format!("\"version\": {VERSION}")));
+
+        let target_dir = root.join("target");
+        std::fs::create_dir_all(&target_dir).unwrap();
+        let target = ProjectStore::open(target_dir.join("dst.sqlite").to_string_lossy().into_owned()).unwrap();
+        let tp = target.create_project("Old".into()).unwrap();
+        let tt = target.create_task(lane(&target, &tp.id, TaskStatus::Todo).id, "Old task".into(), false).unwrap();
+        let old_att = target.add_attachment(tt.id.clone(), sample.to_string_lossy().into_owned(), None).unwrap();
+        let old_path = std::path::PathBuf::from(target.attachment_path(old_att.id.clone()).unwrap());
+        assert!(old_path.exists());
+
+        // Replace clears old metadata rows without deleting disk files, and loads imported metadata.
+        target.import_json(exported.clone(), ImportMode::Replace).unwrap();
+        assert!(old_path.exists());
+        assert!(target.attachments(tt.id).unwrap().is_empty());
+        assert_eq!(target.attachments(t.id.clone()).unwrap(), vec![att.clone()]);
+
+        // Merge drops orphan rows and storage_key clashes, and fills blank mime_type.
+        let mut parsed: serde_json::Value = serde_json::from_str(&exported).unwrap();
+        let clash_key = att.storage_key.clone();
+        let orphan_key = format!("{}.txt", uuid::Uuid::new_v4().simple());
+        let blank_mime_key = format!("{}.csv", uuid::Uuid::new_v4().simple());
+        parsed["attachments"] = serde_json::json!([
+            {
+                "id": "att-clash",
+                "task_id": t.id,
+                "filename": "clash.pdf",
+                "storage_key": clash_key,
+                "mime_type": "application/pdf",
+                "size_bytes": 8,
+                "created_at": 1
+            },
+            {
+                "id": "att-orphan",
+                "task_id": "missing-task",
+                "filename": "orphan.txt",
+                "storage_key": orphan_key,
+                "mime_type": "text/plain",
+                "size_bytes": 3,
+                "created_at": 2
+            },
+            {
+                "id": "att-blank-mime",
+                "task_id": t.id,
+                "filename": "report.csv",
+                "storage_key": blank_mime_key,
+                "mime_type": "",
+                "size_bytes": 10,
+                "created_at": att.created_at + 1
+            }
+        ]);
+        target.import_json(parsed.to_string(), ImportMode::Merge).unwrap();
+        let after_merge = target.attachments(t.id.clone()).unwrap();
+        assert_eq!(after_merge.len(), 2);
+        assert_eq!(after_merge[0].id, att.id);
+        assert_eq!(after_merge[1].id, "att-blank-mime");
+        assert_eq!(after_merge[1].mime_type, "text/csv");
+
+        // Invalid attachment entries are rejected without mutating the store.
+        let bad_cases = [
+            serde_json::json!([{
+                "id": "bad-key", "task_id": t.id, "filename": "x.pdf",
+                "storage_key": "../escape.pdf", "mime_type": "application/pdf", "size_bytes": 1, "created_at": 1
+            }]),
+            serde_json::json!([{
+                "id": "bad-size", "task_id": t.id, "filename": "x.pdf",
+                "storage_key": format!("{}.pdf", uuid::Uuid::new_v4().simple()),
+                "mime_type": "application/pdf", "size_bytes": MAX_ATTACHMENT_BYTES + 1, "created_at": 1
+            }]),
+            serde_json::json!([{
+                "id": "neg-size", "task_id": t.id, "filename": "x.pdf",
+                "storage_key": format!("{}.pdf", uuid::Uuid::new_v4().simple()),
+                "mime_type": "application/pdf", "size_bytes": -1, "created_at": 1
+            }]),
+            serde_json::json!([{
+                "id": "bad-name", "task_id": t.id, "filename": "a/b.pdf",
+                "storage_key": format!("{}.pdf", uuid::Uuid::new_v4().simple()),
+                "mime_type": "application/pdf", "size_bytes": 1, "created_at": 1
+            }]),
+            serde_json::json!([
+                {
+                    "id": "dup-id", "task_id": t.id, "filename": "a.pdf",
+                    "storage_key": format!("{}.pdf", uuid::Uuid::new_v4().simple()),
+                    "mime_type": "application/pdf", "size_bytes": 1, "created_at": 1
+                },
+                {
+                    "id": "dup-id", "task_id": t.id, "filename": "b.pdf",
+                    "storage_key": format!("{}.pdf", uuid::Uuid::new_v4().simple()),
+                    "mime_type": "application/pdf", "size_bytes": 1, "created_at": 2
+                }
+            ]),
+            serde_json::json!([
+                {
+                    "id": "k1", "task_id": t.id, "filename": "a.pdf",
+                    "storage_key": "0123456789abcdef0123456789abcdef.pdf",
+                    "mime_type": "application/pdf", "size_bytes": 1, "created_at": 1
+                },
+                {
+                    "id": "k2", "task_id": t.id, "filename": "b.pdf",
+                    "storage_key": "0123456789abcdef0123456789abcdef.pdf",
+                    "mime_type": "application/pdf", "size_bytes": 1, "created_at": 2
+                }
+            ]),
+        ];
+        for bad in bad_cases {
+            let mut doc: serde_json::Value = serde_json::from_str(&exported).unwrap();
+            doc["attachments"] = bad;
+            assert!(matches!(target.import_json(doc.to_string(), ImportMode::Replace), Err(CoreError::Import { .. })));
+        }
+        assert_eq!(target.attachments(t.id).unwrap().len(), 2);
+
+        drop(source);
+        drop(target);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn bundle_export_and_import_round_trip_files_and_handle_missing_and_clashes() {
+        let root = std::env::temp_dir().join(format!("openboard-bundle-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&root).unwrap();
+        let file_a = root.join("design.pdf");
+        let file_b = root.join("notes.txt");
+        fs::write(&file_a, b"%PDF-bundle-a").unwrap();
+        fs::write(&file_b, b"bundle-b-text").unwrap();
+
+        let source = ProjectStore::open(root.join("src/OpenBoard.sqlite").to_string_lossy().into_owned()).unwrap();
+        let p1 = source.create_project("Alpha".into()).unwrap();
+        let p2 = source.create_project("Beta".into()).unwrap();
+        let t1 = source.create_task(lane(&source, &p1.id, TaskStatus::Todo).id, "T1".into(), false).unwrap();
+        let t2 = source.create_task(lane(&source, &p2.id, TaskStatus::Todo).id, "T2".into(), false).unwrap();
+        let a1 = source.add_attachment(t1.id.clone(), file_a.to_string_lossy().into_owned(), None).unwrap();
+        let a_missing = source.add_attachment(t1.id.clone(), file_b.to_string_lossy().into_owned(), None).unwrap();
+        let a2 = source.add_attachment(t2.id.clone(), file_b.to_string_lossy().into_owned(), None).unwrap();
+        // Simulate one attachment whose file went missing on disk.
+        let missing_src = PathBuf::from(source.attachment_path(a_missing.id.clone()).unwrap());
+        fs::remove_file(&missing_src).unwrap();
+
+        // Full bundle export reports copied vs missing accurately and keeps daily JSON free of bytes.
+        let full_bundle = root.join("full-bundle");
+        let exported = source.export_bundle(full_bundle.to_string_lossy().into_owned()).unwrap();
+        assert_eq!(exported, BundleSummary { projects: 2, tasks: 2, attachments_copied: 2, attachments_missing: 1 });
+        assert!(full_bundle.join("data.json").is_file());
+        assert!(full_bundle.join("attachments").join(&a1.storage_key).is_file());
+        assert!(full_bundle.join("attachments").join(&a2.storage_key).is_file());
+        // Refuses to overwrite an existing destination.
+        assert!(matches!(
+            source.export_bundle(full_bundle.to_string_lossy().into_owned()),
+            Err(CoreError::InvalidInput { .. })
+        ));
+
+        // Project bundle includes only p1's attachments.
+        let project_bundle = root.join("alpha-bundle");
+        let p_exported =
+            source.export_project_bundle(p1.id.clone(), project_bundle.to_string_lossy().into_owned()).unwrap();
+        assert_eq!(p_exported, BundleSummary { projects: 1, tasks: 1, attachments_copied: 1, attachments_missing: 1 });
+        assert!(project_bundle.join("attachments").join(&a1.storage_key).is_file());
+        assert!(!project_bundle.join("attachments").join(&a2.storage_key).exists());
+
+        // In-memory store rejects import_bundle.
+        let memory = ProjectStore::open(IN_MEMORY.into()).unwrap();
+        assert!(matches!(
+            memory.import_bundle(full_bundle.to_string_lossy().into_owned(), ImportMode::Replace),
+            Err(CoreError::InvalidInput { .. })
+        ));
+
+        // Replace import copies files into target/attachments and reports missing honestly.
+        let target = ProjectStore::open(root.join("dst/OpenBoard.sqlite").to_string_lossy().into_owned()).unwrap();
+        let imported = target.import_bundle(full_bundle.to_string_lossy().into_owned(), ImportMode::Replace).unwrap();
+        assert_eq!(imported, BundleSummary { projects: 2, tasks: 2, attachments_copied: 2, attachments_missing: 1 });
+        assert_eq!(fs::read(target.attachment_path(a1.id.clone()).unwrap()).unwrap(), b"%PDF-bundle-a");
+        assert_eq!(fs::read(target.attachment_path(a2.id.clone()).unwrap()).unwrap(), b"bundle-b-text");
+        assert!(!Path::new(&target.attachment_path(a_missing.id).unwrap()).exists());
+
+        // Re-importing in Merge mode keeps existing files without duplicating copies or marking missing.
+        let reimported = target.import_bundle(full_bundle.to_string_lossy().into_owned(), ImportMode::Merge).unwrap();
+        assert_eq!(reimported, BundleSummary { projects: 2, tasks: 2, attachments_copied: 0, attachments_missing: 1 });
+
+        // Merge skips copying orphan attachments and storage_key clashes.
+        let clash_bundle = root.join("clash-bundle");
+        fs::create_dir_all(clash_bundle.join("attachments")).unwrap();
+        let orphan_key = format!("{}.txt", uuid::Uuid::new_v4().simple());
+        fs::write(clash_bundle.join("attachments").join(&orphan_key), b"orphan").unwrap();
+        let mut doc: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(full_bundle.join("data.json")).unwrap()).unwrap();
+        doc["attachments"] = serde_json::json!([
+            {
+                "id": "clash-id",
+                "task_id": t1.id,
+                "filename": "clash.pdf",
+                "storage_key": a1.storage_key,
+                "mime_type": "application/pdf",
+                "size_bytes": 13,
+                "created_at": 1
+            },
+            {
+                "id": "orphan-id",
+                "task_id": "missing-task",
+                "filename": "orphan.txt",
+                "storage_key": orphan_key,
+                "mime_type": "text/plain",
+                "size_bytes": 6,
+                "created_at": 2
+            }
+        ]);
+        fs::write(clash_bundle.join("data.json"), doc.to_string()).unwrap();
+        let clash_summary =
+            target.import_bundle(clash_bundle.to_string_lossy().into_owned(), ImportMode::Merge).unwrap();
+        assert_eq!(clash_summary.attachments_copied, 0);
+        assert_eq!(clash_summary.attachments_missing, 0);
+        assert!(!root.join("dst/attachments").join(&orphan_key).exists());
+
+        #[cfg(unix)]
+        {
+            // Symlinked data.json, attachments dir, or attachment file inside a bundle are rejected.
+            let secret = root.join("secret.txt");
+            fs::write(&secret, b"secret").unwrap();
+
+            let bad_data = root.join("bad-data");
+            fs::create_dir_all(&bad_data).unwrap();
+            std::os::unix::fs::symlink(full_bundle.join("data.json"), bad_data.join("data.json")).unwrap();
+            assert!(target.import_bundle(bad_data.to_string_lossy().into_owned(), ImportMode::Merge).is_err());
+
+            let bad_att_dir = root.join("bad-att-dir");
+            fs::create_dir_all(&bad_att_dir).unwrap();
+            fs::copy(full_bundle.join("data.json"), bad_att_dir.join("data.json")).unwrap();
+            std::os::unix::fs::symlink(full_bundle.join("attachments"), bad_att_dir.join("attachments")).unwrap();
+            assert!(target.import_bundle(bad_att_dir.to_string_lossy().into_owned(), ImportMode::Merge).is_err());
+
+            let rollback_dst =
+                ProjectStore::open(root.join("rb/OpenBoard.sqlite").to_string_lossy().into_owned()).unwrap();
+            let bad_file = root.join("bad-file");
+            fs::create_dir_all(bad_file.join("attachments")).unwrap();
+            fs::copy(full_bundle.join("data.json"), bad_file.join("data.json")).unwrap();
+            fs::copy(
+                full_bundle.join("attachments").join(&a1.storage_key),
+                bad_file.join("attachments").join(&a1.storage_key),
+            )
+            .unwrap();
+            std::os::unix::fs::symlink(&secret, bad_file.join("attachments").join(&a2.storage_key)).unwrap();
+            assert!(rollback_dst.import_bundle(bad_file.to_string_lossy().into_owned(), ImportMode::Replace).is_err());
+            // Newly copied file a1 must be rolled back when a2 fails validation.
+            assert!(!root.join("rb/attachments").join(&a1.storage_key).exists());
+            drop(rollback_dst);
+        }
+
+        drop(source);
+        drop(target);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn backups_keep_attachment_files_until_no_backup_lists_them() {
+        let root = std::env::temp_dir().join(format!("openboard-backup-files-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&root).unwrap();
+        let text = |path: &Path| path.to_string_lossy().into_owned();
+        let photo = root.join("photo.png");
+        fs::write(&photo, b"pixels").unwrap();
+        let store = ProjectStore::open(text(&root.join("mac/OpenBoard.sqlite"))).unwrap();
+        let project = store.create_project("Alpha".into()).unwrap();
+        let todo = lane(&store, &project.id, TaskStatus::Todo).id;
+        let task = store.create_task(todo.clone(), "Keep".into(), false).unwrap();
+        let kept = store.add_attachment(task.id, text(&photo), None).unwrap();
+        let doomed = store.create_task(todo, "Delete".into(), false).unwrap();
+        let lost = store.add_attachment(doomed.id.clone(), text(&photo), None).unwrap();
+        let counts = |copied, missing| AttachmentCopies { copied, missing };
+        let backups = root.join("mac/Backups");
+        let copy = |key: &str| backups.join("attachments").join(key);
+
+        // With the setting off nothing is copied; with it on, each file is, and only once.
+        assert_eq!(store.back_up_attachments(false).unwrap(), counts(0, 0));
+        assert!(!backups.exists());
+        fs::create_dir_all(&backups).unwrap();
+        let backup = backups.join("OpenBoard 2026-01-01.json");
+        fs::write(&backup, store.export_json().unwrap()).unwrap();
+        assert_eq!(store.back_up_attachments(true).unwrap(), counts(2, 0));
+        assert_eq!(store.back_up_attachments(true).unwrap(), counts(0, 0));
+        assert_eq!(fs::read(copy(&kept.storage_key)).unwrap(), b"pixels");
+
+        // Deleting the item deletes its file, but not the copy the backup needs.
+        store.delete_task(doomed.id).unwrap();
+        store.back_up_attachments(true).unwrap();
+        assert!(copy(&lost.storage_key).is_file());
+
+        // Importing the backup brings it back, here and on another computer.
+        store.import_json(fs::read_to_string(&backup).unwrap(), ImportMode::Merge).unwrap();
+        assert_eq!(store.restore_attachments(text(&backup)).unwrap(), counts(1, 0));
+        assert_eq!(fs::read(store.attachment_path(lost.id.clone()).unwrap()).unwrap(), b"pixels");
+        let other = ProjectStore::open(text(&root.join("other/OpenBoard.sqlite"))).unwrap();
+        other.import_json(fs::read_to_string(&backup).unwrap(), ImportMode::Replace).unwrap();
+        assert_eq!(other.restore_attachments(text(&root.join("elsewhere.json"))).unwrap(), counts(0, 2));
+        assert_eq!(other.restore_attachments(text(&backup)).unwrap(), counts(2, 0));
+
+        // A copy goes with the last backup that lists it, unless a backup can't be read.
+        store.delete_task(lost.task_id).unwrap();
+        fs::write(&backup, store.export_json().unwrap()).unwrap();
+        let broken = backups.join("OpenBoard 2026-01-02.json");
+        fs::write(&broken, "{").unwrap();
+        store.back_up_attachments(true).unwrap();
+        assert!(copy(&lost.storage_key).is_file());
+        fs::remove_file(&broken).unwrap();
+        fs::write(backups.join("attachments/notes.txt"), "mine").unwrap();
+        store.back_up_attachments(false).unwrap();
+        assert!(!copy(&lost.storage_key).exists());
+        assert!(copy(&kept.storage_key).is_file() && copy("notes.txt").is_file());
+
+        // A file gone from the store too is counted, and a store in memory has none.
+        fs::remove_file(store.attachment_path(kept.id).unwrap()).unwrap();
+        fs::remove_file(copy(&kept.storage_key)).unwrap();
+        assert_eq!(store.back_up_attachments(true).unwrap(), counts(0, 1));
+        let memory = ProjectStore::open(IN_MEMORY.into()).unwrap();
+        assert_eq!(memory.back_up_attachments(true).unwrap(), counts(0, 0));
+        assert_eq!(memory.restore_attachments(text(&backup)).unwrap(), counts(0, 0));
+
+        drop((store, other));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn one_file_that_cannot_be_copied_does_not_stop_the_rest() {
+        let root = std::env::temp_dir().join(format!("openboard-backup-error-{}", uuid::Uuid::new_v4()));
+        let (from, to) = (root.join("from"), root.join("to"));
+        fs::create_dir_all(&from).unwrap();
+        let keys: Vec<String> = (0..2).map(|_| uuid::Uuid::new_v4().simple().to_string()).collect();
+        // Over the size limit, without writing that much.
+        File::create(from.join(&keys[0])).unwrap().set_len(crate::model::MAX_ATTACHMENT_BYTES as u64 + 1).unwrap();
+        fs::write(from.join(&keys[1]), b"fine").unwrap();
+        assert!(attachments::copy_missing(&keys, &[from], &to).is_err());
+        assert!(!to.join(&keys[0]).exists());
+        assert_eq!(fs::read(to.join(&keys[1])).unwrap(), b"fine");
+        assert_eq!(fs::read_dir(&to).unwrap().count(), 1);
+        fs::remove_dir_all(&root).unwrap();
     }
 }

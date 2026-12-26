@@ -8,12 +8,18 @@ public static class Day
 
     public static string Today => String(Now());
 
+    /// Midnight for today in local time, matching the CalendarDatePicker value used by the Today button.
+    public static DateTimeOffset TodayOffset() => new(Now().Date);
+
     public static string String(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     public static DateTime? Date(string? day) =>
         DateTime.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
 
     public static string DaysFromToday(int offset) => String(Now().AddDays(offset));
+
+    public static string EndOfWeek(DateTime date, DayOfWeek firstDay) =>
+        String(date.AddDays(((int)firstDay - (int)date.DayOfWeek + 6) % 7));
 
     public static string Label(string day)
     {
@@ -170,6 +176,7 @@ public static class Names
         "archived" => "",
         "restored" => "",
         "agent" => "\uE945",
+        "attachments" => "\uE723",
         _ => "",
     };
 }

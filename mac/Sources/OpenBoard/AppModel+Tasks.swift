@@ -1,6 +1,13 @@
+import AppKit
 import Foundation
 import OpenBoardCore
 import SwiftUI
+
+enum AttachmentLocation: Equatable {
+    case available(URL)
+    case missing(URL)
+    case unavailable(String)
+}
 
 /// Work items, and export and import.
 extension AppModel {
@@ -271,6 +278,105 @@ extension AppModel {
         reloadTasks()
     }
 
+    // MARK: Attachments
+
+    func attachments(for taskID: String) -> [Attachment] {
+        _ = storeRevision
+        return attempt { try store.attachments(taskId: taskID) } ?? []
+    }
+
+    /// Resolves an attachment's local path and checks whether the file still exists on disk.
+    func attachmentLocation(id: String) -> AttachmentLocation {
+        do {
+            let path = try store.attachmentPath(id: id)
+            let url = URL(fileURLWithPath: path)
+            return FileManager.default.fileExists(atPath: path) ? .available(url) : .missing(url)
+        } catch {
+            return .unavailable(error.userMessage)
+        }
+    }
+
+    @discardableResult
+    func attachFile(at url: URL, to taskID: String, filename: String? = nil) -> Attachment? {
+        guard url.isFileURL else {
+            errorMessage = "Only local files can be attached."
+            return nil
+        }
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        guard let attachment = attempt({
+            try store.addAttachment(taskId: taskID, sourcePath: url.path, filename: filename)
+        }) else { return nil }
+        reloadTasks()
+        return attachment
+    }
+
+    func attachFiles(from urls: [URL], to taskID: String) {
+        var added = 0
+        var errors: [String] = []
+        for url in urls {
+            guard url.isFileURL else {
+                errors.append("Only local files can be attached.")
+                continue
+            }
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            do {
+                _ = try store.addAttachment(taskId: taskID, sourcePath: url.path, filename: nil)
+                added += 1
+            } catch {
+                errors.append("\(url.lastPathComponent): \(error.userMessage)")
+            }
+        }
+        if added > 0 { reloadTasks() }
+        if !errors.isEmpty { errorMessage = errors.joined(separator: "\n") }
+    }
+
+    func chooseAttachments(for task: TaskItem) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.prompt = "Attach"
+        panel.message = "Choose files to attach to \(identifier(of: task))."
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        attachFiles(from: panel.urls, to: task.id)
+    }
+
+    func openAttachment(_ attachment: Attachment) {
+        switch attachmentLocation(id: attachment.id) {
+        case .available(let url):
+            if !NSWorkspace.shared.open(url) {
+                errorMessage = "Could not open “\(attachment.filename)”."
+            }
+        case .missing:
+            reloadTasks()
+            errorMessage = "“\(attachment.filename)” is missing from the attachments folder."
+        case .unavailable(let message):
+            reloadTasks()
+            errorMessage = message
+        }
+    }
+
+    func revealAttachment(_ attachment: Attachment) {
+        switch attachmentLocation(id: attachment.id) {
+        case .available(let url):
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        case .missing:
+            reloadTasks()
+            errorMessage = "“\(attachment.filename)” is missing from the attachments folder."
+        case .unavailable(let message):
+            reloadTasks()
+            errorMessage = message
+        }
+    }
+
+    func removeAttachment(_ attachment: Attachment) {
+        guard attempt({ try store.removeAttachment(id: attachment.id) }) != nil else { return }
+        AttachmentThumbnailCache.remove(attachment.storageKey)
+        reloadTasks()
+    }
+
     // MARK: Export and import
 
     func exportJSON() -> String? {
@@ -281,5 +387,12 @@ extension AppModel {
         let summary = attempt { try store.importJson(json: json, mode: mode) }
         reload()
         return summary
+    }
+
+    /// After an import: the attached files the store lacks, from beside `file` or from the backups.
+    func restoreAttachments(importedFrom file: URL) -> AttachmentCopies? {
+        let copies = attempt { try store.restoreAttachments(importedFile: file.path) }
+        reloadTasks()
+        return copies
     }
 }

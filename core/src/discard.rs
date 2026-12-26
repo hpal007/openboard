@@ -91,14 +91,16 @@ pub(crate) fn discard(conn: &Connection, after: i64) -> Result<Discarded, CoreEr
         // A project that's still here is built again whole: keep its tasks' History for after.
         conn.execute_batch(
             "DROP TABLE IF EXISTS temp.rebuilt; CREATE TEMP TABLE rebuilt (id TEXT PRIMARY KEY);
-             DROP TABLE IF EXISTS temp.kept_history;",
+             DROP TABLE IF EXISTS temp.kept_history; DROP TABLE IF EXISTS temp.kept_attachments;",
         )?;
         for project in &projects {
             conn.execute("INSERT OR IGNORE INTO temp.rebuilt (id) VALUES (?1)", [project])?;
         }
         conn.execute_batch(
             "CREATE TEMP TABLE kept_history AS SELECT * FROM task_change
-             WHERE task_id IN (SELECT id FROM task WHERE project_id IN (SELECT id FROM temp.rebuilt))",
+             WHERE task_id IN (SELECT id FROM task WHERE project_id IN (SELECT id FROM temp.rebuilt));
+             CREATE TEMP TABLE kept_attachments AS SELECT * FROM attachment
+             WHERE task_id IN (SELECT id FROM task WHERE project_id IN (SELECT id FROM temp.rebuilt));",
         )?;
 
         conn.execute("DELETE FROM change_feed WHERE seq > ?1 AND origin = '' AND device = ?2", params![after, device])?;
@@ -186,7 +188,9 @@ pub(crate) fn discard(conn: &Connection, after: i64) -> Result<Discarded, CoreEr
         conn.execute_batch(
             "DELETE FROM task_change WHERE task_id IN (SELECT task_id FROM temp.kept_history);
              INSERT INTO task_change SELECT * FROM temp.kept_history WHERE task_id IN (SELECT id FROM task);
-             DROP TABLE temp.kept_history; DROP TABLE temp.rebuilt;",
+             DELETE FROM attachment WHERE task_id IN (SELECT task_id FROM temp.kept_attachments);
+             INSERT INTO attachment SELECT * FROM temp.kept_attachments WHERE task_id IN (SELECT id FROM task);
+             DROP TABLE temp.kept_attachments; DROP TABLE temp.kept_history; DROP TABLE temp.rebuilt;",
         )?;
 
         // Every clock the discarded lines moved goes back to what the feed still holds.

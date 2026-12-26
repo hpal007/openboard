@@ -13,6 +13,9 @@ public sealed class Presenter
     private ContentDialog? current;
     private string? shownKey;
     private bool isPlainDialogOpen;
+    private bool promptUnsaved;
+    private TaskSheet.SheetSession? sheetSession;
+    private TaskDraft? sheetBaseline;
     public bool IsOpen => current is not null || isPlainDialogOpen;
     private readonly InfoBar errorBar = new() { Severity = InfoBarSeverity.Error, IsClosable = true, MaxWidth = 560 };
 
@@ -45,6 +48,7 @@ public sealed class Presenter
         Presentation.ProjectDeletion => $"delete-project:{Model.ProjectPendingDeletion?.Id}",
         Presentation.LaneRename => $"rename-lane:{Model.LaneBeingRenamed?.Id}",
         Presentation.LaneDeletion => $"delete-lane:{Model.LanePendingDeletion?.Id}",
+        Presentation.ModuleDeletion => $"delete-module:{Model.ModulePendingDeletion?.Id}",
         Presentation.TaskDeletion => $"delete-task:{Model.TaskPendingDeletion?.Id}",
         Presentation.AddLink => $"add-link:{Model.TaskAddingLink?.Id}",
         Presentation.ModuleEditor => $"module:{Model.ModuleBeingEdited?.Id}",
@@ -63,6 +67,8 @@ public sealed class Presenter
             return;
         }
         if (wanted is null) return;
+        if (Model.OpenPresentation == Presentation.NewTask && Model.TaskDraft is { } draft && sheetBaseline is null)
+            sheetBaseline = draft with { LabelIds = new HashSet<string>(draft.LabelIds) };
         var dialog = Build();
         if (dialog is null) return;
         Show(dialog, wanted);
@@ -70,13 +76,14 @@ public sealed class Presenter
 
     private ContentDialog? Build() => Model.OpenPresentation switch
     {
-        Presentation.NewTask when Model.TaskDraft is { } draft => TaskSheet.Build(shell, draft),
+        Presentation.NewTask when Model.TaskDraft is { } draft => TaskSheet.Build(shell, draft, sheetBaseline),
         Presentation.ManageProjects => Dialogs.ManageProjects(shell),
         Presentation.Archive when Model.ArchiveProjectId is { } id => Dialogs.Archive(shell, id),
         Presentation.ProjectSettings when Model.ProjectBeingEdited is { } project => ProjectSettingsDialog.Build(shell, project),
         Presentation.ProjectDeletion when Model.ProjectPendingDeletion is { } project => Dialogs.DeleteProject(shell, project),
         Presentation.LaneRename when Model.LaneBeingRenamed is { } lane => Dialogs.RenameLane(shell, lane),
         Presentation.LaneDeletion when Model.LanePendingDeletion is { } lane => Dialogs.DeleteLane(shell, lane),
+        Presentation.ModuleDeletion when Model.ModulePendingDeletion is { } module => Dialogs.DeleteModule(shell, module),
         Presentation.TaskDeletion when Model.TaskPendingDeletion is { } task => Dialogs.DeleteTask(shell, task),
         Presentation.AddLink when Model.TaskAddingLink is { } task => Dialogs.AddLink(shell, task),
         Presentation.ModuleEditor when Model.ModuleBeingEdited is { } module => Dialogs.ModuleEditor(shell, module, isNew: false),
@@ -96,6 +103,8 @@ public sealed class Presenter
         }
         current = dialog;
         shownKey = key;
+        sheetSession = dialog.Tag as TaskSheet.SheetSession;
+        promptUnsaved = false;
         try
         {
             await dialog.ShowAsync();
@@ -104,7 +113,23 @@ public sealed class Presenter
         {
         }
         current = null;
-        if (WantedKey() == key) ClearModel(key);
+        if (promptUnsaved && sheetSession is { } session)
+        {
+            promptUnsaved = false;
+            session.Capture();
+            var choice = await ShowDialog(UnsavedDialog());
+            if (choice == ContentDialogResult.Primary)
+            {
+                if (session.Save()) ClearModel(key);
+            }
+            else if (choice == ContentDialogResult.Secondary)
+            {
+                ClearModel(key);
+            }
+        }
+        else if (WantedKey() == key) ClearModel(key);
+        else if (key.StartsWith("task:", StringComparison.Ordinal)) sheetBaseline = null;
+        sheetSession = null;
         shownKey = null;
         shell.Invalidate();
     }
@@ -113,13 +138,17 @@ public sealed class Presenter
     {
         switch (key.Split(':')[0])
         {
-            case "task": Model.TaskDraft = null; break;
+            case "task":
+                Model.TaskDraft = null;
+                sheetBaseline = null;
+                break;
             case "manage": Model.IsManagingProjects = false; break;
             case "archive": Model.ArchiveProjectId = null; break;
             case "settings": Model.ProjectBeingEdited = null; break;
             case "delete-project": Model.ProjectPendingDeletion = null; break;
             case "rename-lane": Model.LaneBeingRenamed = null; break;
             case "delete-lane": Model.LanePendingDeletion = null; break;
+            case "delete-module": Model.ModulePendingDeletion = null; break;
             case "delete-task": Model.TaskPendingDeletion = null; break;
             case "add-link": Model.TaskAddingLink = null; break;
             case "module": Model.ModuleBeingEdited = null; break;
@@ -134,7 +163,7 @@ public sealed class Presenter
         dialog.Style ??= (Style)Application.Current.Resources["DefaultContentDialogStyle"];
     }
 
-    private static void AttachDismissHandlers(ContentDialog dialog, Func<bool>? canBackdropDismiss)
+    private void AttachDismissHandlers(ContentDialog dialog, Func<bool>? canBackdropDismiss)
     {
         var basePopupCount = 2;
         dialog.PreviewKeyDown += (_, e) =>
@@ -142,7 +171,12 @@ public sealed class Presenter
             if (e.Key != VirtualKey.Escape) return;
             if (dialog.XamlRoot is { } root && VisualTreeHelper.GetOpenPopupsForXamlRoot(root).Count > basePopupCount) return;
             e.Handled = true;
+            if (!TryCloseSheet(dialog)) return;
             dialog.Hide();
+        };
+        dialog.CloseButtonClick += (_, e) =>
+        {
+            if (!TryCloseSheet(dialog)) e.Cancel = true;
         };
 
         PointerEventHandler? backdropHandler = null;
@@ -156,10 +190,20 @@ public sealed class Presenter
             backdropHandler = (_, e) =>
             {
                 if (dialog.XamlRoot is { } xamlRoot && VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot).Count > basePopupCount) return;
-                if (canBackdropDismiss is not null && !canBackdropDismiss()) return;
-                var point = e.GetCurrentPoint(card).Position;
-                var inside = point.X >= 0 && point.Y >= 0 && point.X <= card.ActualWidth && point.Y <= card.ActualHeight;
+                var point = e.GetCurrentPoint(null).Position;
+                var origin = card.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0));
+                var inside = point.X >= origin.X && point.Y >= origin.Y
+                    && point.X <= origin.X + card.ActualWidth
+                    && point.Y <= origin.Y + card.ActualHeight;
                 if (inside) return;
+                if (dialog.Tag is TaskSheet.SheetSession session && !session.IsClean())
+                {
+                    e.Handled = true;
+                    promptUnsaved = true;
+                    dialog.Hide();
+                    return;
+                }
+                if (canBackdropDismiss is not null && !canBackdropDismiss()) return;
                 e.Handled = true;
                 dialog.Hide();
             };
@@ -187,6 +231,28 @@ public sealed class Presenter
             hookedTargets.Clear();
             backdropHandler = null;
         };
+    }
+
+    private bool TryCloseSheet(ContentDialog dialog)
+    {
+        if (dialog.Tag is not TaskSheet.SheetSession session) return true;
+        if (session.NotesLinkOpen())
+        {
+            session.CancelNotesLink();
+            return false;
+        }
+        if (session.NotesEditing())
+        {
+            session.EndNotes();
+            return false;
+        }
+        if (!session.IsClean())
+        {
+            promptUnsaved = true;
+            dialog.Hide();
+            return false;
+        }
+        return true;
     }
 
     private static FrameworkElement? FindNamedDescendant(DependencyObject root, string name)
@@ -236,6 +302,16 @@ public sealed class Presenter
         };
         await ShowDialog(dialog);
     }
+
+    private static ContentDialog UnsavedDialog() => new ContentDialog
+    {
+        Title = "Unsaved changes",
+        Content = new TextBlock { Text = "Save your changes before closing?", TextWrapping = TextWrapping.Wrap },
+        PrimaryButtonText = "Save",
+        SecondaryButtonText = "Discard",
+        CloseButtonText = "Cancel",
+        DefaultButton = ContentDialogButton.Primary,
+    }.Id("unsaved-changes");
 
     public async Task<bool> Confirm(string title, string message, string confirm, bool destructive)
     {

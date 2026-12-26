@@ -37,6 +37,7 @@ struct IndexedTask {
     notes: String,
     labels: Vec<String>,
     module: Option<String>,
+    attachments: Vec<String>,
 }
 
 impl SearchIndex {
@@ -48,9 +49,13 @@ impl SearchIndex {
         let version = (conn.total_changes(), conn.query_row("PRAGMA data_version", [], |row| row.get(0))?);
         if self.version != Some(version) {
             let snapshot = conn.unchecked_transaction()?;
+            let mut attachments_by_task: HashMap<String, Vec<String>> = HashMap::new();
+            for attachment in db::attachments(&snapshot, None)? {
+                attachments_by_task.entry(attachment.task_id).or_default().push(attachment.filename.to_lowercase());
+            }
             let projects = db::projects(&snapshot, false)?
                 .into_iter()
-                .map(|project| IndexedProject::load(&snapshot, project))
+                .map(|project| IndexedProject::load(&snapshot, project, &attachments_by_task))
                 .collect::<Result<Vec<_>, _>>()?;
             snapshot.commit()?;
             self.projects = projects;
@@ -93,7 +98,11 @@ impl SearchIndex {
 }
 
 impl IndexedProject {
-    fn load(conn: &Connection, project: Project) -> Result<Self, CoreError> {
+    fn load(
+        conn: &Connection,
+        project: Project,
+        attachments_by_task: &HashMap<String, Vec<String>>,
+    ) -> Result<Self, CoreError> {
         let name = project.name.to_lowercase();
         let key = project.key.to_lowercase();
         let notes = project.notes.to_lowercase();
@@ -110,6 +119,7 @@ impl IndexedProject {
                 notes: task.notes.to_lowercase(),
                 labels: task.label_ids.iter().filter_map(|id| labels.get(id).cloned()).collect(),
                 module: task.module_id.as_deref().and_then(|id| module_names.get(id).cloned()),
+                attachments: attachments_by_task.get(&task.id).cloned().unwrap_or_default(),
                 task,
             })
             .collect();
@@ -144,6 +154,8 @@ impl IndexedTask {
                 12
             } else if self.module.as_ref().is_some_and(|name| name.contains(word)) {
                 10
+            } else if self.attachments.iter().any(|name| name.contains(word)) {
+                8
             } else if self.notes.contains(word) {
                 6
             } else if in_project(word) {
@@ -155,5 +167,46 @@ impl IndexedTask {
             score += hit;
         }
         hits_task.then_some(score + if self.task.status != TaskStatus::Done { 5 } else { 0 })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::store::ProjectStore;
+
+    #[test]
+    fn search_indexes_attachment_filenames_ranks_above_notes_and_refreshes_on_remove() {
+        let root = std::env::temp_dir().join(format!("openboard-search-attach-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let src = root.join("Q4-Invoice.PDF");
+        std::fs::write(&src, b"%PDF-1.4").unwrap();
+
+        let store = ProjectStore::open(root.join("OpenBoard.sqlite").to_string_lossy().into_owned()).unwrap();
+        let project = store.create_project("Finance".into()).unwrap();
+        let todo = store
+            .lanes(project.id.clone())
+            .unwrap()
+            .into_iter()
+            .find(|lane| lane.status == crate::model::TaskStatus::Todo)
+            .unwrap();
+        let notes_task = store.create_task(todo.id.clone(), "Check email".into(), false).unwrap();
+        store.update_task(crate::model::TaskItem { notes: "waiting on invoice".into(), ..notes_task.clone() }).unwrap();
+        let file_task = store.create_task(todo.id, "Vendor payment".into(), false).unwrap();
+
+        // Warm cache before adding attachment to confirm invalidation works.
+        assert_eq!(store.search_tasks("invoice".into(), 10).unwrap().len(), 1);
+
+        let attached = store.add_attachment(file_task.id.clone(), src.to_string_lossy().into_owned(), None).unwrap();
+        let hits = store.search_tasks("finance invoice".into(), 10).unwrap();
+        assert_eq!(hits.len(), 2);
+        assert_eq!(hits[0].id, file_task.id);
+        assert_eq!(hits[1].id, notes_task.id);
+
+        store.remove_attachment(attached.id).unwrap();
+        let after = store.search_tasks("invoice".into(), 10).unwrap();
+        assert_eq!(after.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), vec![notes_task.id.as_str()]);
+
+        drop(store);
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }

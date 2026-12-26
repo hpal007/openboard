@@ -1,6 +1,7 @@
 import Foundation
 
 /// Daily JSON exports next to the data file, so a bad import or a slip of the mouse can be undone.
+/// The attached files go beside them, once each for all backups (`back_up_attachments` in the core).
 enum Backups {
     static let kept = 14
 
@@ -30,10 +31,25 @@ enum Backups {
             try json.write(to: folder.appending(path: "OpenBoard \(stamp).json"), atomically: true, encoding: .utf8)
             model.defaults.set(Date.now.timeIntervalSince1970, forKey: SettingKey.lastBackupAt)
             prune(folder)
+            backUpAttachments(model: model)
             return true
         } catch {
             model.errorMessage = "Backup failed: \(error.localizedDescription)"
             return false
+        }
+    }
+
+    /// Off the main thread: the first time there may be gigabytes to copy.
+    private static func backUpAttachments(model: AppModel) {
+        let store = model.store
+        let copying = model.defaults.bool(forKey: SettingKey.backUpAttachments)
+        Task {
+            let result = await Task.detached(priority: .utility) {
+                Result { try store.backUpAttachments(copying: copying) }
+            }.value
+            if case .failure(let error) = result {
+                model.errorMessage = "Some attachments weren’t backed up: \(error.userMessage)"
+            }
         }
     }
 

@@ -101,6 +101,15 @@ extension SettingEntry {
     static let interfaceStyle = SettingEntry(
         id: SettingKey.interfaceStyle, pane: .appearance, title: "Interface style",
         keywords: "buttons panels glass solid transparent " + options(SurfaceStyle.self, \.title))
+    static let homeStyle = SettingEntry(
+        id: SettingKey.homeStyle, pane: .appearance, title: "Home page",
+        keywords: "start overview dashboard today layout " + options(HomeStyle.self, \.title))
+    static let overviewStyle = SettingEntry(
+        id: SettingKey.overviewStyle, pane: .appearance, title: "Project overview",
+        keywords: "progress timeline modules layout " + options(OverviewStyle.self, \.title))
+    static let homeShape = SettingEntry(
+        id: SettingKey.homeShape, pane: .appearance, title: "Shapes on Home and Overview",
+        keywords: "corners round curved full bleed " + options(HomeShape.self, \.title))
     static let density = SettingEntry(
         id: SettingKey.density, pane: .appearance, title: "Card density",
         keywords: "spacing size " + options(CardDensity.self, \.title))
@@ -164,6 +173,9 @@ extension SettingEntry {
     static let automaticBackups = SettingEntry(
         id: SettingKey.automaticBackups, pane: .data, title: "Back up automatically every day",
         keywords: "backup daily")
+    static let backUpAttachments = SettingEntry(
+        id: SettingKey.backUpAttachments, pane: .data, title: "Include attachments in backups",
+        keywords: "attached files images copy restore")
     static let lastBackup = SettingEntry(
         id: SettingKey.lastBackupAt, pane: .data, title: "Last backup",
         keywords: "back up now backups show restore")
@@ -193,10 +205,10 @@ extension SettingEntry {
         SettingEntry(id: paneID(pane), pane: pane, title: "\(pane.title) Settings", keywords: "preferences")
     } + [
         launchPage, newTaskPosition, commitDestination, confirmDeletes,
-        appearance, accent, interfaceStyle, density, pageFrame, pageFrameWidth, pageCornerRadius, pageFrameInFullScreen,
+        appearance, accent, interfaceStyle, homeStyle, overviewStyle, homeShape, density, pageFrame, pageFrameWidth, pageCornerRadius, pageFrameInFullScreen,
         sidebarAutoHides, themeTint, swipeBetweenProjects, sidebarShowsPlanning,
         cardStyle, showTaskID, showPriority, showLabels, showDueDate, showModule, showBacklogColumn, swimlanes, doneWindow,
-        dataFile, automaticBackups, lastBackup, transfer,
+        dataFile, automaticBackups, backUpAttachments, lastBackup, transfer,
         appIconLook, appIcon,
     ]
 }

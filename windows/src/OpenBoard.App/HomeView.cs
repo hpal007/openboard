@@ -31,7 +31,7 @@ public sealed class HomeView
         }
         var open = Model.Tasks.Where(task => task.Status != TaskStatus.Done).ToList();
         var overdue = open.Where(task => task.DueDate is { } due && Day.IsOverdue(due)).OrderBy(task => task.DueDate, StringComparer.Ordinal).ToList();
-        var horizon = Day.DaysFromToday(7);
+        var horizon = Day.EndOfWeek(Day.Now(), CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek);
         var dueThisWeek = open.Where(task => task.DueDate is { } due && !Day.IsOverdue(due) && string.CompareOrdinal(due, horizon) <= 0)
             .OrderBy(task => task.DueDate, StringComparer.Ordinal).ToList();
         var inProgress = open.Where(task => task.Status == TaskStatus.Doing).ToList();

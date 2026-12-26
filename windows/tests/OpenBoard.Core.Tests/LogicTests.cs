@@ -83,6 +83,40 @@ public class MarkdownTests
         Assert.Equal("make **bold**", text);
         Assert.Equal((7, 4), (start, length));
     }
+
+    [Fact]
+    public void NotesKeepListsEmphasisLinksAndImages()
+    {
+        const string text = "# Testing\n\nSome items:\n- [x] sad\n\n- asd\n1. first\n**bold** and *italic*\n[site](https://example.com) and https://example.com/docs\n![shot](attachments/shot.png)";
+        var result = MarkdownStyler.Style(text, null);
+        Assert.Equal(1, result.Lines[0].HeadingLevel);
+        Assert.Equal(MdSymbol.Checked, result.Lines[3].Symbol);
+        Assert.Equal(MdSymbol.Bullet, result.Lines[5].Symbol);
+        Assert.True(result.Lines[6].IsNumbered);
+        Assert.Contains(result.Spans, span => span.Style.HasFlag(MdStyle.Bold) && text.Substring(span.Start, span.Length) == "bold");
+        Assert.Contains(result.Spans, span => span.Style.HasFlag(MdStyle.Italic) && text.Substring(span.Start, span.Length) == "italic");
+        Assert.Contains(result.Spans, span => span.Link == "https://example.com");
+        Assert.Contains(result.Spans, span => span.Link == "https://example.com/docs");
+        Assert.Equal("attachments/shot.png", result.Lines[^1].ImageSource);
+        Assert.Equal("shot", result.Lines[^1].ImageAlt);
+        const string mixed = "- [ ] see ![shot](attachments/shot.png) later\n`![no](attachments/no.png)`";
+        var mixedResult = MarkdownStyler.Style(mixed, null);
+        Assert.Equal(MdSymbol.Unchecked, mixedResult.Lines[0].Symbol);
+        Assert.Null(mixedResult.Lines[0].ImageSource);
+        var mixedImages = MarkdownStyler.Images(mixed, mixedResult.Lines[0].Start, mixedResult.Lines[0].Start + mixedResult.Lines[0].Length);
+        Assert.Equal(("shot", "attachments/shot.png"), (mixedImages[0].Alt, mixedImages[0].Source));
+        Assert.Empty(MarkdownStyler.Images(mixed, mixedResult.Lines[1].Start, mixedResult.Lines[1].Start + mixedResult.Lines[1].Length));
+        const string boxed = "- [x] ![shot](attachments/shot.png)";
+        var boxedResult = MarkdownStyler.Style(boxed, null);
+        Assert.Equal(MdSymbol.Checked, boxedResult.Lines[0].Symbol);
+        Assert.Equal("attachments/shot.png", boxedResult.Lines[0].ImageSource);
+        Assert.Equal("## Title", MarkdownStyler.SetHeading("# Title", 2));
+        Assert.Equal("Title", MarkdownStyler.SetHeading("## Title", 0));
+        Assert.Equal("- item", MarkdownStyler.SetList("1. item", "- "));
+        Assert.Equal("1. item", MarkdownStyler.SetList("- item", "1. "));
+        Assert.Equal("[OpenBoard](https://example.com)", MarkdownStyler.LinkMarkup("OpenBoard", "https://example.com"));
+        Assert.Equal("![shot](attachments/shot.png)", MarkdownStyler.ImageMarkup("shot", "attachments/shot.png"));
+    }
 }
 
 public class BasicsTests
@@ -108,6 +142,9 @@ public class BasicsTests
             Assert.Equal("Yesterday", Day.Label("2026-06-14"));
             Assert.True(Day.IsOverdue("2026-06-01"));
             Assert.Equal("2 work items", Day.Counted(2, "work item"));
+            var todayOffset = Day.TodayOffset();
+            Assert.Equal(new DateTime(2026, 6, 15, 0, 0, 0), todayOffset.DateTime);
+            Assert.Equal(Day.Today, Day.String(todayOffset.DateTime));
         }
         finally
         {
@@ -346,5 +383,17 @@ public class AppIconTests
             McpCommand.Wsl(@"C:\Users\Omar\OpenBoard\bin\openboard.exe"));
         Assert.Equal("claude mcp add openboard -- \"/mnt/c/Program Files/OpenBoard/bin/openboard.exe\" mcp",
             McpCommand.Wsl(@"C:\Program Files\OpenBoard\bin\openboard.exe"));
+    }
+}
+
+public class IconSearchTests
+{
+    [Fact]
+    public void MatchesWordsBeforeCollapsingSharedGlyphs()
+    {
+        Assert.Contains("globe.americas.fill", ProjectIcons.Search("AMERICAS globe"));
+        Assert.Empty(ProjectIcons.Search("missing-symbol-name"));
+        var icons = ProjectIcons.Search(" ").ToList();
+        Assert.Equal(icons.Count, icons.Select(n => ProjectIcons.VectorPath(n) ?? ProjectIcons.Glyph(n)).Distinct().Count());
     }
 }

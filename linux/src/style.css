@@ -62,6 +62,13 @@ entry.ob-plain, textview.ob-plain, textview.ob-plain > text {
 }
 entry.ob-plain:focus-within { background: alpha(currentColor, 0.07); border-radius: 6px; }
 textview.ob-notes { padding: 6px; border-radius: 8px; background: alpha(currentColor, 0.05); }
+.ob-attachments { border: 1px dashed transparent; border-radius: 8px; padding: 4px; margin: 0 -4px; }
+.ob-attachments.ob-drop { border-color: @accent; background: alpha(@accent, 0.12); }
+.ob-attachment { padding: 5px 6px; border-radius: 7px; background: alpha(currentColor, 0.05); }
+.ob-attachment:hover { background: alpha(currentColor, 0.09); }
+.ob-attachment.ob-missing { opacity: 0.78; }
+.ob-thumb { min-width: 32px; min-height: 32px; border-radius: 5px; background: alpha(currentColor, 0.08); }
+.ob-missing-text { color: #ff453a; }
 progressbar > trough, progressbar > trough > progress { min-height: 5px; border-radius: 3px; }
 progressbar > trough > progress { background: @accent; }
 progressbar > trough { background: alpha(currentColor, 0.12); }

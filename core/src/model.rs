@@ -197,6 +197,21 @@ pub struct ItemLink {
     pub created_at: i64,
 }
 
+/// Maximum size of a single local file attachment (100 MiB).
+pub const MAX_ATTACHMENT_BYTES: i64 = 100 * 1024 * 1024;
+
+/// A local file attached to a work item. Bytes live in `attachments/<storage_key>` beside the store.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+pub struct Attachment {
+    pub id: String,
+    pub task_id: String,
+    pub filename: String,
+    pub storage_key: String,
+    pub mime_type: String,
+    pub size_bytes: i64,
+    pub created_at: i64,
+}
+
 /// Theme colors as stored: `#RRGGBB` in upper case, at most three.
 pub(crate) fn normalized_theme_colors(colors: &[String]) -> Result<Vec<String>, CoreError> {
     if colors.len() > MAX_THEME_COLORS {

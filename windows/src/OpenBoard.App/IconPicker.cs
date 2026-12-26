@@ -34,22 +34,29 @@ public static class IconPicker
         emojiPane.Children.Add(categories);
 
         emojiGrid.ItemsSource = EmojiCatalog.All.ToList();
-        var seenVisuals = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var name in ProjectIcons.All)
+        var symbolSearch = new TextBox { PlaceholderText = "Search icons" }.Id("icon-symbol-search");
+        var empty = Ui.Caption("No matching icons");
+        var symbols = Ui.Rows("auto,*", symbolSearch, new Grid { Children = { iconGrid, empty } });
+        symbols.RowSpacing = 6;
+        void FilterSymbols()
         {
-            var visualKey = ProjectIcons.VectorPath(name) ?? ProjectIcons.Glyph(name);
-            if (!seenVisuals.Add(visualKey)) continue;
-            var tile = new Grid
+            iconTiles.Clear();
+            iconGrid.Items.Clear();
+            foreach (var name in ProjectIcons.Search(symbolSearch.Text))
             {
-                Width = 34,
-                Height = 34,
-                Background = Ui.Transparent,
-                Tag = name,
-                Children = { Parts.ProjectIconGlyph(name, project.Color, 16) },
-            }.Tip(name);
-            iconTiles[name] = tile;
-            iconGrid.Items.Add(tile);
+                var tile = new Grid
+                {
+                    Width = 34, Height = 34, Background = Ui.Transparent, Tag = name,
+                    Children = { Parts.ProjectIconGlyph(name, project.Color, 16) },
+                }.Tip(name);
+                iconTiles[name] = tile;
+                iconGrid.Items.Add(tile);
+            }
+            empty.Visibility = iconTiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            Select();
         }
+        symbolSearch.TextChanged += (_, _) => FilterSymbols();
+        FilterSymbols();
         void Select()
         {
             emojiGrid.SelectedItem = ProjectIcons.IsEmoji(current) ? current : null;
@@ -98,12 +105,12 @@ public static class IconPicker
         var clear = Ui.IconButton("", "Remove the icon", () => Pick(""), 12).Id("icon-clear");
         var body = new Grid { Height = compact ? 280 : 330 };
         body.Children.Add(emojiPane);
-        body.Children.Add(iconGrid);
+        body.Children.Add(symbols);
         void ShowTab()
         {
             var showsEmoji = tabs.SelectedItem == emojiTab;
             emojiPane.Visibility = showsEmoji ? Visibility.Visible : Visibility.Collapsed;
-            iconGrid.Visibility = showsEmoji ? Visibility.Collapsed : Visibility.Visible;
+            symbols.Visibility = showsEmoji ? Visibility.Collapsed : Visibility.Visible;
         }
         tabs.SelectionChanged += (_, _) => ShowTab();
         tabs.SelectedItem = ProjectIcons.IsEmoji(current) ? emojiTab : iconTab;

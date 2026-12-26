@@ -15,7 +15,16 @@ struct TaskPanel: View {
         case history = "History"
     }
 
-    static let width: CGFloat = 330
+    static let defaultWidth = 330.0
+    static let minWidth = 300.0
+    /// The page keeps at least this much beside the panel, so the board never disappears behind it.
+    static let minPageWidth = 400.0
+
+    /// How wide the panel can be dragged (by its left edge) when `room` is the window's width less the
+    /// sidebar and the page frame.
+    static func widths(room: Double) -> ClosedRange<Double> {
+        minWidth...max(minWidth, room - minPageWidth)
+    }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -57,7 +66,6 @@ struct TaskPanel: View {
                 TaskHistoryView(model: model, task: task)
             }
         }
-        .frame(width: Self.width)
         .frame(maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, model.spaceScheme(tint: tint) ?? systemScheme)
         .onExitCommand { model.selectedTaskID = nil }
@@ -77,6 +85,9 @@ struct TaskDetailView: View {
     @ViewState private var pendingTextSave: Task<Void, Never>?
     /// How long typing must pause before text fields save on their own.
     private static let typingPause = Duration.seconds(2)
+    /// The panel's visible height and the notes editor's top within it, so the notes reach the bottom.
+    @ViewState private var visibleHeight: CGFloat = 0
+    @ViewState private var notesTop: CGFloat = 0
 
     init(model: AppModel, task: TaskItem) {
         self.model = model
@@ -100,6 +111,9 @@ struct TaskDetailView: View {
     }
 
     private static let top = "top"
+    nonisolated private static let content = "TaskDetailContent"
+    /// The room under the notes editor's top, less its group's and the page's bottom padding.
+    private var notesRoom: CGFloat { floor(visibleHeight - notesTop - 24) }
     private static let titleFont = NSFont.systemFont(
         ofSize: NSFont.preferredFont(forTextStyle: .title3).pointSize, weight: .semibold
     )
@@ -188,6 +202,8 @@ struct TaskDetailView: View {
                     }
                 }
 
+                TaskAttachmentsSection(model: model, task: task)
+
                 GlassGroup {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
@@ -198,9 +214,19 @@ struct TaskDetailView: View {
                         }
                         .frame(minHeight: 24)
                         // Live Preview: the line being edited shows its Markdown, the rest shows formatted.
-                        MarkdownEditor(text: $draft.notes, placeholder: "Add notes…", minHeight: 150, maxHeight: 360) { isFocused in
-                            if !isFocused { saveText() }
-                        }
+                        // They grow with their text down to the panel's bottom, then scroll inside; with less
+                        // room than 360 pt they keep 150 to 360 pt and the panel scrolls instead.
+                        MarkdownEditor(
+                            text: $draft.notes,
+                            placeholder: "Add notes…",
+                            minHeight: 150,
+                            maxHeight: max(360, notesRoom),
+                            onFocusChange: { isFocused in if !isFocused { saveText() } },
+                            onPasteImage: { tempURL, filename in
+                                model.attachFile(at: tempURL, to: task.id, filename: filename)?.storageKey
+                            }
+                        )
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.content)).minY } action: { notesTop = $0 }
                     }
                     .padding(12)
                 }
@@ -208,8 +234,10 @@ struct TaskDetailView: View {
             .padding(.horizontal, 12)
             .padding(.bottom, 12)
             .id(Self.top)
+            .coordinateSpace(.named(Self.content))
         }
         .scrollIndicators(.never)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visibleHeight = $0 }
         // Menus, switches, and dates save at once (with any typing so far); typing saves after a pause.
         .onChange(of: draft) {
             var others = draft
@@ -408,6 +436,7 @@ private struct ChangeRow: View {
         case "agent": "sparkles"
         case "deleted": "trash"
         case "links": "link"
+        case "attachments": "paperclip"
         default: "pencil"
         }
     }

@@ -1,8 +1,8 @@
 // The hero window rises into place as the page starts to scroll.
 const shot = document.querySelector(".hero-shot");
-const lift = () => shot.style.setProperty("--lift", `${Math.max(0, 40 - scrollY / 6)}px`);
+const lift = () => shot?.style.setProperty("--lift", `${Math.max(0, 40 - scrollY / 6)}px`);
 addEventListener("scroll", lift, { passive: true });
-requestAnimationFrame(() => shot.style.setProperty("--lift", "18px"));
+requestAnimationFrame(() => shot?.style.setProperty("--lift", "18px"));
 
 // Rows, cards and lists come in as you reach them.
 const targets = document.querySelectorAll(".row-media, .row-copy, .card, .themes-copy, .themes-stage, .rest-grid > div, .bench-grid > div, .dev-in, .faq-list dt, .steps li, .checks li, .facts > div");

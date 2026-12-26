@@ -5,6 +5,15 @@ namespace OpenBoard.Core;
 
 public static class ProjectIcons
 {
+    public static IEnumerable<string> Search(string query)
+    {
+        var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in All)
+            if (words.All(word => name.Contains(word, StringComparison.OrdinalIgnoreCase))
+                && seen.Add(VectorPath(name) ?? Glyph(name))) yield return name;
+    }
+
     // Vector paths adapted from Lucide / Feather icons (ISC / MIT).
     // See windows/LICENSES/Lucide-LICENSE.txt.
     private static readonly Dictionary<string, string> VectorPaths = new(StringComparer.OrdinalIgnoreCase)

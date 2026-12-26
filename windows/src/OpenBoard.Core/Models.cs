@@ -81,6 +81,31 @@ public sealed record ItemLink
     public long CreatedAt { get; set; }
 }
 
+/// A link a connector made from a work item to one outside, like a GitHub issue.
+public sealed record OutsideLink
+{
+    public string Id { get; set; } = "";
+    public string TaskId { get; set; } = "";
+    public string Connector { get; set; } = "";
+    public string OutsideId { get; set; } = "";
+    public string Url { get; set; } = "";
+
+    /// The address to open, only when it's a web one: a connector could save anything here.
+    public Uri? WebAddress =>
+        Uri.TryCreate(Url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) ? uri : null;
+}
+
+public sealed record Attachment
+{
+    public string Id { get; set; } = "";
+    public string TaskId { get; set; } = "";
+    public string Filename { get; set; } = "";
+    public string StorageKey { get; set; } = "";
+    public string MimeType { get; set; } = "application/octet-stream";
+    public long SizeBytes { get; set; }
+    public long CreatedAt { get; set; }
+}
+
 public sealed record Cycle
 {
     public string Id { get; set; } = "";
@@ -118,6 +143,8 @@ public sealed record Lane
     public long SortOrder { get; set; }
 }
 
+public sealed record CommitDetails(string Id, string Repository, string Text, string? GithubUrl);
+
 public sealed record TaskItem
 {
     public string Id { get; set; } = "";
@@ -132,6 +159,8 @@ public sealed record TaskItem
     public long SortOrder { get; set; }
     public long CreatedAt { get; set; }
     public long? CompletedAt { get; set; }
+    public string? CommitId { get; set; }
+    public string? CommitDate { get; set; }
     public List<string> LabelIds { get; set; } = new();
     public TaskKind Kind { get; set; }
     public string? CycleId { get; set; }
@@ -149,12 +178,47 @@ public sealed record TaskItem
 
 public sealed record TaskChange
 {
+    public long Seq { get; set; }
+
+    /// Whether the core can set this entry's value back. The rest (creation, claims, links, a new number) only tell what happened.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool CanRestore => Seq > 0 && Outcome != "refused" && Field is "title" or "notes" or "type" or "priority" or "status" or "labels" or "due date"
+        or "module" or "cycle" or "commit ID" or "archived" or "restored" or "deleted";
+
     public string TaskId { get; set; } = "";
     public long At { get; set; }
     public string Field { get; set; } = "";
     public string OldValue { get; set; } = "";
     public string NewValue { get; set; } = "";
     public string Actor { get; set; } = "";
+    /// What became of a change from another device: "applied", or "older" and "refused", which weren't written. Empty for one made here.
+    public string Outcome { get; set; } = "";
+
+    /// The outcome in words, as the other apps say it; null for a change made here.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? OutcomeText => Outcome switch
+    {
+        "applied" => "Synced",
+        "older" => "Not applied: a newer edit won",
+        "refused" => "Refused",
+        "renumbered" => "Renumbered",
+        _ => null,
+    };
+
+    /// The entries a revert would do something for: not the newest of its field, whose value is the one there now.
+    public static HashSet<long> Revertible(IEnumerable<TaskChange> history)
+    {
+        var current = new HashSet<string>();
+        var result = new HashSet<long>();
+        foreach (var change in history.OrderByDescending(change => change.Seq))
+        {
+            // Archiving and restoring are the two ends of one thing.
+            var written = change.Outcome is not ("older" or "refused" or "discarded");
+            var isCurrent = written && current.Add(change.Field == "restored" ? "archived" : change.Field);
+            if (change.CanRestore && (!isCurrent || change.Field == "deleted")) result.Add(change.Seq);
+        }
+        return result;
+    }
 }
 
 public sealed record NewProject
@@ -174,6 +238,13 @@ public sealed record SearchResults
     public List<Project> Projects { get; set; } = new();
     public List<TaskItem> Tasks { get; set; } = new();
     public List<Module> Modules { get; set; } = new();
+}
+
+/// What backing up or restoring attachment files did; Missing are files found nowhere.
+public sealed record AttachmentCopies
+{
+    public uint Copied { get; set; }
+    public uint Missing { get; set; }
 }
 
 public sealed record ImportSummary

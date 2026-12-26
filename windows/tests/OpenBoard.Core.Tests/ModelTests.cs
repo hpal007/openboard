@@ -428,4 +428,76 @@ public class ModelTests
             Day.Now = () => DateTime.Now;
         }
     }
+
+    [Fact]
+    public void SaveAndApplyKeepOutsideEditsToUnchangedFields()
+    {
+        using var temp = new TempStore(seeded: true);
+        var model = temp.Model();
+        var web = model.Projects[0];
+        model.Destination = Destination.Project(web.Id);
+        var task = model.Tasks[0];
+        var otherLane = model.Lanes.First(lane => lane.Id != task.LaneId);
+        var extraLabel = model.Labels.First(label => !task.LabelIds.Contains(label.Id));
+
+        // Open sheet before an agent updates priority, labels, and lane directly in SQLite.
+        model.OpenInSheet(task);
+        var draft = model.TaskDraft!;
+        draft.Title = "Updated in sheet";
+
+        using (var agent = ProjectStore.Open(temp.Path))
+        {
+            agent.UpdateTask(task with { Priority = Priority.Urgent });
+            agent.SetTaskLabels(task.Id, task.LabelIds.Append(extraLabel.Id));
+            agent.MoveTask(task.Id, otherLane.Id, 0);
+        }
+
+        Assert.True(model.Apply(draft));
+        var afterSheet = model.Tasks.First(item => item.Id == task.Id);
+        Assert.Equal("Updated in sheet", afterSheet.Title);
+        Assert.Equal(Priority.Urgent, afterSheet.Priority);
+        Assert.Contains(extraLabel.Id, afterSheet.LabelIds);
+        Assert.Equal(otherLane.Id, afterSheet.LaneId);
+
+        // Stale RenameTask also preserves a concurrent priority change from outside.
+        using (var agent = ProjectStore.Open(temp.Path))
+        {
+            agent.UpdateTask(afterSheet with { Priority = Priority.Low });
+        }
+
+        model.RenameTask(afterSheet, "Renamed on board");
+        var afterRename = model.Tasks.First(item => item.Id == task.Id);
+        Assert.Equal("Renamed on board", afterRename.Title);
+        Assert.Equal(Priority.Low, afterRename.Priority);
+    }
+
+    [Fact]
+    public void RestoreChangeRevertsAHistoryEntry()
+    {
+        using var temp = new TempStore(seeded: true);
+        var model = temp.Model();
+        var web = model.Projects[0];
+        model.Destination = Destination.Project(web.Id);
+        var task = model.Tasks[0];
+
+        model.SetPriority(Priority.High, task);
+        var afterHigh = model.Tasks.First(item => item.Id == task.Id);
+        model.SetPriority(Priority.Urgent, afterHigh);
+        Assert.Equal(Priority.Urgent, model.Tasks.First(item => item.Id == task.Id).Priority);
+
+        var history = model.History(model.Tasks.First(item => item.Id == task.Id));
+        var highEntry = history.First(change => change.Field == "priority" && change.NewValue == "High");
+        Assert.True(highEntry.CanRestore);
+        Assert.False((highEntry with { Field = "agent" }).CanRestore);
+        Assert.False((highEntry with { Field = "links" }).CanRestore);
+
+        model.RestoreChange(highEntry);
+        Assert.Equal(Priority.High, model.Tasks.First(item => item.Id == task.Id).Priority);
+
+        // Restoring the "created" entry is ignored cleanly without error.
+        var created = history.First(change => change.Field == "created");
+        model.RestoreChange(created);
+        Assert.Equal(Priority.High, model.Tasks.First(item => item.Id == task.Id).Priority);
+        Assert.Null(model.ErrorMessage);
+    }
 }

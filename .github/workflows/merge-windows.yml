@@ -1,0 +1,79 @@
+name: Merge Windows PR
+
+# Lets Windows maintainers merge pull requests by commenting "/merge-windows", without write access to
+# the repository. A pull request that changes anything in BLOCKED is merged by the owner.
+#
+# This file and its script (.github/scripts/merge/merge-windows.sh) always run as they are on main, so a pull
+# request can't change these rules, and no step checks out or runs the pull request's code.
+
+env:
+  # Who may use /merge-windows: the repository variable WINDOWS_MERGERS_IDS (Settings > Secrets and variables >
+  # Actions > Variables), account IDs as a list: [12345, 67890]. IDs, since a login can be renamed and taken
+  # by someone else; https://api.github.com/users/<login> shows it. Unset means no one.
+  WINDOWS_MERGERS_IDS: ${{ vars.WINDOWS_MERGERS_IDS || '[]' }}
+  # What they can't merge changes to. "folder/" is a folder at the root, "*end" any file whose path ends
+  # that way, "start*" any path that starts that way, and anything else one file. Case is ignored.
+  BLOCKED: |
+    .github/
+    core/
+    mac/
+    linux/
+    site/
+    samples/
+    .*
+    README.md
+    LICENSE
+    CONTRIBUTING.md
+    CONNECTORS.md
+    *AGENTS.md
+    *CLAUDE.md
+    *.sh
+    *.ps1
+    *.cmd
+    *.bat
+    *.csproj
+    *.sln
+    *.props
+    *.targets
+    *.rsp
+    *.manifest
+    *.toml
+    *.lock
+    *global.json
+    *nuget.config
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  merge:
+    name: Merge
+    if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/merge-windows')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write       # merge
+      pull-requests: write  # read the pull request, answer on it
+      actions: read         # read its checks
+    steps:
+      # The steps check who commented, since the job's "if" can't read env.
+      - name: Get the script from main
+        if: contains(fromJSON(env.WINDOWS_MERGERS_IDS), github.event.comment.user.id)
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: .github/scripts/merge
+          persist-credentials: false
+      - name: Check the pull request and merge it
+        if: contains(fromJSON(env.WINDOWS_MERGERS_IDS), github.event.comment.user.id)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          PR: ${{ github.event.issue.number }}
+          COMMENT: ${{ github.event.comment.body }}
+          COMMENTED_AT: ${{ github.event.comment.created_at }}
+        run: bash .github/scripts/merge/merge-windows.sh

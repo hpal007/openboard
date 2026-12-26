@@ -1,0 +1,163 @@
+name: PR Agent
+
+# AI code review with PR-Agent (https://docs.pr-agent.ai/), model served by OpenCode Go.
+# Flow on PR open/reopen/ready-for-review and on every new push:
+#   1. First review of a PR: this workflow posts "Starting code review..." carrying PR-Agent's hidden
+#      review marker, so PR-Agent adopts it as its "PR Reviewer Guide" and fills it in place: the guide
+#      stays where the review started, and no second copy is created.
+#   2. PR-Agent updates that guide in place on every round and posts each finding as an inline comment
+#      on the lines it concerns, describing the problem without a code fix (see .pr_agent.toml).
+#   3. This workflow swaps the heading emoji and adds the reviewed commit under the guide's intro line.
+# Comment "/review" on a PR to rerun it manually (repository owner only). If a review already finished
+# for the current head commit, no AI call is made; a comment links to the existing review instead.
+# Review rules live in .pr_agent.toml.
+
+# pull_request_target, not pull_request: it also runs for pull requests from forks with the repository's
+# secrets, always from main's copy of this file, and without waiting for approval. So this workflow must
+# never check out, build or run code from the pull request.
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, synchronize]
+  issue_comment:
+    types: [created]
+
+# No token permissions by default; the job below asks only for what it needs.
+permissions: {}
+
+concurrency:
+  group: pr-agent-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  pr_agent:
+    name: PR-Agent review
+    # Every PR to this repository is reviewed, from forks too, and each push to it spends AI budget.
+    # Comment commands (/review, /improve, /ask, ...) run only for the repository owner; other comments
+    # do not start the job at all.
+    # No step checks out or executes PR code, so secrets never reach untrusted code.
+    if: >-
+      github.event.sender.type != 'Bot' &&
+      (github.event_name == 'pull_request_target' ||
+       (github.event.issue.pull_request &&
+        github.event.comment.author_association == 'OWNER' &&
+        startsWith(github.event.comment.body, '/')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      # The helper scripts, always as they are on main, never the pull request's copy. If this fails, the
+      # helper steps fail too and the review still runs.
+      - name: Get the scripts from main
+        continue-on-error: true
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: .github/scripts/pr-agent
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # A review run is a PR event or a "/review" / "/improve" comment; other commands (/ask, ...) skip
+      # these helper steps. Hidden markers:
+      #   <!-- pr-agent:review:full -->         PR-Agent's own marker on its PR Reviewer Guide comment
+      #   <!-- pr-agent-reviewed-sha:<sha> -->  added to that comment: head commit of the last successful review
+      #   <!-- pr-agent-notice -->              the start comment until it becomes the guide, and the single
+      #                                         "failed" / "no new commits" notice
+      - name: Check whether the head commit was already reviewed
+        id: check
+        if: >-
+          github.event_name == 'pull_request_target' ||
+          startsWith(github.event.comment.body, '/review') ||
+          startsWith(github.event.comment.body, '/improve')
+        # On any API error the outputs stay empty and the review runs as usual.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          EVENT_ACTION: ${{ github.event.action }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: bash .github/scripts/pr-agent/check.sh
+
+      - name: Post review start comment
+        id: start
+        if: >-
+          steps.check.outputs.head_sha != '' &&
+          steps.check.outputs.has_guide != 'true' &&
+          steps.check.outputs.unchanged != 'true' &&
+          steps.check.outputs.merge_only != 'true'
+        # Only before the PR's first guide exists. PR-Agent finds its persistent review by the hidden
+        # <!-- pr-agent:review:full --> line in the first 5 lines of a comment written by github-actions[bot],
+        # so it fills this comment instead of posting a new one. <!-- pr-agent-placeholder --> disappears
+        # when PR-Agent writes the guide, which tells the result step whether the review was published.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: bash .github/scripts/pr-agent/start.sh
+
+      - name: Run PR-Agent
+        id: pragent
+        if: steps.check.outputs.unchanged != 'true'
+        # pragent/pr-agent:0.51.0-github_action, pinned by digest: this image receives both secrets, so a
+        # re-pushed tag must not change what runs. To upgrade, resolve the new tag's digest with
+        # `docker buildx imagetools inspect pragent/pr-agent:<version>-github_action` and replace it here.
+        uses: docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # OpenCode Go API key (opencode.ai console -> Go -> API keys). Repository secret, given to this
+          # step only; the helper steps get just the job's GITHUB_TOKEN.
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+
+          # Model: "DeepSeek V4.1 Flash 1214" in opencode's picker = deepseek-v4.1-flash on OpenCode Go.
+          # Fallback: Muse Ember 1.1 = muse-ember-1.1 on OpenCode Go.
+          config.model: "opencode_go/deepseek-v4.1-flash"
+          config.fallback_models: '["opencode_go/muse-ember-1.1"]'
+          config.custom_model_max_tokens: "1000000"
+          config.reasoning_effort: "max"
+          config.additional_reasoning_effort_models: '["opencode_go/deepseek-v4.1-flash", "opencode_go/muse-ember-1.1"]'
+          # Max reasoning can stream for minutes on large diffs; default ai_timeout is 120 s.
+          config.ai_timeout: "600"
+          # No "Preparing review..." comment and no "Persistent review updated to latest commit" notice:
+          # the "Post review notice" step below reports the outcome instead.
+          config.publish_output_progress: "false"
+          pr_reviewer.final_update_message: "false"
+          # OpenCode Go rejects requests without an x-opencode-session header.
+          litellm.add_session_id_to_requests: "true"
+
+          # Automatic runs: review on open/reopen/ready, re-review on every push.
+          # /improve now runs /review, so one review covers every finding.
+          github_action_config.auto_review: "true"
+          github_action_config.auto_describe: "false"
+          github_action_config.auto_improve: "false"
+          github_action_config.pr_actions: '["opened", "reopened", "ready_for_review"]'
+          github_action_config.handle_push_trigger: "true"
+          github_action_config.push_commands: '["/review"]'
+          github_action_config.push_trigger_ignore_bot_commits: "true"
+          github_action_config.push_trigger_ignore_merge_commits: "true"
+
+      # Result of the run:
+      #   finished  - PR-Agent updated the PR Reviewer Guide: record the commit in it; on the first review move
+      #               the guide into the start comment and delete PR-Agent's copy; remove old notices
+      #   failed    - the start comment (or a single notice) says so and links the run; /review runs again
+      #   unchanged - the head commit was already reviewed: a single notice links the existing guide
+      #   otherwise (PR-Agent skipped the PR, run cancelled) the start comment is removed
+      - name: Post review result
+        if: always() && steps.check.outputs.head_sha != '' && steps.check.outputs.merge_only != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          HEAD_SHA: ${{ steps.check.outputs.head_sha }}
+          STARTED_AT: ${{ steps.check.outputs.started_at }}
+          UNCHANGED: ${{ steps.check.outputs.unchanged }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+          START_COMMENT_ID: ${{ steps.start.outputs.comment_id }}
+          PRAGENT_OUTCOME: ${{ steps.pragent.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/pull/${{ github.event.pull_request.number || github.event.issue.number }}/commits/${{ steps.check.outputs.head_sha }}
+        run: bash .github/scripts/pr-agent/result.sh

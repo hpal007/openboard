@@ -7,9 +7,9 @@ import SwiftUI
 /// project too. The model's current project is the page at `offset`; the neighbor page sits one
 /// sidebar width to its left or right.
 ///
-/// The content area switches projects halfway through a slide's time, when the page has only about an
-/// eighth of the way left to travel: switching rebuilds the board, and doing that earlier would drop
-/// frames while the page moves fast. The pages keep their own anchor until the spring has fully settled,
+/// The content area switches projects when the page has all but landed: switching rebuilds the board,
+/// which takes several frames, and earlier those would show as a stall in the slide. Until then the old
+/// board stays as it is. The pages keep their own anchor until the spring has fully settled,
 /// and only then become the new project's page at offset zero, so nothing on screen jumps.
 ///
 /// Only small views read `offset` (the pages and the theme backgrounds), so a scroll event redraws
@@ -49,6 +49,9 @@ final class SpacePager {
     static func slideDuration(remaining fraction: CGFloat) -> Double {
         0.2 + 0.12 * Double(fraction.clamped(to: 0...1))
     }
+
+    /// When the content switches, as a part of the slide's time: the page has about 1 % left to travel.
+    private static let switchPoint = 0.8
 
     /// A click or shortcut slides the whole width.
     static let clickDuration = 0.26
@@ -243,7 +246,7 @@ final class SpacePager {
             offset = -neighborSide * width
             leadingID = target
         }
-        after(duration * 0.5, generation: sliding) {
+        after(duration * Self.switchPoint, generation: sliding) {
             guard self.pendingTarget == target, target != Self.draftID else { return }
             self.withoutAnimation { model.destination = .project(target) }
         }

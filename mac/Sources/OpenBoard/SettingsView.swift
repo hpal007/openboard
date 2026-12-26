@@ -210,6 +210,9 @@ private struct AppearanceSettings: View {
     @AppStorage(SettingKey.accent) private var accent: AccentChoice = .blue
     @AppStorage(SettingKey.interfaceStyle) private var interfaceStyle: SurfaceStyle = .glass
     @AppStorage(SettingKey.density) private var density: CardDensity = .comfortable
+    @AppStorage(SettingKey.homeStyle) private var homeStyle: HomeStyle = .standard
+    @AppStorage(SettingKey.homeShape) private var homeShape: HomeShape = .rounded
+    @AppStorage(SettingKey.overviewStyle) private var overviewStyle: OverviewStyle = .standard
 
     var body: some View {
         Form {
@@ -249,6 +252,21 @@ private struct AppearanceSettings: View {
             }
             .pickerStyle(.segmented)
             .settingAnchor(.interfaceStyle)
+            Picker(SettingEntry.homeStyle.title, selection: $homeStyle) {
+                ForEach(HomeStyle.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .settingAnchor(.homeStyle)
+            Picker(SettingEntry.overviewStyle.title, selection: $overviewStyle) {
+                ForEach(OverviewStyle.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .settingAnchor(.overviewStyle)
+            Picker(SettingEntry.homeShape.title, selection: $homeShape) {
+                ForEach(HomeShape.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .settingAnchor(.homeShape)
             Picker(SettingEntry.density.title, selection: $density) {
                 ForEach(CardDensity.allCases) { Text($0.title).tag($0) }
             }
@@ -444,6 +462,7 @@ private struct BoardSettings: View {
 private struct DataSettings: View {
     let model: AppModel?
     @AppStorage(SettingKey.automaticBackups) private var automaticBackups = true
+    @AppStorage(SettingKey.backUpAttachments) private var backUpAttachments = true
     @AppStorage(SettingKey.lastBackupAt) private var lastBackupAt: Double = 0
 
     var body: some View {
@@ -468,6 +487,20 @@ private struct DataSettings: View {
                 Section {
                     Toggle(SettingEntry.automaticBackups.title, isOn: $automaticBackups)
                         .settingAnchor(.automaticBackups)
+                    LabeledContent {
+                        Toggle(SettingEntry.backUpAttachments.title, isOn: $backUpAttachments)
+                            .labelsHidden()
+                            // As the form draws its own rows' toggles.
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                            .accessibilityHint(Self.attachmentsTip)
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text(SettingEntry.backUpAttachments.title)
+                            InfoTip(text: Self.attachmentsTip)
+                        }
+                    }
+                    .settingAnchor(.backUpAttachments)
                     LabeledContent(SettingEntry.lastBackup.title, value: lastBackupText)
                         .settingAnchor(.lastBackup)
                     HStack {
@@ -501,8 +534,51 @@ private struct DataSettings: View {
         .formStyle(.grouped)
     }
 
+    private static let attachmentsTip = """
+        Also copies your attached files to the Backups folder, so importing a backup brings back files you \
+        deleted. The copy of a deleted file is kept until the last backup that includes it is removed.
+        """
+
     private var lastBackupText: String {
         guard lastBackupAt > 0 else { return "Never" }
         return Date(timeIntervalSince1970: lastBackupAt).formatted(date: .abbreviated, time: .shortened)
+    }
+}
+
+/// An ⓘ that explains a setting when the pointer rests on it, or at once on a click. Not `.help`: in a
+/// form row's label macOS never shows that tooltip.
+private struct InfoTip: View {
+    let text: String
+    @ViewState private var isHovered = false
+    @ViewState private var isShown = false
+    /// A click during this visit of the pointer decides; the pointer resting there no longer opens it.
+    @ViewState private var wasClicked = false
+
+    var body: some View {
+        Button {
+            wasClicked = true
+            isShown.toggle()
+        } label: {
+            Image(systemName: "info.circle")
+                .foregroundStyle(.secondary)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("More information")
+        .onHover { isHovered = $0 }
+        .task(id: isHovered) {
+            if isHovered {
+                try? await Task.sleep(for: .milliseconds(300))
+                if Task.isCancelled || wasClicked { return }
+            }
+            wasClicked = false
+            isShown = isHovered
+        }
+        .appKitPopover(isPresented: $isShown, arrowEdge: .bottom, fades: true) {
+            Text(text)
+                .frame(width: 280, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(12)
+        }
     }
 }

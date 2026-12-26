@@ -6,11 +6,11 @@
 
 use super::schedule::Schedule;
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::Value;
 
@@ -24,6 +24,9 @@ use crate::error::CoreError;
 pub struct Timing {
     /// How often it looks at what's due.
     pub tick: Duration,
+    /// How often it looks for connectors added or changed by another process (`openboard
+    /// connector …`); its own changes and the end of a run are seen at once.
+    pub recheck: Duration,
     /// An `on-change` connector runs once the board was quiet this long.
     pub quiet: Duration,
     /// The first pause before restarting an `always` connector that ended; it doubles each time.
@@ -37,6 +40,7 @@ impl Default for Timing {
     fn default() -> Self {
         Timing {
             tick: Duration::from_secs(1),
+            recheck: Duration::from_secs(5),
             quiet: Duration::from_secs(5),
             backoff_start: Duration::from_secs(1),
             backoff_max: Duration::from_secs(300),
@@ -78,6 +82,8 @@ struct Shared {
 
 #[derive(Default)]
 struct State {
+    /// Read the connectors folder again on the next look, whatever its file times say.
+    reread: bool,
     /// Stop flags and threads of the runs going on.
     running: HashMap<String, (Arc<AtomicBool>, JoinHandle<()>)>,
     /// Run Now, asked for.
@@ -91,6 +97,30 @@ struct State {
     next: HashMap<String, (i64, String, Option<i64>)>,
     /// `schedule` with a cron line that never ran: counted from when it was first seen.
     first_seen: HashMap<String, i64>,
+}
+
+/// The connectors as last read, the file times they were read at, and when those were last looked
+/// at. Reading the folder and the change feed every second doubled the idle app's CPU.
+#[derive(Default)]
+struct Cache {
+    installed: Vec<Installed>,
+    stamp: Option<Stamp>,
+    checked: Option<Instant>,
+}
+
+/// When the folder (a connector added or removed), each connector's manifest, and its own folder
+/// (`settings.json` and `status.json` are written beside it and renamed in) last changed.
+type Stamp = Vec<(String, Option<SystemTime>)>;
+
+fn stamp(root: &Path, installed: &[Installed]) -> Stamp {
+    let modified = |path: &Path| std::fs::metadata(path).and_then(|meta| meta.modified()).ok();
+    let mut stamp = vec![(String::new(), modified(root))];
+    for connector in installed {
+        let folder = &connector.folder;
+        stamp.push((connector.manifest.id.clone(), modified(&folder.join("connector.json"))));
+        stamp.push((connector.manifest.id.clone(), modified(&folder.join(super::OURS))));
+    }
+    stamp
 }
 
 pub struct Scheduler {
@@ -131,8 +161,9 @@ impl Scheduler {
         });
         let looping = Arc::clone(&shared);
         let thread = std::thread::spawn(move || {
+            let mut cache = Cache::default();
             while !looping.quit.load(Ordering::Relaxed) {
-                tick(&looping);
+                tick(&looping, &mut cache);
                 let state = looping.state.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                 let _ = looping.wake.wait_timeout(state, looping.timing.tick);
             }
@@ -142,7 +173,11 @@ impl Scheduler {
 
     /// Runs a connector now, whatever its mode (if it isn't running already).
     pub fn run_now(&self, id: &str) {
-        self.shared.lock().asked.push(id.to_string());
+        let mut state = self.shared.lock();
+        state.asked.push(id.to_string());
+        // It may have been added by another process since the last look.
+        state.reread = true;
+        drop(state);
         self.shared.wake.notify_all();
     }
 
@@ -163,6 +198,7 @@ impl Scheduler {
 
     /// Looks again at once (after settings changed, or the app saved a change).
     pub fn poke(&self) {
+        self.shared.lock().reread = true;
         self.shared.wake.notify_all();
     }
 
@@ -199,12 +235,34 @@ impl Shared {
     }
 }
 
-fn tick(shared: &Arc<Shared>) {
+fn tick(shared: &Arc<Shared>, cache: &mut Cache) {
     let connectors = &shared.connectors;
-    let Ok(installed) = connectors.list() else { return };
-    let latest = shared.store.latest_change().unwrap_or(0);
+    // A run asks for a read once its `status.json` is written, before its thread ends: letting go of
+    // ended runs first means none is judged by the last run before its own.
+    let reread = {
+        let mut state = shared.lock();
+        state.running.retain(|_, (_, thread)| !thread.is_finished());
+        std::mem::take(&mut state.reread) || cache.stamp.is_none()
+    };
+    if reread || cache.checked.is_none_or(|at| at.elapsed() >= shared.timing.recheck) {
+        // Taken before reading, so a change made while reading shows on the next look.
+        let now = stamp(connectors.root(), &cache.installed);
+        cache.checked = Some(Instant::now());
+        if reread || cache.stamp.as_ref() != Some(&now) {
+            let Ok(installed) = connectors.list() else {
+                cache.stamp = None;
+                return;
+            };
+            cache.installed = installed;
+            cache.stamp = Some(now);
+        }
+    }
+    let installed = &cache.installed;
+    // Only `on-change` connectors look at the change feed.
+    let watched =
+        installed.iter().any(|connector| connector.saved.enabled && connector.manifest.mode == Mode::OnChange);
+    let latest = if watched { shared.store.latest_change().unwrap_or(0) } else { 0 };
     let mut state = shared.lock();
-    state.running.retain(|_, (_, thread)| !thread.is_finished());
     let asked = std::mem::take(&mut state.asked);
     for connector in installed {
         let id = connector.manifest.id.clone();
@@ -217,8 +275,8 @@ fn tick(shared: &Arc<Shared>) {
         }
         let due = asked.contains(&id)
             || (connector.saved.enabled
-                && missing(&connector).is_empty()
-                && is_due(shared, &mut state, &connector, latest));
+                && missing(connector).is_empty()
+                && is_due(shared, &mut state, connector, latest));
         if due {
             let stop = Arc::new(AtomicBool::new(false));
             let thread = spawn_run(shared, id.clone(), Arc::clone(&stop), connector.manifest.mode);
@@ -291,6 +349,8 @@ fn spawn_run(shared: &Arc<Shared>, id: String, stop: Arc<AtomicBool>, mode: Mode
                 (shared.listener)(Event::Line { id: id.clone(), line: line.clone() })
             })
         });
+        // Its `status.json` is written: the next look reads it.
+        shared.lock().reread = true;
         if mode == Mode::Always {
             let mut state = shared.lock();
             let timing = &shared.timing;
@@ -328,6 +388,7 @@ mod tests {
     fn timing() -> Timing {
         Timing {
             tick: Duration::from_millis(20),
+            recheck: Duration::from_millis(20),
             quiet: Duration::from_millis(100),
             backoff_start: Duration::from_millis(50),
             backoff_max: Duration::from_millis(200),
@@ -450,5 +511,74 @@ mod tests {
         scheduler.shutdown();
         assert!(started.elapsed() < Duration::from_secs(5));
         std::fs::remove_dir_all(source.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn changes_from_another_process_are_seen_without_a_poke() {
+        let (scheduled, connectors) =
+            fixture(manifest("every", "schedule"), "#!/bin/sh\necho '{\"status\": \"tick\"}'\n");
+        let (kept, _) = fixture(manifest("keeper", "always"), "#!/bin/sh\nexec sleep 30\n");
+        let store = ProjectStore::open(crate::store::IN_MEMORY.into()).unwrap();
+        let (sender, events) = mpsc::channel();
+        let sender = Mutex::new(sender);
+        let scheduler = Scheduler::start(
+            connectors.clone(),
+            store,
+            ":memory:".into(),
+            "/bin/echo".into(),
+            timing(),
+            move |event| {
+                let _ = sender.lock().unwrap().send(event);
+            },
+        )
+        .unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        // `openboard connector add` and `enable` in another process: nothing pokes this scheduler.
+        connectors.add(&scheduled).unwrap();
+        connectors.set_enabled("every", true, None).unwrap();
+        wait_for(&events, 1, ended("every"));
+        connectors.add(&kept).unwrap();
+        connectors.set_enabled("keeper", true, None).unwrap();
+        wait_for(&events, 1, |event| matches!(event, Event::Started { id } if id == "keeper"));
+        connectors.set_enabled("keeper", false, None).unwrap();
+        wait_for(&events, 1, ended("keeper"));
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(scheduler.running().is_empty());
+        scheduler.shutdown();
+        std::fs::remove_dir_all(scheduled.parent().unwrap()).unwrap();
+        std::fs::remove_dir_all(kept.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn the_end_of_a_run_and_a_poke_are_read_at_once_between_rechecks() {
+        let (scheduled, connectors) =
+            fixture(manifest("every", "schedule"), "#!/bin/sh\necho '{\"status\": \"tick\"}'\n");
+        connectors.add(&scheduled).unwrap();
+        let store = ProjectStore::open(crate::store::IN_MEMORY.into()).unwrap();
+        let (sender, events) = mpsc::channel();
+        let sender = Mutex::new(sender);
+        let scheduler = Scheduler::start(
+            connectors.clone(),
+            store,
+            ":memory:".into(),
+            "/bin/echo".into(),
+            Timing { recheck: Duration::from_secs(600), ..timing() },
+            move |event| {
+                let _ = sender.lock().unwrap().send(event);
+            },
+        )
+        .unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(events.try_recv().is_err(), "turned off");
+        // The app turns it on and pokes: it runs without waiting for the recheck.
+        connectors.set_enabled("every", true, None).unwrap();
+        scheduler.poke();
+        wait_for(&events, 1, ended("every"));
+        // It ran: it waits its hour, not judged by the run before.
+        std::thread::sleep(Duration::from_millis(300));
+        let again: Vec<Event> = events.try_iter().collect();
+        assert!(again.is_empty(), "{again:?}");
+        scheduler.shutdown();
+        std::fs::remove_dir_all(scheduled.parent().unwrap()).unwrap();
     }
 }

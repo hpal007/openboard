@@ -4,6 +4,25 @@ import SwiftUI
 
 /// Projects, their labels, modules, and lanes.
 extension AppModel {
+    // MARK: Folded lanes
+
+    func isFolded(_ lane: Lane) -> Bool {
+        defaults.choice(SettingKey.foldedLanes, default: FoldedLanes()).contains(lane)
+    }
+
+    /// Folds lanes on the board to a strip without cards, or opens them again. What was open from a lane
+    /// closes with it, so folding hides its work items.
+    func setFolded(_ isFolded: Bool, lanes: [Lane]) {
+        var folded = defaults.choice(SettingKey.foldedLanes, default: FoldedLanes())
+        for lane in lanes { folded.set(lane, folded: isFolded) }
+        if isFolded {
+            let ids = Set(lanes.map(\.id))
+            if let id = addingTaskInLaneID, ids.contains(id) { addingTaskInLaneID = nil }
+            if let task = selectedTask, ids.contains(task.laneId) { selectedTaskID = nil }
+        }
+        defaults.set(folded.rawValue, forKey: SettingKey.foldedLanes)
+    }
+
     // MARK: Projects
 
     /// Slides the sidebar to the New Project page (⇧⌘N, the + button, or a swipe past the last project).

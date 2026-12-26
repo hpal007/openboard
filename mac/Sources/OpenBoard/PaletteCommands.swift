@@ -46,6 +46,14 @@ struct PaletteCommand: Identifiable {
                                            shortcut: "⌥⌘R", keywords: "sync now") { $0.runAllConnectors() })
         }
 
+        for (index, style) in HomeStyle.allCases.enumerated() {
+            commands.append(PaletteCommand(id: "home-\(style)", title: "Home Page: \(style.title)", symbol: style.symbol,
+                                           shortcut: "⌃⌘\(index + 1)", keywords: "today overview dashboard layout") {
+                $0.defaults.set(style.rawValue, forKey: SettingKey.homeStyle)
+                $0.destination = .home
+            })
+        }
+
         if let project = model.spaceProject {
             let name = project.name
             commands += [
@@ -65,6 +73,14 @@ struct PaletteCommand: Identifiable {
                     $0.archiveProject(project)
                 },
             ]
+            for (index, style) in OverviewStyle.allCases.enumerated() {
+                commands.append(PaletteCommand(id: "overview-\(style)", title: "Overview: \(style.title)", symbol: style.symbol,
+                                               shortcut: "⌥⌘\(index + 1)", keywords: "progress project layout") { model in
+                    model.defaults.set(style.rawValue, forKey: SettingKey.overviewStyle)
+                    model.destination = .project(project.id)
+                    model.projectTab = .overview
+                })
+            }
             for (index, tab) in ProjectTab.allCases.enumerated() {
                 commands.append(PaletteCommand(id: "tab-\(tab)", title: "Go to \(tab.title)", symbol: tab.symbol,
                                                shortcut: "⌘\(index + 1)", keywords: name) { model in
@@ -79,6 +95,17 @@ struct PaletteCommand: Identifiable {
                     model.destination = .project(project.id)
                     model.projectTab = .workItems
                 })
+            }
+            if case .project = model.destination {
+                for lane in model.lanes {
+                    let isFolded = model.isFolded(lane)
+                    commands.append(PaletteCommand(id: "fold-\(lane.id)", title: "\(isFolded ? "Unfold" : "Fold") \(lane.name)",
+                                                   symbol: isFolded ? "chevron.right" : "chevron.down",
+                                                   shortcut: lane.status == .backlog ? "⌥⌘B" : nil,
+                                                   keywords: "lane column board collapse hide show") {
+                        $0.setFolded(!isFolded, lanes: [lane])
+                    })
+                }
             }
             for (index, group) in SwimlaneGroup.allCases.enumerated() {
                 commands.append(PaletteCommand(id: "swimlanes-\(group)", title: "Swimlanes: \(group.title)",
@@ -106,6 +133,8 @@ struct PaletteCommand: Identifiable {
                                keywords: "title task") { $0.renamingTaskID = task.id },
                 PaletteCommand(id: "task-add-link", title: "Add Link to \(id)…", symbol: "link", shortcut: "⌘L",
                                keywords: "blocks relates evidence dependency") { $0.taskAddingLink = task },
+                PaletteCommand(id: "task-attach-file", title: "Attach File to \(id)…", symbol: "paperclip", shortcut: "⇧⌘A",
+                               keywords: "attachment upload add file") { $0.chooseAttachments(for: task) },
                 PaletteCommand(id: "task-done", title: "Mark \(id) as Done", symbol: "checkmark.circle", shortcut: "⌘↩",
                                keywords: "complete finish close") { $0.setStatus(.done, of: task) },
                 PaletteCommand(id: "task-pin", title: model.isPinned(.task, task.id, in: task.projectId)

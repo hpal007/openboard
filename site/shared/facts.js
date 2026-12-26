@@ -4,14 +4,14 @@
 // the latest release on every deploy, so a release needs no edit here.
 window.FACTS = {
   name: "OpenBoard",
-  version: "0.1.0",
+  version: "0.2.0",
   macos: "macOS 15 or later",
   windowsMin: "Windows 10 (2004) or later",
   linuxMin: "Ubuntu 24.04 or later",
   // Measured on a MacBook Air (M1, 16 GB): the installed app, the agent command inside it included.
   appSize: "5.9 MB",
   // Idle, a minute after launch with sample data: CPU from process time, memory from `footprint`.
-  idleCpu: "0.09%",
+  idleCpu: "0.05%",
   idleRam: "46 MB",
   accounts: "0",
   repo: "https://github.com/igorsyrbu/openboard",

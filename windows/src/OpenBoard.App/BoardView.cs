@@ -726,6 +726,7 @@ public sealed class BoardView
             }
             else
             {
+                var header = LaneHeader(lane, tasksByLane[lane.Id].Count);
                 var expandedHeader = new Border
                 {
                     Width = width,
@@ -733,7 +734,9 @@ public sealed class BoardView
                     Background = Ui.SubtleSecondary,
                     BorderBrush = Ui.CardStroke,
                     BorderThickness = new Thickness(1),
-                    Child = LaneHeader(lane, tasksByLane[lane.Id].Count),
+                    Child = Model.AddingTaskInLaneId == lane.Id
+                        ? Ui.Column(4, header, NewTaskField(lane).Margin(6, 0, 6, 6))
+                        : header,
                 }.Id($"lane-{lane.Name}", lane.Name);
                 expandedHeader.ContextFlyout = LaneMenu(lane);
                 headerCard = expandedHeader;
@@ -785,15 +788,18 @@ public sealed class BoardView
                         foreach (var task in cellTasks) items.Children.Add(Card(task, false, row));
                         if (cellTasks.Count == 0)
                         {
-                            items.Children.Add(new Border
+                            var outline = new Border
                             {
                                 MinHeight = 44,
                                 CornerRadius = new CornerRadius(6),
                                 BorderBrush = Ui.Divider,
                                 BorderThickness = new Thickness(1),
                                 Opacity = 0.55,
-                                Tag = "empty",
-                            });
+                            };
+                            var placeholder = new Grid { MinHeight = 44, Tag = "empty" };
+                            placeholder.Children.Add(outline);
+                            placeholder.Children.Add(Ui.Text("Empty", 12, null, Ui.TextSecondary).Center());
+                            items.Children.Add(placeholder);
                         }
                         cell = new Border
                         {
@@ -1016,6 +1022,7 @@ public sealed class BoardView
         if (addingLane)
         {
             var box = new TextBox { PlaceholderText = "Lane name", Width = width }.Id("add-lane-name");
+            var isComposing = Ui.TrackComposition(box);
             var done = false;
             void Finish(bool save)
             {
@@ -1027,6 +1034,7 @@ public sealed class BoardView
             }
             box.KeyDown += (_, e) =>
             {
+                if (isComposing()) return;
                 if (e.Key == VirtualKey.Enter) { Finish(true); e.Handled = true; }
                 if (e.Key == VirtualKey.Escape) { Finish(false); e.Handled = true; }
             };
@@ -1082,10 +1090,12 @@ public sealed class BoardView
             AcceptsReturn = false,
             TextWrapping = TextWrapping.Wrap,
         }.Id($"new-task-field-{lane.Name}");
+        var isComposing = Ui.TrackComposition(box);
         var finished = false;
         inlineDraft = (lane, box, () => finished = true);
         box.KeyDown += (_, e) =>
         {
+            if (isComposing()) return;
             if (e.Key == VirtualKey.Enter)
             {
                 e.Handled = true;
@@ -1271,9 +1281,11 @@ public sealed class BoardView
     private FrameworkElement TitleField(TaskItem task)
     {
         var box = new TextBox { Text = task.Title, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.Medium }.Id("card-rename");
+        var isComposing = Ui.TrackComposition(box);
         var done = false;
         box.KeyDown += (_, e) =>
         {
+            if (isComposing()) return;
             if (e.Key == VirtualKey.Enter)
             {
                 done = true;
@@ -1683,7 +1695,7 @@ public sealed class BoardView
                     Model.SetPriority(p, task);
                     break;
                 case SwimlaneGroup.Module when task.ModuleId != targetRow.ValueId:
-                    Model.Save(task with { ModuleId = targetRow.ValueId });
+                    Model.Save(task with { ModuleId = targetRow.ValueId }, task);
                     break;
                 case SwimlaneGroup.Label when finished.SourceSwimlane?.ValueId != targetRow.ValueId:
                     Model.MoveTaskToLabel(task, finished.SourceSwimlane?.ValueId, targetRow.ValueId);

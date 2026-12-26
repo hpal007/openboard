@@ -125,6 +125,19 @@ foreach ($theme in @('light', 'dark')) {
         Shot 'overview'
     }
 
+    Step 'sidebar toggle and shortcut' {
+        Invoke-Ui 'titlebar-sidebar-toggle'
+        Gone 'spacebar-project-WEB'
+        if ((Ui get-property 'titlebar-sidebar-toggle' --property Name) -notmatch 'Show sidebar') {
+            throw 'The collapsed sidebar should offer Show sidebar'
+        }
+        Keys 'ctrl+s'
+        Wait 'spacebar-project-WEB'
+        if ((Ui get-property 'titlebar-sidebar-toggle' --property Name) -notmatch 'Hide sidebar') {
+            throw 'The pinned sidebar should offer Hide sidebar'
+        }
+    }
+
     Step 'kanban board' {
         Keys 'ctrl+2'
         Wait 'board'
@@ -241,6 +254,10 @@ foreach ($theme in @('light', 'dark')) {
         Invoke-Ui 'Swimlanes' --type MenuItem
         Invoke-Ui 'Label' --type MenuItem
         Start-Sleep -Milliseconds 400
+        Click 'lane-add-In Progress'
+        Wait 'new-task-field-In Progress'
+        Keys 'esc'
+        Gone 'new-task-field-In Progress'
         ShiftClick 'lane-add-In Progress' -HoverFirst
         Wait 'task-sheet'
         $statusVal = Ui get-property 'sheet-status' --property Name
@@ -422,6 +439,64 @@ foreach ($theme in @('light', 'dark')) {
         Invoke-Ui 'panel-close'
     }
 
+    Step 'attachments section' {
+        Keys 'ctrl+2'
+        Invoke-Ui 'card-WEB-7'
+        Wait 'panel-attachments'
+        Ui scroll-into-view 'panel-attachments' | Out-Null
+        Wait 'panel-attachments-empty'
+        Ui scroll-into-view 'panel-attachments-empty' | Out-Null
+        Shot 'attachments-empty'
+
+        $storeDir = Split-Path $script:store
+        $attDir = Join-Path $storeDir 'attachments'
+        New-Item -ItemType Directory -Force -Path $attDir | Out-Null
+        $pngBytes = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAiklEQVR42u3YMRqAIAyD0dzLlZN5YTdXXZ30s0Ap5R+y503QaNvPa+YIAAAAAAAAAPDIUcprwgK+iveCyLt4a4hGlm+B0OjytQhFKF+DUJTyVsRagN7lLYh1AF7l/yIAAAAAAIAPgJc4AoDfaATA9AdNipMyxVGfYlZJMWylmRZZpwEAAAAAAABDbt/7svrw/soiAAAAAElFTkSuQmCC')
+        $pngKey = '11111111111111111111111111111111.png'
+        $txtKey = '22222222222222222222222222222222.txt'
+        $pdfKey = '33333333333333333333333333333333.pdf'
+        [IO.File]::WriteAllBytes((Join-Path $attDir $pngKey), $pngBytes)
+        $txtBytes = [Text.Encoding]::UTF8.GetBytes("Quarterly notes sample`n")
+        [IO.File]::WriteAllBytes((Join-Path $attDir $txtKey), $txtBytes)
+
+        $exportPath = Join-Path $storeDir 'attachments-seed.json'
+        $cliOut = & $command --store $script:store export $exportPath 2>&1 | Out-String
+        if ($LASTEXITCODE -ne 0) { throw "export failed: $cliOut" }
+        $doc = Get-Content $exportPath -Raw | ConvertFrom-Json
+        $webProject = @($doc.projects | Where-Object { $_.key -eq 'WEB' })[0]
+        if (-not $webProject) { throw 'could not find WEB project in export' }
+        $task7 = @($doc.tasks | Where-Object { $_.project_id -eq $webProject.id -and $_.number -eq 7 })[0]
+        if (-not $task7) { throw 'could not find WEB-7 in export' }
+        $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        $doc.attachments = @(
+            [pscustomobject]@{
+                id = 'att-shot-png'; task_id = $task7.id; filename = 'homepage-preview.png'
+                storage_key = $pngKey; mime_type = 'image/png'; size_bytes = $pngBytes.Length; created_at = $now - 3000
+            },
+            [pscustomobject]@{
+                id = 'att-shot-txt'; task_id = $task7.id; filename = 'quarterly-notes.txt'
+                storage_key = $txtKey; mime_type = 'text/plain'; size_bytes = $txtBytes.Length; created_at = $now - 2000
+            },
+            [pscustomobject]@{
+                id = 'att-shot-pdf'; task_id = $task7.id; filename = 'old-wireframe.pdf'
+                storage_key = $pdfKey; mime_type = 'application/pdf'; size_bytes = 2048; created_at = $now - 1000
+            }
+        )
+        $doc | ConvertTo-Json -Depth 20 | Set-Content -Path $exportPath -Encoding UTF8
+        $cliOut = & $command --store $script:store import $exportPath --replace --yes 2>&1 | Out-String
+        if ($LASTEXITCODE -ne 0) { throw "import failed: $cliOut" }
+
+        Start-Sleep -Seconds 2
+        Invoke-Ui 'card-WEB-7'
+        Wait 'panel-attachment-att-shot-png' 10000
+        Wait 'panel-attachment-att-shot-txt' 10000
+        Wait 'panel-attachment-att-shot-pdf' 10000
+        Ui scroll-into-view 'panel-attachment-att-shot-pdf' | Out-Null
+        Start-Sleep -Milliseconds 500
+        Shot 'attachments-filled'
+        Invoke-Ui 'panel-close'
+    }
+
     Step 'export and import a file' {
         $file = $env:APP_PICK_FILE
         Invoke-Ui 'menu-file'
@@ -479,6 +554,7 @@ foreach ($theme in @('light', 'dark')) {
             Shot 'settings-search'
             Invoke-Ui 'settings-result-automaticBackups'
             Wait 'setting-backups'
+            Wait 'setting-backup-attachments'
             Invoke-Ui 'settings-tab-general'
         } finally {
             $script:appId = $script:main
