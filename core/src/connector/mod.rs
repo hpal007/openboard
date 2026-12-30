@@ -447,7 +447,12 @@ fn all_accounts(saved: &Saved) -> Vec<String> {
 /// Required settings still missing, for the connector and each project it's on for.
 pub fn missing(installed: &Installed) -> Vec<String> {
     let has = |settings: &Map<String, Value>, secrets: &[String], field: &manifest::Field| {
-        settings.contains_key(&field.key) || secrets.contains(&field.key) || field.default.is_some()
+        secrets.contains(&field.key)
+            || settings.get(&field.key).or(field.default.as_ref()).is_some_and(|value| match value {
+                Value::Null => false,
+                Value::String(text) => !text.trim().is_empty(),
+                _ => true,
+            })
     };
     let mut missing: Vec<String> = installed
         .manifest
@@ -477,7 +482,8 @@ fn coerce(field: &manifest::Field, value: Value) -> Result<Value, CoreError> {
             let number = value
                 .as_f64()
                 .or_else(|| text.as_deref().and_then(|t| t.parse().ok()))
-                .ok_or_else(|| bad("a number"))?;
+                .filter(|n| n.is_finite())
+                .ok_or_else(|| bad("a finite number"))?;
             if field.min.is_some_and(|min| number < min) || field.max.is_some_and(|max| number > max) {
                 return Err(bad(&format!(
                     "a number from {} to {}",
@@ -513,6 +519,9 @@ fn coerce(field: &manifest::Field, value: Value) -> Result<Value, CoreError> {
         },
         _ => {
             let text = text.ok_or_else(|| bad("text"))?;
+            if field.required && text.is_empty() {
+                return Err(CoreError::invalid(format!("{label} can't be empty.")));
+            }
             match field.kind {
                 FieldKind::Url if !(text.starts_with("https://") || text.starts_with("http://")) => {
                     return Err(bad("a web address starting with https://"));
@@ -653,6 +662,39 @@ pub(crate) mod tests {
             ],
             "contract": 1
         })
+    }
+
+    #[test]
+    fn required_settings_need_values_before_a_connector_can_run() {
+        let mut manifest = sample();
+        manifest["settings"] = json!([
+            { "key": "name", "label": "Name", "type": "text", "required": true },
+            { "key": "limit", "label": "Limit", "type": "number", "required": true },
+            { "key": "drafts", "label": "Drafts", "type": "toggle", "required": true, "default": false }
+        ]);
+        let (source, connectors) = fixture(manifest, "");
+        connectors.add(&source).unwrap();
+        let set = |key: &str, value: Value| connectors.set("github", key, Some(value), None);
+        set("name", json!("Example")).unwrap();
+        set("limit", json!(0)).unwrap();
+        assert!(set("name", json!("  ")).is_err());
+        for invalid in ["NaN", "inf", "-inf", "1e999"] {
+            assert!(set("limit", json!(invalid)).is_err(), "{invalid}");
+        }
+        let mut installed = connectors.get("github").unwrap();
+        assert_eq!(installed.saved.settings["name"], "Example");
+        assert_eq!(installed.saved.settings["limit"], 0.0);
+        assert!(missing(&installed).is_empty(), "zero and false count");
+        assert!(connectors.set("github", "repo", Some(json!(" ")), Some("p1")).is_err());
+        assert!(connectors.set_enabled("github", true, Some("p1")).is_err());
+
+        // Older versions could store empty text and serialize non-finite numbers as null.
+        installed.saved.settings.insert("name".into(), json!(" "));
+        installed.saved.settings.insert("limit".into(), Value::Null);
+        connectors.save("github", &installed.saved).unwrap();
+        assert_eq!(missing(&installed), ["Name", "Limit"]);
+        assert!(connectors.set_enabled("github", true, None).is_err());
+        std::fs::remove_dir_all(source.parent().unwrap()).unwrap();
     }
 
     #[test]

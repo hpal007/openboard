@@ -20,13 +20,13 @@ public static class TaskSheet
         var modules = model.ModulesFor(draft.ProjectId);
         var project = model.ProjectWithId(draft.ProjectId);
         var heading = isEditing && model.Tasks.FirstOrDefault(task => task.Id == draft.EditingTaskId) is { } editing
-            ? model.Identifier(editing)
-            : "New work item";
+            ? L10n.Ltr(model.Identifier(editing))
+            : L10n.Get("Sheet_NewWorkItem");
 
         var dialog = new ContentDialog
         {
-            PrimaryButtonText = isEditing ? "Save" : "Create",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L10n.Get(isEditing ? "Common_Save" : "Common_Create"),
+            CloseButtonText = L10n.Get("Common_Cancel"),
             DefaultButton = ContentDialogButton.Primary,
         }.Id("task-sheet");
         dialog.Resources["ContentDialogMaxWidth"] = 900.0;
@@ -35,14 +35,14 @@ public static class TaskSheet
 
         var title = new TextBox
         {
-            PlaceholderText = "Title",
+            PlaceholderText = L10n.Get("Panel_TitlePlaceholder"),
             Text = draft.Title,
             FontSize = 20,
             FontWeight = FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap,
             MaxHeight = 110,
         }.Id("sheet-title");
-        var notes = new MarkdownEditor(shell, () => draft.EditingTaskId) { Placeholder = "Add a description…", MinEditorHeight = 180 };
+        var notes = new MarkdownEditor(shell, () => draft.EditingTaskId) { Placeholder = L10n.Get("Sheet_DescriptionPlaceholder"), MinEditorHeight = 180 };
         notes.Text = draft.Notes;
         notes.Element.Id("sheet-notes");
         var notesScroll = new ScrollViewer
@@ -71,7 +71,7 @@ public static class TaskSheet
         notesFrame.SizeChanged += (_, e) =>
             notesFrame.Clip = new Microsoft.UI.Xaml.Media.RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, e.NewSize.Width, e.NewSize.Height) };
         var properties = new FlowPanel { Spacing = 6 };
-        var createsMore = new ToggleSwitch { OnContent = "Create more", OffContent = "Create more", IsOn = false }.Id("sheet-create-more");
+        var createsMore = new ToggleSwitch { OnContent = L10n.Get("Sheet_CreateMore"), OffContent = L10n.Get("Sheet_CreateMore"), IsOn = false }.Id("sheet-create-more");
 
         bool CanFinish() => draft.Title.Trim().Length > 0;
 
@@ -84,7 +84,7 @@ public static class TaskSheet
             {
                 statusMenu.Items.Add(Ui.Radio(item.Name, "status", item.Id == draft.LaneId, () => { draft.LaneId = item.Id; RenderProperties(); }));
             }
-            properties.Children.Add(Property(lane?.Status.Glyph() ?? TaskStatus.Todo.Glyph(), lane?.Name ?? "Status", statusMenu, "sheet-status"));
+            properties.Children.Add(Property(lane?.Status.Glyph() ?? TaskStatus.Todo.Glyph(), lane?.Name ?? L10n.Get("Parts_Status"), statusMenu, "sheet-status"));
 
             var kindMenu = Ui.Menu();
             foreach (var kind in Names.Kinds)
@@ -98,10 +98,10 @@ public static class TaskSheet
             {
                 priorityMenu.Items.Add(Ui.Radio(priority.Title(), "priority", priority == draft.Priority, () => { draft.Priority = priority; RenderProperties(); }));
             }
-            properties.Children.Add(Property("", draft.Priority == Priority.None ? "Priority" : draft.Priority.Title(), priorityMenu, "sheet-priority"));
+            properties.Children.Add(Property("", draft.Priority == Priority.None ? L10n.Get("Parts_Priority") : draft.Priority.Title(), priorityMenu, "sheet-priority"));
 
             var labelMenu = Ui.Menu();
-            if (labels.Count == 0) labelMenu.Items.Add(Ui.Header("No labels in this project"));
+            if (labels.Count == 0) labelMenu.Items.Add(Ui.Header(L10n.Get("Sheet_NoLabelsInProject")));
             foreach (var label in labels)
             {
                 labelMenu.Items.Add(Ui.Toggle(label.Name, draft.LabelIds.Contains(label.Id), isOn =>
@@ -111,31 +111,31 @@ public static class TaskSheet
                 }));
             }
             var chosen = labels.Where(label => draft.LabelIds.Contains(label.Id)).ToList();
-            var labelSummary = chosen.Count switch { 0 => "Labels", 1 => chosen[0].Name, _ => $"{chosen.Count} labels" };
+            var labelSummary = chosen.Count switch { 0 => L10n.Get("Parts_Labels"), 1 => chosen[0].Name, _ => L10n.Plural("Count_Label", chosen.Count) };
             properties.Children.Add(Property("", labelSummary, labelMenu, "sheet-labels"));
 
             var dueMenu = Ui.Menu();
             void Due(string text, string? day) => dueMenu.Items.Add(Ui.Item(text, () => { draft.DueDate = day; RenderProperties(); }));
-            Due("Today", Day.Today);
-            Due("Tomorrow", Day.DaysFromToday(1));
-            Due("In a week", Day.DaysFromToday(7));
-            Due("In two weeks", Day.DaysFromToday(14));
+            Due(L10n.Get("Day_Today"), Day.Today);
+            Due(L10n.Get("Day_Tomorrow"), Day.DaysFromToday(1));
+            Due(L10n.Get("Day_InAWeek"), Day.DaysFromToday(7));
+            Due(L10n.Get("Day_InTwoWeeks"), Day.DaysFromToday(14));
             if (draft.DueDate is not null)
             {
                 dueMenu.Items.Add(Ui.Separator());
-                Due("No due date", null);
+                Due(L10n.Get("Panel_NoDueDate"), null);
             }
-            properties.Children.Add(Property("", draft.DueDate is { } dueDate ? Day.Label(dueDate) : "Due date", dueMenu, "sheet-due"));
+            properties.Children.Add(Property("", draft.DueDate is { } dueDate ? Day.Label(dueDate) : L10n.Get("Parts_DueDate"), dueMenu, "sheet-due"));
 
             if (modules.Count > 0)
             {
                 var moduleMenu = Ui.Menu();
-                moduleMenu.Items.Add(Ui.Radio("No module", "module", draft.ModuleId is null, () => { draft.ModuleId = null; RenderProperties(); }));
+                moduleMenu.Items.Add(Ui.Radio(L10n.Get("Panel_NoModule"), "module", draft.ModuleId is null, () => { draft.ModuleId = null; RenderProperties(); }));
                 foreach (var module in modules)
                 {
                     moduleMenu.Items.Add(Ui.Radio(module.Name, "module", module.Id == draft.ModuleId, () => { draft.ModuleId = module.Id; RenderProperties(); }));
                 }
-                var moduleName = modules.FirstOrDefault(item => item.Id == draft.ModuleId)?.Name ?? "Module";
+                var moduleName = modules.FirstOrDefault(item => item.Id == draft.ModuleId)?.Name ?? L10n.Get("Parts_Module");
                 properties.Children.Add(Property("", moduleName, moduleMenu, "sheet-module"));
             }
         }
@@ -198,7 +198,7 @@ public static class TaskSheet
         var header = Ui.Row(6,
             project is null ? null : Parts.ProjectIcon(project, 18),
             project is null ? null : Ui.Text(project.Name, 14, FontWeights.SemiBold, Ui.TextSecondary),
-            project is null ? null : Ui.Icon("", 9, Ui.TextTertiary),
+            project is null ? null : Ui.Icon(L10n.Chevron(), 9, Ui.TextTertiary),
             Ui.Text(heading, 14, FontWeights.SemiBold));
         RenderProperties();
         var content = Ui.Column(14,

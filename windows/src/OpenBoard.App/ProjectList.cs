@@ -15,7 +15,7 @@ public static class ProjectList
         var model = shell.Model;
         var openCounts = model.Projects.ToDictionary(project => project.Id,
             project => model.TasksFor(project.Id).Count(task => task.Status != TaskStatus.Done));
-        var filter = new TextBox { PlaceholderText = "Find a project" }.Id("project-list-filter");
+        var filter = new TextBox { PlaceholderText = L10n.Get("ProjectList_FilterPlaceholder") }.Id("project-list-filter");
         var rows = new StackPanel { Spacing = 1, Padding = new Thickness(6) };
         var scroll = new ScrollViewer { Content = rows, MaxHeight = 420 };
         var highlighted = model.SpaceId ?? model.Projects.FirstOrDefault()?.Id;
@@ -40,7 +40,7 @@ public static class ProjectList
             rows.Children.Clear();
             if (shown.Count == 0)
             {
-                rows.Children.Add(Ui.Text($"No projects match “{filter.Text}”.", 13, null, Ui.TextSecondary).Center().Margin(0, 20, 0, 20));
+                rows.Children.Add(Ui.Text(L10n.Format("ProjectList_NoMatches", filter.Text), 13, null, Ui.TextSecondary).Center().Margin(0, 20, 0, 20));
                 return;
             }
             foreach (var project in shown)
@@ -56,8 +56,8 @@ public static class ProjectList
                     Child = Ui.Columns("auto,*,auto,auto",
                         Parts.ProjectIcon(project, 18).Margin(0, 0, 8, 0),
                         Ui.Text(project.Name, 14, isCurrent ? FontWeights.SemiBold : FontWeights.Normal),
-                        count > 0 ? Ui.Caption(count.ToString(System.Globalization.CultureInfo.InvariantCulture)).Tip($"{count} open work items").Margin(6, 0, 8, 0) : null,
-                        Ui.Text(project.Key, 12, FontWeights.Medium, Ui.TextTertiary)),
+                        count > 0 ? Ui.Caption(L10n.BadgeNumber(count)).Tip(L10n.Plural("Count_OpenWorkItems", count)).Margin(6, 0, 8, 0) : null,
+                        Ui.Text(L10n.Ltr(project.Key), 12, FontWeights.Medium, Ui.TextTertiary)),
                 }.Id($"project-list-{project.Key}", project.Name);
                 row.Tapped += (_, _) => Open(project.Id);
                 row.PointerEntered += (_, _) =>
@@ -103,8 +103,8 @@ public static class ProjectList
         filter.Loaded += (_, _) => filter.Focus(FocusState.Programmatic);
         Render();
 
-        var manage = Ui.Button("Manage Projects…", () => model.IsManagingProjects = true).Id("project-list-manage");
-        var add = Ui.Button("New Project", () =>
+        var manage = Ui.Button(L10n.Get("Cmd_ManageProjects"), () => model.IsManagingProjects = true).Id("project-list-manage");
+        var add = Ui.Button(L10n.Get("Home_NewProject"), () =>
         {
             Close();
             model.BeginNewProject();
@@ -118,7 +118,7 @@ public static class ProjectList
             new Border { Height = 1, Background = Ui.Divider },
             footer);
         root.Width = Width;
-        root.Id("project-list", "All projects");
+        root.Id("project-list", L10n.Get("ProjectList_AccessibleName"));
         return root;
     }
 }

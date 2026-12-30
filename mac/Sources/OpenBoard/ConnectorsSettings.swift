@@ -85,8 +85,8 @@ struct ConnectorsSettings: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a connector's folder: the one with connector.json in it."
-        panel.prompt = "Choose"
+        panel.message = String(localized: "Choose a connector's folder: the one with connector.json in it.")
+        panel.prompt = String(localized: "Choose")
         guard panel.runModal() == .OK, let folder = panel.url,
               let found = model.inspectConnector(at: folder) else { return }
         proposal = PendingConnector(folder: folder, proposal: found)
@@ -177,7 +177,7 @@ private struct ConnectorRow: View {
         .confirmationDialog("Remove \(connector.name)?", isPresented: $isConfirmingRemove) {
             Button("Remove", role: .destructive) { Task { await model.removeConnector(connector) } }
         } message: {
-            Text("Its settings and saved secrets on this Mac are deleted. Work items it made stay." + tidyNote)
+            Text(String(localized: "Its settings and saved secrets on this Mac are deleted. Work items it made stay.") + tidyNote)
         }
         .confirmationDialog("Reset \(connector.name)?", isPresented: $isConfirmingReset) {
             Button("Reset", role: .destructive) {
@@ -185,13 +185,13 @@ private struct ConnectorRow: View {
                 Task { await model.resetConnector(connector) }
             }
         } message: {
-            Text("Its settings, saved secrets, and what it keeps on this Mac (such as how far it has synced) are deleted, and it's turned off, as when it was just added. Work items stay." + tidyNote)
+            Text(String(localized: "Its settings, saved secrets, and what it keeps on this Mac (such as how far it has synced) are deleted, and it's turned off, as when it was just added. Work items stay.") + tidyNote)
         }
     }
 
     /// For a connector that tidies up outside OpenBoard first, like S3 Sync leaving the bucket's list.
     private var tidyNote: String {
-        connector.onRemove && connector.missing.isEmpty ? " It tidies up outside OpenBoard first, which can take a few seconds." : ""
+        connector.onRemove && connector.missing.isEmpty ? String(localized: " It tidies up outside OpenBoard first, which can take a few seconds.") : ""
     }
 
     private var header: some View {
@@ -238,7 +238,7 @@ private struct ConnectorRow: View {
             .labelsHidden()
             .toggleStyle(.switch)
             .controlSize(.small)
-            .help(connector.enabled ? "Turn \(connector.name) off" : "Turn \(connector.name) on (\(connector.modeTitle.lowercased()))")
+            .help(connector.enabled ? "Turn \(connector.name) off" : "Turn \(connector.name) on (\(connector.modeTitle.insideSentence))")
         }
         .settingAnchor(id: SettingEntry.connectorID(connector.id, ""))
     }
@@ -274,7 +274,7 @@ private struct ConnectorRow: View {
                 Button("Show in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: connector.folder)])
                 }
-                if !connector.homepage.isEmpty, let url = URL(string: connector.homepage) {
+                if let url = WebLink.url(connector.homepage) {
                     Button("Open Homepage") { NSWorkspace.shared.open(url) }
                 }
                 Divider()
@@ -298,7 +298,7 @@ private struct ConnectorRow: View {
 
     private var projectsText: String {
         let names = connector.projects.compactMap { id in model.projects.first { $0.id == id }?.name }
-        return names.isEmpty ? "None yet: turn it on in Project Settings" : names.joined(separator: ", ")
+        return names.isEmpty ? String(localized: "None yet: turn it on in Project Settings") : names.joined(separator: ", ")
     }
 
     private func run(_ action: ConnectorActionInfo) {

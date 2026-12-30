@@ -74,13 +74,18 @@ enum Launch {
         return ProcessInfo.processInfo.environment["APP_STORE"]
     }()
 
+    private static let testSuite = "com.igorsyrbu.openboard.test"
+
+    /// The app's language setting, in the same place as its other settings.
+    static let language = AppLanguage(
+        defaults: defaults, domain: isTest ? testSuite : Bundle.main.bundleIdentifier ?? "com.igorsyrbu.openboard")
+
     /// Test runs (a store in /tmp) get their own, freshly cleared settings, so they never touch the user's.
     static let defaults: UserDefaults = {
         let defaults: UserDefaults
         if let testStore, isTemporary(testStore) {
-            let suite = "com.igorsyrbu.openboard.test"
-            defaults = UserDefaults(suiteName: suite) ?? .standard
-            defaults.removePersistentDomain(forName: suite)
+            defaults = UserDefaults(suiteName: testSuite) ?? .standard
+            defaults.removePersistentDomain(forName: testSuite)
             // `APP_SET=cardStyle=solid,workLayout=list` starts a test run with other settings.
             for pair in (ProcessInfo.processInfo.environment["APP_SET"] ?? "").split(separator: ",") {
                 let parts = pair.split(separator: "=", maxSplits: 1).map(String.init)
@@ -102,7 +107,7 @@ enum Launch {
             let store = try ProjectStore.open(path: path)
             if environment["APP_SEED"] == "1" {
                 guard let testStore, isTemporary(testStore) else {
-                    return .failed("Sample data is only written to a store in /tmp (set APP_STORE).")
+                    return .failed(String(localized: "Sample data is only written to a store in /tmp (set APP_STORE)."))
                 }
                 try TestTools.seed(store)
             }

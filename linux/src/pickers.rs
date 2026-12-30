@@ -11,6 +11,7 @@ use gtk4 as gtk;
 use openboard_core::{Project, ThemeMode};
 
 use crate::icons;
+use crate::l10n::{self, tr};
 use crate::ui::{self, Glyph, Hsb, Rgb};
 
 /// A popover beside `anchor`. Its parent is the window's content, not the anchor: the page under it
@@ -18,7 +19,11 @@ use crate::ui::{self, Glyph, Hsb, Rgb};
 fn popover(anchor: &impl IsA<gtk::Widget>, side: gtk::PositionType, child: &impl IsA<gtk::Widget>) -> gtk::Popover {
     let pop = gtk::Popover::new();
     pop.set_child(Some(child));
-    pop.set_position(side);
+    // GTK mirrors the layout, but not the side a popover opens on.
+    pop.set_position(match side {
+        gtk::PositionType::Right if l10n::is_right_to_left() => gtk::PositionType::Left,
+        side => side,
+    });
     let content = anchor.root().and_downcast::<gtk::Window>().and_then(|window| window.child());
     if let Some(content) = content
         && let Some(bounds) = anchor.compute_bounds(&content)
@@ -43,21 +48,23 @@ struct Emoji {
     text: String,
     /// The name and keywords, lowercased, for search.
     words: String,
-    /// The place of its category in `CATEGORIES`.
+    /// The place of its category in `categories`.
     category: usize,
 }
 
 /// The category bar, in the Mac app's order: name, icon, and the groups of GTK's emoji data in it.
-const CATEGORIES: [(&str, &str, &[u32]); 8] = [
-    ("Smileys & People", "face.smiling", &[0, 1]),
-    ("Animals & Nature", "sun.max.fill", &[3]),
-    ("Food & Drink", "cup.and.saucer.fill", &[4]),
-    ("Activity", "medal", &[6]),
-    ("Travel & Places", "car.fill", &[5]),
-    ("Objects", "gift.fill", &[7]),
-    ("Symbols", "heart.fill", &[8]),
-    ("Flags", "flag.fill", &[9]),
-];
+fn categories() -> [(&'static str, &'static str, &'static [u32]); 8] {
+    [
+        (tr!("Smileys & People"), "face.smiling", &[0, 1]),
+        (tr!("Animals & Nature"), "sun.max.fill", &[3]),
+        (tr!("Food & Drink"), "cup.and.saucer.fill", &[4]),
+        (tr!("Activity"), "medal", &[6]),
+        (tr!("Travel & Places"), "car.fill", &[5]),
+        (tr!("Objects"), "gift.fill", &[7]),
+        (tr!("Symbols"), "heart.fill", &[8]),
+        (tr!("Flags"), "flag.fill", &[9]),
+    ]
+}
 
 /// Every emoji, category after category, from the data GTK carries for its own emoji chooser: no
 /// table of ours to keep up with Unicode. Empty if a later GTK changes the data's shape.
@@ -70,6 +77,7 @@ fn emoji_catalog() -> Vec<Emoji> {
     if !data.is_normal_form() {
         return Vec::new();
     }
+    let categories = categories();
     let mut all: Vec<Emoji> = data
         .iter()
         .filter_map(|entry| {
@@ -77,7 +85,7 @@ fn emoji_catalog() -> Vec<Emoji> {
             let name: String = entry.child_value(1).get()?;
             let keywords: Vec<String> = entry.child_value(3).get()?;
             let group: u32 = entry.child_value(4).get()?;
-            let category = CATEGORIES.iter().position(|(_, _, groups)| groups.contains(&group))?;
+            let category = categories.iter().position(|(_, _, groups)| groups.contains(&group))?;
             // A zero marks where a skin tone would go; without it the emoji is the plain one.
             let text: String =
                 codes.iter().filter(|code| **code != 0).filter_map(|code| char::from_u32(*code)).collect();
@@ -170,7 +178,7 @@ pub fn icon_picker(anchor: &impl IsA<gtk::Widget>, side: gtk::PositionType, icon
     // Emoji: search, the grid, and the categories, which jump to their first emoji.
     let emoji_tab = ui::vbox(8);
     let search = gtk::SearchEntry::new();
-    search.set_placeholder_text(Some("Search"));
+    search.set_placeholder_text(Some(tr!("Search")));
     search.add_css_class("ob-search");
     emoji_tab.append(&search);
     let emoji_scroll = scrolled(&emoji_view);
@@ -184,9 +192,9 @@ pub fn icon_picker(anchor: &impl IsA<gtk::Widget>, side: gtk::PositionType, icon
             catalog.iter().filter(|e| words.iter().all(|w| e.words.contains(w))).map(|e| e.text.as_str()).collect();
         show(&found);
     });
-    let categories = ui::hbox(0);
-    categories.set_homogeneous(true);
-    for (index, (name, symbol, _)) in CATEGORIES.iter().enumerate() {
+    let jumps = ui::hbox(0);
+    jumps.set_homogeneous(true);
+    for (index, (name, symbol, _)) in categories().iter().enumerate() {
         let (catalog, search, scroll) = (all.clone(), search.clone(), emoji_scroll.clone());
         let jump = ui::button(&ui::glyph(Glyph::Symbol(ui::symbol(symbol)), 16), "bare dim", name, move || {
             search.set_text("");
@@ -199,9 +207,9 @@ pub fn icon_picker(anchor: &impl IsA<gtk::Widget>, side: gtk::PositionType, icon
                 adjustment.set_value(adjustment.upper() * row / rows);
             });
         });
-        categories.append(&jump);
+        jumps.append(&jump);
     }
-    emoji_tab.append(&categories);
+    emoji_tab.append(&jumps);
 
     let stack = gtk::Stack::new();
     stack.add_named(&emoji_tab, Some("emoji"));
@@ -215,7 +223,7 @@ pub fn icon_picker(anchor: &impl IsA<gtk::Widget>, side: gtk::PositionType, icon
     tabs.add_css_class("ob-tabs");
     tabs.set_homogeneous(true);
     tabs.set_size_request(150, -1);
-    let buttons: Vec<gtk::Button> = ["Emoji", "Icon"].iter().map(|title| gtk::Button::with_label(title)).collect();
+    let buttons: Vec<gtk::Button> = ["Emoji", tr!("Icon")].iter().map(|title| gtk::Button::with_label(title)).collect();
     let choose = {
         let (stack, buttons) = (stack.clone(), buttons.clone());
         Rc::new(move |tab: usize| {
@@ -235,7 +243,7 @@ pub fn icon_picker(anchor: &impl IsA<gtk::Widget>, side: gtk::PositionType, icon
     head.append(&ui::button(
         &ui::glyph(Glyph::Symbol(ui::symbol("trash")), 14),
         "bare round",
-        "Remove the icon",
+        tr!("Remove the icon"),
         move || {
             clear("");
             // Shown again so neither grid keeps a highlight.
@@ -257,7 +265,9 @@ const PRESETS: [&[&str]; 3] = [
     &["#F4C2C2", "#F8D5B5", "#F6E7A8", "#C8E6C0", "#B8E3DC", "#BBD8F2", "#C9C8F2", "#DCC6EE", "#F1C4DD"],
     &["#FFFFFF", "#E4E4E4", "#C4C4C4", "#9C9C9C", "#747474", "#4E4E4E", "#2C2C2C", "#000000"],
 ];
-const PAGE_NAMES: [&str; 3] = ["Vivid", "Pastel", "Neutral"];
+fn page_names() -> [&'static str; 3] {
+    [tr!("Vivid"), tr!("Pastel"), tr!("Neutral")]
+}
 
 struct Draft {
     project: Project,
@@ -419,9 +429,9 @@ pub fn theme_editor(
     modes.set_halign(gtk::Align::Center);
     modes.set_margin_top(12);
     let choices = [
-        (ThemeMode::Auto, "sparkles", "Follow the system"),
-        (ThemeMode::Light, "sun.max.fill", "Light sidebar"),
-        (ThemeMode::Dark, "moon.stars", "Dark sidebar"),
+        (ThemeMode::Auto, "sparkles", tr!("Follow the system")),
+        (ThemeMode::Light, "sun.max.fill", tr!("Light sidebar")),
+        (ThemeMode::Dark, "moon.stars", tr!("Dark sidebar")),
     ];
     let mode_buttons: Vec<(ThemeMode, gtk::Button)> = choices
         .into_iter()
@@ -498,7 +508,7 @@ pub fn theme_editor(
     counts.set_halign(gtk::Align::Center);
     counts.set_margin_bottom(10);
     let (d, run_less) = (draft.clone(), run.clone());
-    let less = ui::button(&ui::icon("minus"), "bare", "Remove the selected color", move || {
+    let less = ui::button(&ui::icon("minus"), "bare", tr!("Remove the selected color"), move || {
         {
             let mut d = d.borrow_mut();
             if d.handles.len() > 1 {
@@ -510,7 +520,7 @@ pub fn theme_editor(
         run_less();
     });
     let (d, run_more) = (draft.clone(), run.clone());
-    let more = ui::button(&ui::icon("plus"), "bare", "Add a color (up to three)", move || {
+    let more = ui::button(&ui::icon("plus"), "bare", tr!("Add a color (up to three)"), move || {
         {
             let mut d = d.borrow_mut();
             if let Some(&last) = d.handles.last()
@@ -540,7 +550,7 @@ pub fn theme_editor(
     let wave = gtk::DrawingArea::new();
     wave.set_content_height(56);
     wave.set_hexpand(true);
-    wave.set_tooltip_text(Some("How strong the theme is: faint on the left, solid on the right"));
+    wave.set_tooltip_text(Some(tr!("How strong the theme is: faint on the left, solid on the right")));
     let d = draft.clone();
     wave.set_draw_func(move |area, cr, w, h| {
         let (fg, w, mid) = (area.color(), w as f64, h as f64 / 2.0);
@@ -579,7 +589,7 @@ pub fn theme_editor(
     dial.set_content_width(76);
     dial.set_content_height(76);
     dial.set_valign(gtk::Align::Center);
-    dial.set_tooltip_text(Some("Grain"));
+    dial.set_tooltip_text(Some(tr!("Grain")));
     let d = draft.clone();
     dial.set_draw_func(move |area, cr, _, _| {
         let fg = area.color();
@@ -641,10 +651,10 @@ pub fn theme_editor(
             button.set_sensitive(to.is_some());
             button
         };
-        swatches.append(&turn("back", "Previous colors", page.checked_sub(1)));
+        swatches.append(&turn("back", tr!("Previous colors"), page.checked_sub(1)));
         if page == PRESETS.len() - 1 {
             let (d, run) = (d.clone(), run_swatch.clone());
-            swatches.append(&ui::button(&swatch(None, off), "bare", "No color", move || {
+            swatches.append(&ui::button(&swatch(None, off), "bare", tr!("No color"), move || {
                 d.borrow_mut().project.theme_intensity = 0;
                 run();
             }));
@@ -664,8 +674,8 @@ pub fn theme_editor(
                 run();
             }));
         }
-        swatches.append(&turn("chevron", "More colors", Some(page + 1).filter(|to| *to < PRESETS.len())));
-        for (index, name) in PAGE_NAMES.iter().enumerate() {
+        swatches.append(&turn("chevron", tr!("More colors"), Some(page + 1).filter(|to| *to < PRESETS.len())));
+        for (index, name) in page_names().iter().enumerate() {
             let dot = ui::hbox(0);
             dot.add_css_class("ob-page-dot");
             if index == page {

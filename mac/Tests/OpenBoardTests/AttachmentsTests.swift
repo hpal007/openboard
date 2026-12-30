@@ -23,7 +23,7 @@ final class AttachmentsTests: XCTestCase {
         })
     }
 
-    @MainActor func testAttachLocateMissingAndRemove() throws {
+    @MainActor func testAttachLocateMissingAndRemove() async throws {
         let (model, _, task, dir, cleanup) = try makeDiskModel()
         defer { cleanup() }
 
@@ -56,7 +56,7 @@ final class AttachmentsTests: XCTestCase {
         XCTAssertNil(model.errorMessage)
     }
 
-    @MainActor func testAttachFilesReportsPartialFailure() throws {
+    @MainActor func testAttachFilesReportsPartialFailure() async throws {
         let (model, _, task, dir, cleanup) = try makeDiskModel()
         defer { cleanup() }
 
@@ -70,7 +70,7 @@ final class AttachmentsTests: XCTestCase {
         XCTAssertNotNil(model.errorMessage)
     }
 
-    @MainActor func testInMemoryStoreRejectsAttachments() throws {
+    @MainActor func testInMemoryStoreRejectsAttachments() async throws {
         let store = try ProjectStore.open(path: ":memory:")
         let project = try store.createProject(name: "Memory")
         let todo = try XCTUnwrap(store.lanes(projectId: project.id).first { $0.status == .todo })
@@ -133,7 +133,7 @@ final class AttachmentsTests: XCTestCase {
         XCTAssertNil(MarkdownTextView.clipboardPNGData(from: pasteboard))
     }
 
-    @MainActor func testPaletteIncludesAttachCommandOnlyWithSelectedTask() throws {
+    @MainActor func testPaletteIncludesAttachCommandOnlyWithSelectedTask() async throws {
         let (model, _, task, _, cleanup) = try makeDiskModel()
         defer { cleanup() }
 

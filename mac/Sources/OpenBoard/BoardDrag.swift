@@ -674,14 +674,19 @@ struct LiftedCard: View {
 
     var body: some View {
         if let task = pointer.task {
-            LiftedCardContent(model: model, task: task)
-            .frame(width: pointer.size.width)
-            .shadow(color: .black.opacity(pointer.isLifted ? 0.2 : 0), radius: pointer.isLifted ? 16 : 0,
-                    y: pointer.isLifted ? 10 : 0)
-            .scaleEffect(pointer.isTuckedAway ? 0.1 : pointer.isLifted ? 1.03 : 1)
-            .opacity(pointer.isTuckedAway ? 0 : 1)
-            .rotationEffect(.degrees(pointer.isLifted ? 1.2 : 0))
-            .offset(x: pointer.origin.x, y: pointer.origin.y)
+            // The pointer and the slots are measured from the board's left edge in every language.
+            PhysicalCoordinates { direction in
+                LiftedCardContent(model: model, task: task)
+                    .environment(\.layoutDirection, direction)
+                    .frame(width: pointer.size.width)
+                    .shadow(color: .black.opacity(pointer.isLifted ? 0.2 : 0), radius: pointer.isLifted ? 16 : 0,
+                            y: pointer.isLifted ? 10 : 0)
+                    .scaleEffect(pointer.isTuckedAway ? 0.1 : pointer.isLifted ? 1.03 : 1)
+                    .opacity(pointer.isTuckedAway ? 0 : 1)
+                    .rotationEffect(.degrees(pointer.isLifted ? 1.2 : 0))
+                    .offset(x: pointer.origin.x, y: pointer.origin.y)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
             .allowsHitTesting(false)
             .transition(.identity)
         }

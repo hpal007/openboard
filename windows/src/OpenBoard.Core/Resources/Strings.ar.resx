@@ -1,0 +1,2146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common_AppName" xml:space="preserve">
+    <value>OpenBoard</value>
+  </data>
+  <data name="Common_Add" xml:space="preserve">
+    <value>إضافة</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>إلغاء</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>إغلاق</value>
+  </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>نسخ</value>
+  </data>
+  <data name="Common_Copied" xml:space="preserve">
+    <value>تم النسخ</value>
+  </data>
+  <data name="Common_Create" xml:space="preserve">
+    <value>إنشاء</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>حذف</value>
+  </data>
+  <data name="Common_DeleteEllipsis" xml:space="preserve">
+    <value>حذف…</value>
+  </data>
+  <data name="Common_Done" xml:space="preserve">
+    <value>تم</value>
+  </data>
+  <data name="Common_EditEllipsis" xml:space="preserve">
+    <value>تعديل…</value>
+  </data>
+  <data name="Common_More" xml:space="preserve">
+    <value>المزيد</value>
+  </data>
+  <data name="Common_Name" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="Common_Description" xml:space="preserve">
+    <value>الوصف</value>
+  </data>
+  <data name="Common_None" xml:space="preserve">
+    <value>بلا</value>
+  </data>
+  <data name="Common_OK" xml:space="preserve">
+    <value>موافق</value>
+  </data>
+  <data name="Common_On" xml:space="preserve">
+    <value>مفعّل</value>
+  </data>
+  <data name="Common_Off" xml:space="preserve">
+    <value>متوقف</value>
+  </data>
+  <data name="Common_OpenEllipsis" xml:space="preserve">
+    <value>فتح…</value>
+  </data>
+  <data name="Common_Rename" xml:space="preserve">
+    <value>إعادة التسمية</value>
+  </data>
+  <data name="Common_RenameEllipsis" xml:space="preserve">
+    <value>إعادة التسمية…</value>
+  </data>
+  <data name="Common_Restore" xml:space="preserve">
+    <value>استعادة</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>حفظ</value>
+  </data>
+  <data name="Common_Search" xml:space="preserve">
+    <value>بحث</value>
+  </data>
+  <data name="Common_ErrorTitle" xml:space="preserve">
+    <value>حدث خطأ ما</value>
+  </data>
+  <data name="Common_DataOpenFailed" xml:space="preserve">
+    <value>تعذّر فتح بياناتك.</value>
+  </data>
+  <data name="Common_EmptyStoreAnswer" xml:space="preserve">
+    <value>لم يُرجع المخزن أي استجابة.</value>
+  </data>
+  <data name="Common_PathUpdateFailed" xml:space="preserve">
+    <value>تعذّر تعديل متغير PATH.</value>
+  </data>
+  <data name="Common_ProjectNeedsName" xml:space="preserve">
+    <value>يحتاج المشروع إلى اسم.</value>
+  </data>
+  <data name="Day_Today" xml:space="preserve">
+    <value>اليوم</value>
+  </data>
+  <data name="Day_Tomorrow" xml:space="preserve">
+    <value>غدًا</value>
+  </data>
+  <data name="Day_Yesterday" xml:space="preserve">
+    <value>أمس</value>
+  </data>
+  <data name="Day_InAWeek" xml:space="preserve">
+    <value>بعد أسبوع</value>
+  </data>
+  <data name="Day_InTwoWeeks" xml:space="preserve">
+    <value>بعد أسبوعين</value>
+  </data>
+  <data name="Day_Relative_Now" xml:space="preserve">
+    <value>الآن</value>
+  </data>
+  <data name="Day_Relative_Yesterday" xml:space="preserve">
+    <value>أمس</value>
+  </data>
+  <data name="Day_Relative_LastWeek" xml:space="preserve">
+    <value>الأسبوع الماضي</value>
+  </data>
+  <data name="Day_Relative_LastMonth" xml:space="preserve">
+    <value>الشهر الماضي</value>
+  </data>
+  <data name="Day_Relative_LastYear" xml:space="preserve">
+    <value>العام الماضي</value>
+  </data>
+  <data name="Day_Greeting_Morning" xml:space="preserve">
+    <value>صباح الخير</value>
+  </data>
+  <data name="Day_Greeting_Afternoon" xml:space="preserve">
+    <value>طاب مساؤك</value>
+  </data>
+  <data name="Day_Greeting_Evening" xml:space="preserve">
+    <value>مساء الخير</value>
+  </data>
+  <data name="TimeAgo_Minute_Zero" xml:space="preserve">
+    <value>منذ {0} دقيقة</value>
+  </data>
+  <data name="TimeAgo_Minute_One" xml:space="preserve">
+    <value>منذ دقيقة واحدة</value>
+  </data>
+  <data name="TimeAgo_Minute_Two" xml:space="preserve">
+    <value>منذ دقيقتين</value>
+  </data>
+  <data name="TimeAgo_Minute_Few" xml:space="preserve">
+    <value>منذ {0} دقائق</value>
+  </data>
+  <data name="TimeAgo_Minute_Many" xml:space="preserve">
+    <value>منذ {0} دقيقة</value>
+  </data>
+  <data name="TimeAgo_Minute_Other" xml:space="preserve">
+    <value>منذ {0} دقيقة</value>
+  </data>
+  <data name="TimeAgo_Hour_Zero" xml:space="preserve">
+    <value>منذ {0} ساعة</value>
+  </data>
+  <data name="TimeAgo_Hour_One" xml:space="preserve">
+    <value>منذ ساعة واحدة</value>
+  </data>
+  <data name="TimeAgo_Hour_Two" xml:space="preserve">
+    <value>منذ ساعتين</value>
+  </data>
+  <data name="TimeAgo_Hour_Few" xml:space="preserve">
+    <value>منذ {0} ساعات</value>
+  </data>
+  <data name="TimeAgo_Hour_Many" xml:space="preserve">
+    <value>منذ {0} ساعة</value>
+  </data>
+  <data name="TimeAgo_Hour_Other" xml:space="preserve">
+    <value>منذ {0} ساعة</value>
+  </data>
+  <data name="TimeAgo_Day_Zero" xml:space="preserve">
+    <value>منذ {0} يوم</value>
+  </data>
+  <data name="TimeAgo_Day_One" xml:space="preserve">
+    <value>منذ يوم واحد</value>
+  </data>
+  <data name="TimeAgo_Day_Two" xml:space="preserve">
+    <value>منذ يومين</value>
+  </data>
+  <data name="TimeAgo_Day_Few" xml:space="preserve">
+    <value>منذ {0} أيام</value>
+  </data>
+  <data name="TimeAgo_Day_Many" xml:space="preserve">
+    <value>منذ {0} يومًا</value>
+  </data>
+  <data name="TimeAgo_Day_Other" xml:space="preserve">
+    <value>منذ {0} يوم</value>
+  </data>
+  <data name="TimeAgo_Week_Zero" xml:space="preserve">
+    <value>منذ {0} أسبوع</value>
+  </data>
+  <data name="TimeAgo_Week_One" xml:space="preserve">
+    <value>منذ أسبوع واحد</value>
+  </data>
+  <data name="TimeAgo_Week_Two" xml:space="preserve">
+    <value>منذ أسبوعين</value>
+  </data>
+  <data name="TimeAgo_Week_Few" xml:space="preserve">
+    <value>منذ {0} أسابيع</value>
+  </data>
+  <data name="TimeAgo_Week_Many" xml:space="preserve">
+    <value>منذ {0} أسبوعًا</value>
+  </data>
+  <data name="TimeAgo_Week_Other" xml:space="preserve">
+    <value>منذ {0} أسبوع</value>
+  </data>
+  <data name="TimeAgo_Month_Zero" xml:space="preserve">
+    <value>منذ {0} شهر</value>
+  </data>
+  <data name="TimeAgo_Month_One" xml:space="preserve">
+    <value>منذ شهر واحد</value>
+  </data>
+  <data name="TimeAgo_Month_Two" xml:space="preserve">
+    <value>منذ شهرين</value>
+  </data>
+  <data name="TimeAgo_Month_Few" xml:space="preserve">
+    <value>منذ {0} أشهر</value>
+  </data>
+  <data name="TimeAgo_Month_Many" xml:space="preserve">
+    <value>منذ {0} شهرًا</value>
+  </data>
+  <data name="TimeAgo_Month_Other" xml:space="preserve">
+    <value>منذ {0} شهر</value>
+  </data>
+  <data name="TimeAgo_Year_Zero" xml:space="preserve">
+    <value>منذ {0} سنة</value>
+  </data>
+  <data name="TimeAgo_Year_One" xml:space="preserve">
+    <value>منذ سنة واحدة</value>
+  </data>
+  <data name="TimeAgo_Year_Two" xml:space="preserve">
+    <value>منذ سنتين</value>
+  </data>
+  <data name="TimeAgo_Year_Few" xml:space="preserve">
+    <value>منذ {0} سنوات</value>
+  </data>
+  <data name="TimeAgo_Year_Many" xml:space="preserve">
+    <value>منذ {0} سنة</value>
+  </data>
+  <data name="TimeAgo_Year_Other" xml:space="preserve">
+    <value>منذ {0} سنة</value>
+  </data>
+  <data name="Count_Item_Zero" xml:space="preserve">
+    <value>0 عنصر</value>
+  </data>
+  <data name="Count_Item_One" xml:space="preserve">
+    <value>عنصر واحد</value>
+  </data>
+  <data name="Count_Item_Two" xml:space="preserve">
+    <value>عنصران</value>
+  </data>
+  <data name="Count_Item_Few" xml:space="preserve">
+    <value>{0} عناصر</value>
+  </data>
+  <data name="Count_Item_Many" xml:space="preserve">
+    <value>{0} عنصرًا</value>
+  </data>
+  <data name="Count_Item_Other" xml:space="preserve">
+    <value>{0} عنصر</value>
+  </data>
+  <data name="Count_Label_Zero" xml:space="preserve">
+    <value>0 تسمية</value>
+  </data>
+  <data name="Count_Label_One" xml:space="preserve">
+    <value>تسمية واحدة</value>
+  </data>
+  <data name="Count_Label_Two" xml:space="preserve">
+    <value>تسميتان</value>
+  </data>
+  <data name="Count_Label_Few" xml:space="preserve">
+    <value>{0} تسميات</value>
+  </data>
+  <data name="Count_Label_Many" xml:space="preserve">
+    <value>{0} تسمية</value>
+  </data>
+  <data name="Count_Label_Other" xml:space="preserve">
+    <value>{0} تسمية</value>
+  </data>
+  <data name="Count_Project_Zero" xml:space="preserve">
+    <value>0 مشروع</value>
+  </data>
+  <data name="Count_Project_One" xml:space="preserve">
+    <value>مشروع واحد</value>
+  </data>
+  <data name="Count_Project_Two" xml:space="preserve">
+    <value>مشروعان</value>
+  </data>
+  <data name="Count_Project_Few" xml:space="preserve">
+    <value>{0} مشاريع</value>
+  </data>
+  <data name="Count_Project_Many" xml:space="preserve">
+    <value>{0} مشروعًا</value>
+  </data>
+  <data name="Count_Project_Other" xml:space="preserve">
+    <value>{0} مشروع</value>
+  </data>
+  <data name="Count_Task_Zero" xml:space="preserve">
+    <value>0 مهمة</value>
+  </data>
+  <data name="Count_Task_One" xml:space="preserve">
+    <value>مهمة واحدة</value>
+  </data>
+  <data name="Count_Task_Two" xml:space="preserve">
+    <value>مهمتان</value>
+  </data>
+  <data name="Count_Task_Few" xml:space="preserve">
+    <value>{0} مهام</value>
+  </data>
+  <data name="Count_Task_Many" xml:space="preserve">
+    <value>{0} مهمة</value>
+  </data>
+  <data name="Count_Task_Other" xml:space="preserve">
+    <value>{0} مهمة</value>
+  </data>
+  <data name="Count_OpenWorkItems_Zero" xml:space="preserve">
+    <value>لا توجد عناصر عمل مفتوحة</value>
+  </data>
+  <data name="Count_OpenWorkItems_One" xml:space="preserve">
+    <value>عنصر عمل واحد مفتوح</value>
+  </data>
+  <data name="Count_OpenWorkItems_Two" xml:space="preserve">
+    <value>عنصرا عمل مفتوحان</value>
+  </data>
+  <data name="Count_OpenWorkItems_Few" xml:space="preserve">
+    <value>{0} عناصر عمل مفتوحة</value>
+  </data>
+  <data name="Count_OpenWorkItems_Many" xml:space="preserve">
+    <value>{0} عنصر عمل مفتوحًا</value>
+  </data>
+  <data name="Count_OpenWorkItems_Other" xml:space="preserve">
+    <value>{0} عنصر عمل مفتوح</value>
+  </data>
+  <data name="Status_Backlog" xml:space="preserve">
+    <value>قائمة الانتظار</value>
+  </data>
+  <data name="Status_Todo" xml:space="preserve">
+    <value>للتنفيذ</value>
+  </data>
+  <data name="Status_Doing" xml:space="preserve">
+    <value>قيد التنفيذ</value>
+  </data>
+  <data name="Status_Done" xml:space="preserve">
+    <value>مكتمل</value>
+  </data>
+  <data name="Kind_Task" xml:space="preserve">
+    <value>مهمة</value>
+  </data>
+  <data name="Kind_Feature" xml:space="preserve">
+    <value>ميزة</value>
+  </data>
+  <data name="Kind_Improvement" xml:space="preserve">
+    <value>تحسين</value>
+  </data>
+  <data name="Kind_Bug" xml:space="preserve">
+    <value>خطأ</value>
+  </data>
+  <data name="Priority_Urgent" xml:space="preserve">
+    <value>عاجلة</value>
+  </data>
+  <data name="Priority_High" xml:space="preserve">
+    <value>مرتفعة</value>
+  </data>
+  <data name="Priority_Medium" xml:space="preserve">
+    <value>متوسطة</value>
+  </data>
+  <data name="Priority_Low" xml:space="preserve">
+    <value>منخفضة</value>
+  </data>
+  <data name="Priority_None" xml:space="preserve">
+    <value>بدون أولوية</value>
+  </data>
+  <data name="AgentSession_Working" xml:space="preserve">
+    <value>يعمل</value>
+  </data>
+  <data name="AgentSession_Blocked" xml:space="preserve">
+    <value>محظور</value>
+  </data>
+  <data name="AgentSession_Idle" xml:space="preserve">
+    <value>خامل</value>
+  </data>
+  <data name="AgentSession_None" xml:space="preserve">
+    <value>بلا</value>
+  </data>
+  <data name="Color_Indigo" xml:space="preserve">
+    <value>نيلي</value>
+  </data>
+  <data name="Color_Blue" xml:space="preserve">
+    <value>أزرق</value>
+  </data>
+  <data name="Color_Teal" xml:space="preserve">
+    <value>فيروزي</value>
+  </data>
+  <data name="Color_Green" xml:space="preserve">
+    <value>أخضر</value>
+  </data>
+  <data name="Color_Yellow" xml:space="preserve">
+    <value>أصفر</value>
+  </data>
+  <data name="Color_Orange" xml:space="preserve">
+    <value>برتقالي</value>
+  </data>
+  <data name="Color_Red" xml:space="preserve">
+    <value>أحمر</value>
+  </data>
+  <data name="Color_Pink" xml:space="preserve">
+    <value>وردي</value>
+  </data>
+  <data name="Color_Purple" xml:space="preserve">
+    <value>بنفسجي</value>
+  </data>
+  <data name="Color_Gray" xml:space="preserve">
+    <value>رمادي</value>
+  </data>
+  <data name="Color_Graphite" xml:space="preserve">
+    <value>جرافيتي</value>
+  </data>
+  <data name="History_Field_Created" xml:space="preserve">
+    <value>تم الإنشاء</value>
+  </data>
+  <data name="History_Field_Title" xml:space="preserve">
+    <value>العنوان</value>
+  </data>
+  <data name="History_Field_Notes" xml:space="preserve">
+    <value>الملاحظات</value>
+  </data>
+  <data name="History_Field_Status" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="History_Field_Type" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="History_Field_Priority" xml:space="preserve">
+    <value>الأولوية</value>
+  </data>
+  <data name="History_Field_DueDate" xml:space="preserve">
+    <value>تاريخ الاستحقاق</value>
+  </data>
+  <data name="History_Field_Module" xml:space="preserve">
+    <value>الوحدة</value>
+  </data>
+  <data name="History_Field_Labels" xml:space="preserve">
+    <value>التسميات</value>
+  </data>
+  <data name="History_Field_Archived" xml:space="preserve">
+    <value>مؤرشف</value>
+  </data>
+  <data name="History_Field_Restored" xml:space="preserve">
+    <value>مستعاد</value>
+  </data>
+  <data name="History_Field_Agent" xml:space="preserve">
+    <value>الوكيل</value>
+  </data>
+  <data name="History_Field_Deleted" xml:space="preserve">
+    <value>محذوف</value>
+    <comment>History field: deleted</comment>
+  </data>
+  <data name="Tab_Overview" xml:space="preserve">
+    <value>نظرة عامة</value>
+  </data>
+  <data name="Tab_Board" xml:space="preserve">
+    <value>اللوحة</value>
+  </data>
+  <data name="Tab_Modules" xml:space="preserve">
+    <value>الوحدات</value>
+  </data>
+  <data name="Tab_Labels" xml:space="preserve">
+    <value>التسميات</value>
+  </data>
+  <data name="Menu_File" xml:space="preserve">
+    <value>ملف</value>
+  </data>
+  <data name="Menu_View" xml:space="preserve">
+    <value>عرض</value>
+  </data>
+  <data name="Menu_Project" xml:space="preserve">
+    <value>مشروع</value>
+  </data>
+  <data name="Menu_Task" xml:space="preserve">
+    <value>مهمة</value>
+  </data>
+  <data name="Menu_Help" xml:space="preserve">
+    <value>مساعدة</value>
+  </data>
+  <data name="Menu_GoToProject" xml:space="preserve">
+    <value>الانتقال إلى مشروع</value>
+  </data>
+  <data name="Cmd_NewWorkItem" xml:space="preserve">
+    <value>عنصر عمل جديد…</value>
+  </data>
+  <data name="Cmd_NewProject" xml:space="preserve">
+    <value>مشروع جديد…</value>
+  </data>
+  <data name="Cmd_Import" xml:space="preserve">
+    <value>استيراد…</value>
+  </data>
+  <data name="Cmd_Export" xml:space="preserve">
+    <value>تصدير…</value>
+  </data>
+  <data name="Cmd_Settings" xml:space="preserve">
+    <value>الإعدادات</value>
+  </data>
+  <data name="Cmd_Exit" xml:space="preserve">
+    <value>إنهاء</value>
+  </data>
+  <data name="Cmd_Search" xml:space="preserve">
+    <value>بحث…</value>
+  </data>
+  <data name="Cmd_Home" xml:space="preserve">
+    <value>الرئيسية</value>
+  </data>
+  <data name="Cmd_GoToHome" xml:space="preserve">
+    <value>الانتقال إلى الرئيسية</value>
+  </data>
+  <data name="Cmd_NextProject" xml:space="preserve">
+    <value>المشروع التالي</value>
+  </data>
+  <data name="Cmd_PreviousProject" xml:space="preserve">
+    <value>المشروع السابق</value>
+  </data>
+  <data name="Cmd_AllProjects" xml:space="preserve">
+    <value>كل المشاريع…</value>
+  </data>
+  <data name="Cmd_GoToTarget" xml:space="preserve">
+    <value>الانتقال إلى {0}</value>
+  </data>
+  <data name="Cmd_GoToProjectRange" xml:space="preserve">
+    <value>الانتقال إلى مشروع 1–9</value>
+  </data>
+  <data name="Cmd_HidePageFrame" xml:space="preserve">
+    <value>إخفاء إطار الصفحة</value>
+  </data>
+  <data name="Cmd_ShowPageFrame" xml:space="preserve">
+    <value>إظهار إطار الصفحة</value>
+  </data>
+  <data name="Cmd_HideSidebar" xml:space="preserve">
+    <value>إخفاء الشريط الجانبي</value>
+  </data>
+  <data name="Cmd_ShowSidebar" xml:space="preserve">
+    <value>إظهار الشريط الجانبي</value>
+  </data>
+  <data name="Cmd_ChangeIcon" xml:space="preserve">
+    <value>تغيير الأيقونة…</value>
+  </data>
+  <data name="Cmd_EditTheme" xml:space="preserve">
+    <value>تعديل المظهر…</value>
+  </data>
+  <data name="Cmd_ProjectSettings" xml:space="preserve">
+    <value>إعدادات المشروع…</value>
+  </data>
+  <data name="Cmd_NewModule" xml:space="preserve">
+    <value>وحدة جديدة…</value>
+  </data>
+  <data name="Cmd_ExportProject" xml:space="preserve">
+    <value>تصدير المشروع…</value>
+  </data>
+  <data name="Cmd_ArchivedWorkItems" xml:space="preserve">
+    <value>عناصر العمل المؤرشفة…</value>
+  </data>
+  <data name="Cmd_ManageProjects" xml:space="preserve">
+    <value>إدارة المشاريع…</value>
+  </data>
+  <data name="Cmd_ArchiveProject" xml:space="preserve">
+    <value>أرشفة المشروع</value>
+  </data>
+  <data name="Cmd_DeleteProject" xml:space="preserve">
+    <value>حذف المشروع…</value>
+  </data>
+  <data name="Cmd_AddLink" xml:space="preserve">
+    <value>إضافة رابط…</value>
+  </data>
+  <data name="Cmd_MoveNextLane" xml:space="preserve">
+    <value>نقل إلى العمود التالي</value>
+  </data>
+  <data name="Cmd_MovePreviousLane" xml:space="preserve">
+    <value>نقل إلى العمود السابق</value>
+  </data>
+  <data name="Cmd_MarkDone" xml:space="preserve">
+    <value>تحديد كمكتمل</value>
+  </data>
+  <data name="Cmd_ReleaseFromAgent" xml:space="preserve">
+    <value>إلغاء الإسناد من الوكيل</value>
+  </data>
+  <data name="Cmd_ArchiveTask" xml:space="preserve">
+    <value>أرشفة المهمة</value>
+  </data>
+  <data name="Cmd_DeleteTask" xml:space="preserve">
+    <value>حذف المهمة…</value>
+  </data>
+  <data name="Cmd_KeyboardShortcuts" xml:space="preserve">
+    <value>اختصارات لوحة المفاتيح…</value>
+  </data>
+  <data name="Cmd_AgentGuide" xml:space="preserve">
+    <value>الوكلاء وأمر openboard…</value>
+  </data>
+  <data name="Cmd_About" xml:space="preserve">
+    <value>حول OpenBoard</value>
+  </data>
+  <data name="Palette_EditThemeOf" xml:space="preserve">
+    <value>تعديل مظهر {0}…</value>
+  </data>
+  <data name="Palette_ChangeIconOf" xml:space="preserve">
+    <value>تغيير أيقونة {0}…</value>
+  </data>
+  <data name="Palette_RenameTarget" xml:space="preserve">
+    <value>إعادة تسمية {0}</value>
+  </data>
+  <data name="Palette_ProjectSettingsFor" xml:space="preserve">
+    <value>إعدادات المشروع لـ {0}…</value>
+  </data>
+  <data name="Palette_NewModuleIn" xml:space="preserve">
+    <value>وحدة جديدة في {0}…</value>
+  </data>
+  <data name="Palette_ArchivedIn" xml:space="preserve">
+    <value>عناصر العمل المؤرشفة في {0}…</value>
+  </data>
+  <data name="Palette_ArchiveTarget" xml:space="preserve">
+    <value>أرشفة {0}</value>
+  </data>
+  <data name="Palette_ShowWorkItemsAs" xml:space="preserve">
+    <value>عرض عناصر العمل كـ {0}</value>
+  </data>
+  <data name="Palette_SwitchTo" xml:space="preserve">
+    <value>التبديل إلى {0}</value>
+  </data>
+  <data name="Palette_MarkTaskDone" xml:space="preserve">
+    <value>تحديد {0} كمكتمل</value>
+  </data>
+  <data name="Palette_UnpinTask" xml:space="preserve">
+    <value>إلغاء تثبيت {0} من الشريط الجانبي</value>
+  </data>
+  <data name="Palette_PinTask" xml:space="preserve">
+    <value>تثبيت {0} في الشريط الجانبي</value>
+  </data>
+  <data name="Palette_DeleteTarget" xml:space="preserve">
+    <value>حذف {0}…</value>
+  </data>
+  <data name="Palette_ReleaseTaskFrom" xml:space="preserve">
+    <value>إلغاء إسناد {0} من {1}</value>
+  </data>
+  <data name="Palette_MoveTaskTo" xml:space="preserve">
+    <value>نقل {0} إلى {1}</value>
+  </data>
+  <data name="Palette_SetPriority" xml:space="preserve">
+    <value>تعيين أولوية {0} إلى {1}</value>
+  </data>
+  <data name="Search_Prompt" xml:space="preserve">
+    <value>ابحث أو نفّذ أمرًا</value>
+  </data>
+  <data name="Search_ShortPrompt" xml:space="preserve">
+    <value>بحث</value>
+  </data>
+  <data name="Search_AccessibleName" xml:space="preserve">
+    <value>البحث والأوامر</value>
+  </data>
+  <data name="Search_HintMove" xml:space="preserve">
+    <value>↑ ↓  تنقّل</value>
+  </data>
+  <data name="Search_HintOpen" xml:space="preserve">
+    <value>Enter  فتح</value>
+  </data>
+  <data name="Search_HintClose" xml:space="preserve">
+    <value>Esc  إغلاق</value>
+  </data>
+  <data name="Search_HintScope" xml:space="preserve">
+    <value>يبحث في كل المشاريع · ينفّذ الأوامر</value>
+  </data>
+  <data name="Search_TypeToSearch" xml:space="preserve">
+    <value>اكتب للبحث.</value>
+  </data>
+  <data name="Search_NoMatches" xml:space="preserve">
+    <value>لا توجد نتائج لـ «{0}».</value>
+  </data>
+  <data name="Search_SectionProjects" xml:space="preserve">
+    <value>المشاريع</value>
+  </data>
+  <data name="Search_SectionTasks" xml:space="preserve">
+    <value>عناصر العمل</value>
+  </data>
+  <data name="Search_SectionModules" xml:space="preserve">
+    <value>الوحدات</value>
+  </data>
+  <data name="Search_SectionActions" xml:space="preserve">
+    <value>الإجراءات</value>
+  </data>
+  <data name="Search_SectionSettings" xml:space="preserve">
+    <value>الإعدادات</value>
+  </data>
+  <data name="Home_NoProjectsTitle" xml:space="preserve">
+    <value>لا توجد مشاريع بعد</value>
+  </data>
+  <data name="Home_NoProjectsMessage" xml:space="preserve">
+    <value>أنشئ مشروعًا لبدء التخطيط، أو استورد البيانات من ملف › استيراد.</value>
+  </data>
+  <data name="Home_NewProject" xml:space="preserve">
+    <value>مشروع جديد</value>
+  </data>
+  <data name="Home_Overdue" xml:space="preserve">
+    <value>متأخرة</value>
+  </data>
+  <data name="Home_NothingOverdue" xml:space="preserve">
+    <value>لا توجد مهام متأخرة.</value>
+  </data>
+  <data name="Home_DueThisWeek" xml:space="preserve">
+    <value>تستحق هذا الأسبوع</value>
+  </data>
+  <data name="Home_NothingDueThisWeek" xml:space="preserve">
+    <value>لا شيء مستحق هذا الأسبوع.</value>
+  </data>
+  <data name="Home_InProgress" xml:space="preserve">
+    <value>قيد التنفيذ</value>
+  </data>
+  <data name="Home_NothingInProgress" xml:space="preserve">
+    <value>لا شيء قيد التنفيذ.</value>
+  </data>
+  <data name="Home_Projects" xml:space="preserve">
+    <value>المشاريع</value>
+  </data>
+  <data name="Home_OpenCount" xml:space="preserve">
+    <value>مفتوحة: {0}</value>
+  </data>
+  <data name="Sidebar_NoProjectsTitle" xml:space="preserve">
+    <value>لا توجد مشاريع</value>
+  </data>
+  <data name="Sidebar_NoProjectsMessage" xml:space="preserve">
+    <value>تظهر المشاريع هنا واحدًا تلو الآخر.</value>
+  </data>
+  <data name="Sidebar_Pinned" xml:space="preserve">
+    <value>مثبّت</value>
+  </data>
+  <data name="Sidebar_Modules" xml:space="preserve">
+    <value>الوحدات</value>
+  </data>
+  <data name="Sidebar_Labels" xml:space="preserve">
+    <value>التسميات</value>
+  </data>
+  <data name="Sidebar_AllProjectsTip" xml:space="preserve">
+    <value>كل المشاريع (Ctrl+P)</value>
+  </data>
+  <data name="Sidebar_NewProjectTip" xml:space="preserve">
+    <value>مشروع جديد (Ctrl+Shift+N)</value>
+  </data>
+  <data name="Sidebar_ProjectOptionsTip" xml:space="preserve">
+    <value>خيارات المشروع</value>
+  </data>
+  <data name="NewProject_Title" xml:space="preserve">
+    <value>مشروع جديد</value>
+  </data>
+  <data name="NewProject_Subtitle" xml:space="preserve">
+    <value>يحصل كل مشروع على صفحته وألوانه ومعرّفات مهامه.</value>
+  </data>
+  <data name="NewProject_NamePlaceholder" xml:space="preserve">
+    <value>اسم المشروع</value>
+  </data>
+  <data name="NewProject_KeyHeader" xml:space="preserve">
+    <value>المفتاح</value>
+  </data>
+  <data name="NewProject_KeyPlaceholder" xml:space="preserve">
+    <value>مفتاح</value>
+  </data>
+  <data name="NewProject_KeyHint" xml:space="preserve">
+    <value>تظهر المهام بصيغة {0}</value>
+  </data>
+  <data name="NewProject_Icon" xml:space="preserve">
+    <value>الأيقونة</value>
+  </data>
+  <data name="NewProject_Theme" xml:space="preserve">
+    <value>اختيار مظهر…</value>
+  </data>
+  <data name="NewProject_Create" xml:space="preserve">
+    <value>إنشاء المشروع</value>
+  </data>
+  <data name="ProjectList_FilterPlaceholder" xml:space="preserve">
+    <value>ابحث عن مشروع</value>
+  </data>
+  <data name="ProjectList_NoMatches" xml:space="preserve">
+    <value>لا توجد مشاريع تطابق «{0}».</value>
+  </data>
+  <data name="ProjectList_AccessibleName" xml:space="preserve">
+    <value>كل المشاريع</value>
+  </data>
+  <data name="Project_ShowAllItemsTip" xml:space="preserve">
+    <value>عرض جميع عناصر العمل</value>
+  </data>
+  <data name="Project_EditProject" xml:space="preserve">
+    <value>تعديل المشروع…</value>
+  </data>
+  <data name="Project_AddWorkItem" xml:space="preserve">
+    <value>إضافة عنصر عمل</value>
+  </data>
+  <data name="Project_AddWorkItemTip" xml:space="preserve">
+    <value>إضافة عنصر عمل (Ctrl+N)</value>
+  </data>
+  <data name="Project_NewModule" xml:space="preserve">
+    <value>وحدة جديدة</value>
+  </data>
+  <data name="Project_EditLabels" xml:space="preserve">
+    <value>تعديل التسميات</value>
+  </data>
+  <data name="Project_LayoutTip" xml:space="preserve">
+    <value>التخطيط</value>
+  </data>
+  <data name="Project_FiltersAccessible" xml:space="preserve">
+    <value>عوامل التصفية</value>
+  </data>
+  <data name="Project_FilterBy" xml:space="preserve">
+    <value>تصفية حسب {0}</value>
+  </data>
+  <data name="Project_FilterTitle" xml:space="preserve">
+    <value>تصفية {0}</value>
+  </data>
+  <data name="Project_ClearFilter" xml:space="preserve">
+    <value>مسح التصفية</value>
+  </data>
+  <data name="Project_AnyModule" xml:space="preserve">
+    <value>أي وحدة</value>
+  </data>
+  <data name="Project_Display" xml:space="preserve">
+    <value>العرض</value>
+  </data>
+  <data name="Project_DisplayTip" xml:space="preserve">
+    <value>خيارات العرض</value>
+  </data>
+  <data name="Project_BacklogColumn" xml:space="preserve">
+    <value>عمود قائمة الانتظار</value>
+  </data>
+  <data name="Project_Density" xml:space="preserve">
+    <value>الكثافة</value>
+  </data>
+  <data name="Project_Swimlanes" xml:space="preserve">
+    <value>المسارات</value>
+  </data>
+  <data name="Project_DueDates" xml:space="preserve">
+    <value>تواريخ الاستحقاق</value>
+  </data>
+  <data name="Project_Next7Days" xml:space="preserve">
+    <value>الأيام السبعة القادمة</value>
+  </data>
+  <data name="Project_NothingDue7Days" xml:space="preserve">
+    <value>لا شيء مستحق خلال الأيام السبعة القادمة.</value>
+  </data>
+  <data name="Project_RecentlyCompleted" xml:space="preserve">
+    <value>المكتمل مؤخرًا</value>
+  </data>
+  <data name="Project_NoCompletedWork" xml:space="preserve">
+    <value>لا توجد مهام مكتملة بعد.</value>
+  </data>
+  <data name="Project_Progress" xml:space="preserve">
+    <value>التقدّم</value>
+  </data>
+  <data name="Project_ProgressAccessible" xml:space="preserve">
+    <value>تقدّم المشروع</value>
+  </data>
+  <data name="Project_InProgressCount" xml:space="preserve">
+    <value>قيد التنفيذ: {0}</value>
+  </data>
+  <data name="Project_CompleteRatio" xml:space="preserve">
+    <value>اكتمل {0} من {1}</value>
+  </data>
+  <data name="Project_DoneRatio" xml:space="preserve">
+    <value>أُنجز {0} من {1}</value>
+  </data>
+  <data name="Project_OpenBoard" xml:space="preserve">
+    <value>فتح اللوحة</value>
+  </data>
+  <data name="Project_MoreOnBoard" xml:space="preserve">
+    <value>+{0} المزيد على اللوحة</value>
+  </data>
+  <data name="Project_AddWorkItemToLane" xml:space="preserve">
+    <value>إضافة عنصر عمل إلى {0}</value>
+  </data>
+  <data name="Project_WorkItemListAccessible" xml:space="preserve">
+    <value>قائمة عناصر العمل</value>
+  </data>
+  <data name="Project_NoModulesTitle" xml:space="preserve">
+    <value>لا توجد وحدات بعد</value>
+  </data>
+  <data name="Project_NoModulesMessage" xml:space="preserve">
+    <value>تجمع الوحدة الأعمال المترابطة، مثل ميزة أو مرحلة، لمتابعة تقدّمها بسهولة.</value>
+  </data>
+  <data name="Project_NoDescription" xml:space="preserve">
+    <value>لا يوجد وصف.</value>
+  </data>
+  <data name="Project_ViewOnBoard" xml:space="preserve">
+    <value>عرض على اللوحة</value>
+  </data>
+  <data name="Project_ModulesAccessible" xml:space="preserve">
+    <value>وحدات المشروع</value>
+  </data>
+  <data name="Project_NoLabelsTitle" xml:space="preserve">
+    <value>لا توجد تسميات بعد</value>
+  </data>
+  <data name="Project_NoLabelsMessage" xml:space="preserve">
+    <value>تساعد التسميات على تصنيف العمل عبر الوحدات، مثل خطأ أو تصميم أو توثيق.</value>
+  </data>
+  <data name="Project_AddLabels" xml:space="preserve">
+    <value>إضافة تسميات</value>
+  </data>
+  <data name="Project_LabelsAccessible" xml:space="preserve">
+    <value>تسميات المشروع</value>
+  </data>
+  <data name="Board_NoMatchingTasks" xml:space="preserve">
+    <value>لا توجد مهام مطابقة</value>
+  </data>
+  <data name="Board_DropTasksHere" xml:space="preserve">
+    <value>أفلت المهام هنا</value>
+  </data>
+  <data name="Board_NewTask" xml:space="preserve">
+    <value>مهمة جديدة</value>
+  </data>
+  <data name="Board_OlderHidden" xml:space="preserve">
+    <value>أقدم مخفية: {0} · {1}</value>
+  </data>
+  <data name="Board_AddTaskToLane" xml:space="preserve">
+    <value>إضافة مهمة إلى {0}</value>
+  </data>
+  <data name="Board_LaneOptions" xml:space="preserve">
+    <value>خيارات العمود</value>
+  </data>
+  <data name="Board_CountsAs" xml:space="preserve">
+    <value>يُحتسب كـ</value>
+  </data>
+  <data name="Board_CountsAsLine1" xml:space="preserve">
+    <value>تُحتسب المهام في هذا العمود بهذه الحالة في</value>
+  </data>
+  <data name="Board_CountsAsLine2" xml:space="preserve">
+    <value>التقدّم والرئيسية وتواريخ الإنجاز.</value>
+  </data>
+  <data name="Board_MoveLaneBackward" xml:space="preserve">
+    <value>نقل إلى اليمين</value>
+  </data>
+  <data name="Board_MoveLaneForward" xml:space="preserve">
+    <value>نقل إلى اليسار</value>
+  </data>
+  <data name="Board_DeleteLane" xml:space="preserve">
+    <value>حذف العمود…</value>
+  </data>
+  <data name="Board_LaneNamePlaceholder" xml:space="preserve">
+    <value>اسم العمود</value>
+  </data>
+  <data name="Board_AddLane" xml:space="preserve">
+    <value>إضافة عمود</value>
+  </data>
+  <data name="Board_TaskTitlePlaceholder" xml:space="preserve">
+    <value>عنوان المهمة</value>
+  </data>
+  <data name="Board_ModuleTip" xml:space="preserve">
+    <value>الوحدة: {0}</value>
+  </data>
+  <data name="Board_NoModuleGroup" xml:space="preserve">
+    <value>بدون وحدة</value>
+  </data>
+  <data name="Board_NoLabelGroup" xml:space="preserve">
+    <value>بدون تسمية</value>
+  </data>
+  <data name="Parts_DueDate" xml:space="preserve">
+    <value>تاريخ الاستحقاق</value>
+  </data>
+  <data name="Parts_HeldByAgent" xml:space="preserve">
+    <value>محجوز بواسطة {0} · {1}</value>
+  </data>
+  <data name="Parts_Module" xml:space="preserve">
+    <value>الوحدة</value>
+  </data>
+  <data name="Parts_Blocked" xml:space="preserve">
+    <value>محظور</value>
+  </data>
+  <data name="Parts_BlockedTip" xml:space="preserve">
+    <value>محظور بسبب عنصر عمل غير مكتمل</value>
+  </data>
+  <data name="Parts_Status" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Parts_Priority" xml:space="preserve">
+    <value>الأولوية</value>
+  </data>
+  <data name="Parts_Type" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="Parts_Labels" xml:space="preserve">
+    <value>التسميات</value>
+  </data>
+  <data name="Parts_CopyId" xml:space="preserve">
+    <value>نسخ المعرّف</value>
+  </data>
+  <data name="Parts_PinToSidebar" xml:space="preserve">
+    <value>تثبيت في الشريط الجانبي</value>
+  </data>
+  <data name="Parts_UnpinFromSidebar" xml:space="preserve">
+    <value>إلغاء التثبيت من الشريط الجانبي</value>
+  </data>
+  <data name="Parts_ReleaseFrom" xml:space="preserve">
+    <value>إلغاء الإسناد من {0}</value>
+  </data>
+  <data name="Parts_Archive" xml:space="preserve">
+    <value>أرشفة</value>
+  </data>
+  <data name="Panel_AccessibleName" xml:space="preserve">
+    <value>لوحة عنصر العمل</value>
+  </data>
+  <data name="Panel_Details" xml:space="preserve">
+    <value>التفاصيل</value>
+  </data>
+  <data name="Panel_History" xml:space="preserve">
+    <value>السجل</value>
+  </data>
+  <data name="Panel_HistoryAccessible" xml:space="preserve">
+    <value>سجل عنصر العمل</value>
+  </data>
+  <data name="Panel_Notes" xml:space="preserve">
+    <value>الملاحظات</value>
+  </data>
+  <data name="Panel_TitlePlaceholder" xml:space="preserve">
+    <value>العنوان</value>
+  </data>
+  <data name="Panel_NotesPlaceholder" xml:space="preserve">
+    <value>أضف ملاحظات…</value>
+  </data>
+  <data name="Panel_NoDueDate" xml:space="preserve">
+    <value>بدون تاريخ استحقاق</value>
+  </data>
+  <data name="Panel_ExpandTip" xml:space="preserve">
+    <value>فتح في نافذة أكبر (Ctrl+O)</value>
+  </data>
+  <data name="Panel_CloseTip" xml:space="preserve">
+    <value>إغلاق (Esc)</value>
+  </data>
+  <data name="Panel_Agent" xml:space="preserve">
+    <value>الوكيل</value>
+  </data>
+  <data name="Panel_Parent" xml:space="preserve">
+    <value>العنصر الأصل</value>
+  </data>
+  <data name="Panel_AddLinkTip" xml:space="preserve">
+    <value>إضافة رابط… (Ctrl+L)</value>
+  </data>
+  <data name="Panel_Links" xml:space="preserve">
+    <value>الروابط</value>
+  </data>
+  <data name="Panel_NoModule" xml:space="preserve">
+    <value>بدون وحدة</value>
+  </data>
+  <data name="Panel_Release" xml:space="preserve">
+    <value>إلغاء الإسناد</value>
+  </data>
+  <data name="Panel_ReleaseTip" xml:space="preserve">
+    <value>أعد المهمة من {0} ليتمكن وكيل آخر من استلامها</value>
+  </data>
+  <data name="Panel_ManageLabels" xml:space="preserve">
+    <value>إدارة التسميات…</value>
+  </data>
+  <data name="Panel_EditLabelsTip" xml:space="preserve">
+    <value>إضافة أو إزالة التسميات</value>
+  </data>
+  <data name="Panel_NoLinksYet" xml:space="preserve">
+    <value>لا توجد روابط بعد</value>
+  </data>
+  <data name="Panel_LinkBlocks" xml:space="preserve">
+    <value>يحظر</value>
+  </data>
+  <data name="Panel_LinkBlockedBy" xml:space="preserve">
+    <value>محظور بواسطة</value>
+  </data>
+  <data name="Panel_LinkRelatesTo" xml:space="preserve">
+    <value>مرتبط بـ</value>
+  </data>
+  <data name="Panel_LinkEvidence" xml:space="preserve">
+    <value>دليل</value>
+  </data>
+  <data name="Panel_RemoveLinkTip" xml:space="preserve">
+    <value>إزالة الرابط</value>
+  </data>
+  <data name="Panel_Created" xml:space="preserve">
+    <value>أُنشئت</value>
+  </data>
+  <data name="Panel_Updated" xml:space="preserve">
+    <value>حُدّثت</value>
+  </data>
+  <data name="Panel_Completed" xml:space="preserve">
+    <value>اكتملت</value>
+  </data>
+  <data name="Panel_NoChangesTitle" xml:space="preserve">
+    <value>لا توجد تغييرات بعد</value>
+  </data>
+  <data name="Panel_NoChangesMessage" xml:space="preserve">
+    <value>تظهر التعديلات على عنصر العمل هذا هنا.</value>
+  </data>
+  <data name="Panel_CreatedIn" xml:space="preserve">
+    <value>في {0}</value>
+  </data>
+  <data name="Sheet_NewWorkItem" xml:space="preserve">
+    <value>عنصر عمل جديد</value>
+  </data>
+  <data name="Sheet_DescriptionPlaceholder" xml:space="preserve">
+    <value>أضف وصفًا…</value>
+  </data>
+  <data name="Sheet_CreateMore" xml:space="preserve">
+    <value>إنشاء المزيد</value>
+  </data>
+  <data name="Sheet_NoLabelsInProject" xml:space="preserve">
+    <value>لا توجد تسميات في هذا المشروع</value>
+  </data>
+  <data name="Markdown_CopyCodeTip" xml:space="preserve">
+    <value>نسخ الشيفرة</value>
+  </data>
+  <data name="Markdown_DefaultCodeLang" xml:space="preserve">
+    <value>شيفرة</value>
+  </data>
+  <data name="Dialog_ManageProjectsTitle" xml:space="preserve">
+    <value>إدارة المشاريع</value>
+  </data>
+  <data name="Dialog_InSidebar" xml:space="preserve">
+    <value>في الشريط الجانبي</value>
+  </data>
+  <data name="Dialog_NoProjects" xml:space="preserve">
+    <value>لا توجد مشاريع.</value>
+  </data>
+  <data name="Dialog_MoveUp" xml:space="preserve">
+    <value>تحريك لأعلى</value>
+  </data>
+  <data name="Dialog_MoveDown" xml:space="preserve">
+    <value>تحريك لأسفل</value>
+  </data>
+  <data name="Dialog_Archived" xml:space="preserve">
+    <value>المؤرشفة</value>
+  </data>
+  <data name="Dialog_ArchivedProjectsHint" xml:space="preserve">
+    <value>تظهر المشاريع المؤرشفة هنا.</value>
+  </data>
+  <data name="Dialog_DeleteProjectTitle" xml:space="preserve">
+    <value>حذف «{0}»؟</value>
+  </data>
+  <data name="Dialog_DeleteProjectMessage" xml:space="preserve">
+    <value>ستُحذف أعمدته وتسمياته ووحداته ومهامه أيضًا. لا يمكن التراجع عن هذا الإجراء.</value>
+  </data>
+  <data name="Dialog_DeleteProjectConfirm" xml:space="preserve">
+    <value>حذف المشروع</value>
+  </data>
+  <data name="Dialog_ReorderProjectsHint" xml:space="preserve">
+    <value>استخدم الأسهم لتغيير ترتيب المشاريع في الشريط الجانبي.</value>
+  </data>
+  <data name="Dialog_ArchivedInTitle" xml:space="preserve">
+    <value>المؤرشف في {0}</value>
+  </data>
+  <data name="Dialog_NothingArchivedTitle" xml:space="preserve">
+    <value>لا يوجد شيء مؤرشف</value>
+  </data>
+  <data name="Dialog_NothingArchivedMessage" xml:space="preserve">
+    <value>أرشِف أي عنصر عمل من قائمته ليبقى هنا حتى تستعيده.</value>
+  </data>
+  <data name="Dialog_DeleteForGoodTip" xml:space="preserve">
+    <value>حذف نهائي…</value>
+  </data>
+  <data name="Dialog_DeleteTaskTitle" xml:space="preserve">
+    <value>حذف «{0}»؟</value>
+  </data>
+  <data name="Dialog_CannotUndo" xml:space="preserve">
+    <value>لا يمكن التراجع عن هذا الإجراء.</value>
+  </data>
+  <data name="Dialog_DeleteTaskMessage" xml:space="preserve">
+    <value>لا يمكن التراجع عن هذا الإجراء. يمكنك إيقاف هذا التأكيد من الإعدادات › عام.</value>
+  </data>
+  <data name="Dialog_DeleteTaskConfirm" xml:space="preserve">
+    <value>حذف المهمة</value>
+  </data>
+  <data name="Dialog_ArchiveAgentsHint" xml:space="preserve">
+    <value>يقوم الوكلاء بالأرشفة بدل الحذف حتى لا يُفقد أي عمل بالخطأ.</value>
+  </data>
+  <data name="Dialog_RenameLaneTitle" xml:space="preserve">
+    <value>إعادة تسمية العمود</value>
+  </data>
+  <data name="Dialog_DeleteLaneTitle" xml:space="preserve">
+    <value>حذف العمود «{0}»؟</value>
+  </data>
+  <data name="Dialog_DeleteLaneMessage" xml:space="preserve">
+    <value>ستُنقَل مهامه إلى «{0}».</value>
+  </data>
+  <data name="Dialog_DeleteLaneConfirm" xml:space="preserve">
+    <value>حذف العمود</value>
+  </data>
+  <data name="Dialog_NewModuleTitle" xml:space="preserve">
+    <value>وحدة جديدة</value>
+  </data>
+  <data name="Dialog_EditModuleTitle" xml:space="preserve">
+    <value>تعديل الوحدة</value>
+  </data>
+  <data name="Dialog_ModuleNamePlaceholder" xml:space="preserve">
+    <value>التهيئة</value>
+  </data>
+  <data name="Dialog_ModuleDescPlaceholder" xml:space="preserve">
+    <value>ما الذي تنجزه هذه الوحدة</value>
+  </data>
+  <data name="Dialog_AddLinkTitle" xml:space="preserve">
+    <value>إضافة رابط إلى {0}</value>
+  </data>
+  <data name="Dialog_LinkKindBlocks" xml:space="preserve">
+    <value>يحظر (هذا العنصر يحظر عنصرًا آخر)</value>
+  </data>
+  <data name="Dialog_LinkKindRelates" xml:space="preserve">
+    <value>مرتبط بـ (عنصر عمل آخر)</value>
+  </data>
+  <data name="Dialog_LinkKindEvidence" xml:space="preserve">
+    <value>دليل (رابط أو مسار ملف)</value>
+  </data>
+  <data name="Dialog_ChooseWorkItem" xml:space="preserve">
+    <value>اختر عنصر عمل</value>
+  </data>
+  <data name="Dialog_EvidencePlaceholder" xml:space="preserve">
+    <value>https://… أو C:\path\to\file</value>
+  </data>
+  <data name="Transfer_ImportQuestionTitle" xml:space="preserve">
+    <value>استيراد «{0}»؟</value>
+  </data>
+  <data name="Transfer_ImportQuestionBody" xml:space="preserve">
+    <value>يضيف الدمج مشاريع الملف ومهامه ويحدّث الموجود لديك. أما استبدال الكل فيحذف بياناتك الحالية أولًا.</value>
+  </data>
+  <data name="Transfer_Merge" xml:space="preserve">
+    <value>دمج</value>
+  </data>
+  <data name="Transfer_ReplaceAll" xml:space="preserve">
+    <value>استبدال الكل</value>
+  </data>
+  <data name="Transfer_ImportCompleteTitle" xml:space="preserve">
+    <value>اكتمل الاستيراد</value>
+  </data>
+  <data name="Transfer_ImportCompleteBody" xml:space="preserve">
+    <value>تم استيراد {0} و{1}.</value>
+  </data>
+  <data name="Help_AboutTitle" xml:space="preserve">
+    <value>حول OpenBoard</value>
+  </data>
+  <data name="Help_AboutBody" xml:space="preserve">
+    <value>الإصدار {0}
+
+مدير مشاريع محلي. تبقى بياناتك في
+{1}</value>
+  </data>
+  <data name="Help_AgentsTitle" xml:space="preserve">
+    <value>الوكلاء وأمر openboard</value>
+  </data>
+  <data name="Help_AgentsBody" xml:space="preserve">
+    <value>يتضمّن OpenBoard أداة openboard بجانب التطبيق، ليقرأ الوكلاء عناصر العمل ويعدّلوها عبرها أو عبر خادم MCP:
+
+{0}
+
+فعّل الإعدادات › عام › «إضافة openboard إلى PATH» لاستخدامه من أي طرفية. يظهر كل تعديل في التطبيق خلال ثانية ويُحفظ في سجل عنصر العمل.</value>
+  </data>
+  <data name="Help_ShortcutsTitle" xml:space="preserve">
+    <value>اختصارات لوحة المفاتيح</value>
+  </data>
+  <data name="ProjectSettings_Title" xml:space="preserve">
+    <value>إعدادات المشروع</value>
+  </data>
+  <data name="ProjectSettings_KeyTip" xml:space="preserve">
+    <value>من 1 إلى 5 أحرف أو أرقام تبدأ بحرف</value>
+  </data>
+  <data name="ProjectSettings_DescPlaceholder" xml:space="preserve">
+    <value>الهدف من هذا المشروع</value>
+  </data>
+  <data name="ProjectSettings_NewLabelPlaceholder" xml:space="preserve">
+    <value>تسمية جديدة</value>
+  </data>
+  <data name="ProjectSettings_DeleteLabelTip" xml:space="preserve">
+    <value>حذف التسمية</value>
+  </data>
+  <data name="ProjectSettings_SectionIcon" xml:space="preserve">
+    <value>الأيقونة</value>
+  </data>
+  <data name="ProjectSettings_SectionTheme" xml:space="preserve">
+    <value>المظهر</value>
+  </data>
+  <data name="ProjectSettings_SectionLabels" xml:space="preserve">
+    <value>التسميات</value>
+  </data>
+  <data name="ProjectSettings_ThemeHint" xml:space="preserve">
+    <value>يُفتح بجانب الشريط الجانبي: الألوان والوضع الفاتح أو الداكن والشدة والتحبيب بمعاينة فورية.</value>
+  </data>
+  <data name="ProjectSettings_LabelColorTip" xml:space="preserve">
+    <value>لون التسمية</value>
+  </data>
+  <data name="IconPicker_AccessibleName" xml:space="preserve">
+    <value>منتقي أيقونة المشروع</value>
+  </data>
+  <data name="IconPicker_EmojiTab" xml:space="preserve">
+    <value>رموز تعبيرية</value>
+  </data>
+  <data name="IconPicker_IconTab" xml:space="preserve">
+    <value>أيقونة</value>
+  </data>
+  <data name="IconPicker_RemoveTip" xml:space="preserve">
+    <value>إزالة الأيقونة</value>
+  </data>
+  <data name="ThemeEditor_AccessibleName" xml:space="preserve">
+    <value>مظهر المشروع</value>
+  </data>
+  <data name="ThemeEditor_FieldAccessible" xml:space="preserve">
+    <value>حقل الألوان. اليمين واليسار يغيّران درجة اللون، والأعلى والأسفل يغيّران التشبّع.</value>
+  </data>
+  <data name="ThemeEditor_RemoveColorTip" xml:space="preserve">
+    <value>إزالة اللون المحدد</value>
+  </data>
+  <data name="ThemeEditor_AddColorTip" xml:space="preserve">
+    <value>إضافة لون</value>
+  </data>
+  <data name="ThemeEditor_ModeAutoTip" xml:space="preserve">
+    <value>اتباع النظام</value>
+  </data>
+  <data name="ThemeEditor_ModeLightTip" xml:space="preserve">
+    <value>شريط جانبي فاتح</value>
+  </data>
+  <data name="ThemeEditor_ModeDarkTip" xml:space="preserve">
+    <value>شريط جانبي داكن</value>
+  </data>
+  <data name="ThemeEditor_PrevPaletteTip" xml:space="preserve">
+    <value>اللوحة السابقة</value>
+  </data>
+  <data name="ThemeEditor_NextPaletteTip" xml:space="preserve">
+    <value>اللوحة التالية</value>
+  </data>
+  <data name="ThemeEditor_NoColorTip" xml:space="preserve">
+    <value>بدون لون</value>
+  </data>
+  <data name="ThemeEditor_IntensityTip" xml:space="preserve">
+    <value>شدة الصبغة</value>
+  </data>
+  <data name="ThemeEditor_TintOff" xml:space="preserve">
+    <value>الصبغة · متوقفة</value>
+  </data>
+  <data name="ThemeEditor_TintPercent" xml:space="preserve">
+    <value>الصبغة · {0}%</value>
+  </data>
+  <data name="ThemeEditor_GrainTip" xml:space="preserve">
+    <value>ملمس التحبيب</value>
+  </data>
+  <data name="ThemeEditor_GrainOff" xml:space="preserve">
+    <value>التحبيب · متوقف</value>
+  </data>
+  <data name="ThemeEditor_GrainPercent" xml:space="preserve">
+    <value>التحبيب · {0}%</value>
+  </data>
+  <data name="Settings_WindowTitle" xml:space="preserve">
+    <value>إعدادات OpenBoard</value>
+  </data>
+  <data name="Settings_Caption" xml:space="preserve">
+    <value>الإعدادات</value>
+  </data>
+  <data name="Settings_SearchPlaceholder" xml:space="preserve">
+    <value>ابحث في الإعدادات</value>
+  </data>
+  <data name="Settings_SearchResults" xml:space="preserve">
+    <value>نتائج البحث</value>
+  </data>
+  <data name="Settings_NoResults" xml:space="preserve">
+    <value>لا توجد إعدادات تطابق «{0}».</value>
+  </data>
+  <data name="Settings_PaneTitleFormat" xml:space="preserve">
+    <value>إعدادات {0}</value>
+  </data>
+  <data name="Settings_Pixels" xml:space="preserve">
+    <value>{0} بكسل</value>
+  </data>
+  <data name="Settings_Tab_General" xml:space="preserve">
+    <value>عام</value>
+  </data>
+  <data name="Settings_Tab_Appearance" xml:space="preserve">
+    <value>المظهر</value>
+  </data>
+  <data name="Settings_Tab_Sidebar" xml:space="preserve">
+    <value>الشريط الجانبي</value>
+  </data>
+  <data name="Settings_Tab_Board" xml:space="preserve">
+    <value>اللوحة</value>
+  </data>
+  <data name="Settings_Tab_Data" xml:space="preserve">
+    <value>البيانات</value>
+  </data>
+  <data name="Settings_Tab_Icon" xml:space="preserve">
+    <value>الأيقونة</value>
+  </data>
+  <data name="Settings_Tab_Connectors" xml:space="preserve">
+    <value>الموصلات</value>
+  </data>
+  <data name="Settings_Section_Agents" xml:space="preserve">
+    <value>الوكلاء</value>
+  </data>
+  <data name="Settings_Section_PageFrame" xml:space="preserve">
+    <value>إطار الصفحة</value>
+  </data>
+  <data name="Settings_Section_ShowOnCards" xml:space="preserve">
+    <value>العرض على البطاقات</value>
+  </data>
+  <data name="Settings_Section_Lanes" xml:space="preserve">
+    <value>الأعمدة</value>
+  </data>
+  <data name="Settings_Section_Backups" xml:space="preserve">
+    <value>النسخ الاحتياطي</value>
+  </data>
+  <data name="Settings_Section_MoveData" xml:space="preserve">
+    <value>نقل بياناتك</value>
+  </data>
+  <data name="Settings_Section_AppIcon" xml:space="preserve">
+    <value>أيقونة التطبيق</value>
+  </data>
+  <data name="Setting_Language" xml:space="preserve">
+    <value>اللغة</value>
+  </data>
+  <data name="Setting_Language_Desc" xml:space="preserve">
+    <value>استخدم لغة Windows أو اختر لغة واجهة التطبيق.</value>
+  </data>
+  <data name="Setting_Language_System" xml:space="preserve">
+    <value>افتراضي النظام</value>
+  </data>
+  <data name="Setting_LaunchPage" xml:space="preserve">
+    <value>الفتح عند البدء</value>
+  </data>
+  <data name="Setting_NewTaskPosition" xml:space="preserve">
+    <value>إضافة المهام الجديدة إلى</value>
+  </data>
+  <data name="Setting_ConfirmDeletes" xml:space="preserve">
+    <value>التأكيد قبل حذف المهام</value>
+  </data>
+  <data name="Setting_CommandPath" xml:space="preserve">
+    <value>إضافة openboard إلى PATH</value>
+  </data>
+  <data name="Setting_CommandPath_Desc" xml:space="preserve">
+    <value>يتيح للوكلاء والطرفيات تشغيل أمر openboard وخادم MCP التابع له (openboard mcp). المجلد: {0}</value>
+  </data>
+  <data name="Setting_CopyMcpCommand" xml:space="preserve">
+    <value>نسخ أمر MCP</value>
+  </data>
+  <data name="Setting_CopyMcpCommand_Desc" xml:space="preserve">
+    <value>ينسخ الأمر لربط Claude Code بخادم MCP لـ OpenBoard على Windows أو من WSL.</value>
+  </data>
+  <data name="Setting_Appearance" xml:space="preserve">
+    <value>مظهر التطبيق</value>
+  </data>
+  <data name="Setting_Appearance_Desc" xml:space="preserve">
+    <value>فاتح أو داكن أو مطابق لـ Windows.</value>
+  </data>
+  <data name="Setting_Accent" xml:space="preserve">
+    <value>لون التمييز</value>
+  </data>
+  <data name="Setting_Accent_Desc" xml:space="preserve">
+    <value>اختر لونًا للأزرار وتمييز التحديد. يتبع اللون الأول إعداد Windows.</value>
+  </data>
+  <data name="Setting_Density" xml:space="preserve">
+    <value>كثافة البطاقات</value>
+  </data>
+  <data name="Setting_Density_DescProject" xml:space="preserve">
+    <value>التباعد بين بطاقات لوحة {0}.</value>
+  </data>
+  <data name="Setting_Density_DescDefault" xml:space="preserve">
+    <value>التباعد على بطاقات اللوحة.</value>
+  </data>
+  <data name="Setting_TintedOverlays" xml:space="preserve">
+    <value>تلوين البحث والقوائم</value>
+  </data>
+  <data name="Setting_TintedOverlays_Desc" xml:space="preserve">
+    <value>مظهر تجريبي للوحة البحث والقوائم.</value>
+  </data>
+  <data name="Setting_PageFrame" xml:space="preserve">
+    <value>إطار حول الصفحة</value>
+  </data>
+  <data name="Setting_PageFrame_Desc" xml:space="preserve">
+    <value>تظهر الصفحة داخل بطاقة بحواف مستديرة يحيط بها مظهر المشروع. يفعّله أو يوقفه Ctrl+Alt+F.</value>
+  </data>
+  <data name="Setting_PageFrameWidth" xml:space="preserve">
+    <value>عرض الإطار</value>
+  </data>
+  <data name="Setting_PageCornerRadius" xml:space="preserve">
+    <value>زوايا الصفحة</value>
+  </data>
+  <data name="Setting_PageFrameInFullScreen" xml:space="preserve">
+    <value>في ملء الشاشة</value>
+  </data>
+  <data name="Setting_SidebarAutoHides" xml:space="preserve">
+    <value>إظهار الشريط الجانبي المخفي عند الإشارة إلى الحافة</value>
+  </data>
+  <data name="Setting_ThemeTint" xml:space="preserve">
+    <value>مظهر المشروع</value>
+  </data>
+  <data name="Setting_ThemeTint_Desc" xml:space="preserve">
+    <value>أين تظهر ألوان المشروع.</value>
+  </data>
+  <data name="Setting_SwipeBetweenProjects" xml:space="preserve">
+    <value>التبديل بين المشاريع بالتمرير</value>
+  </data>
+  <data name="Setting_SwipeBetweenProjects_Desc" xml:space="preserve">
+    <value>اضغط Shift أثناء التمرير، أو اسحب جانبيًا فوق الشريط الجانبي على لوحة اللمس.</value>
+  </data>
+  <data name="Setting_SidebarShowsPlanning" xml:space="preserve">
+    <value>إظهار الوحدات والتسميات</value>
+  </data>
+  <data name="Setting_SidebarFootnote" xml:space="preserve">
+    <value>لكل مشروع لونه وتدرّجه وشدّته وتحبيبه في إعدادات المشروع. ثبّت المهام والوحدات من قوائمها، وانقر عنوان القسم لطيّه. انقر نقطة المشروع أسفل الشريط الجانبي أو استخدم Ctrl+Alt+← وCtrl+Alt+→ أو Alt+1 إلى Alt+9 للتبديل.</value>
+  </data>
+  <data name="Setting_BoardScopeFootnote" xml:space="preserve">
+    <value>تنطبق خيارات اللوحة هذه على {0}.</value>
+  </data>
+  <data name="Setting_CardStyle" xml:space="preserve">
+    <value>البطاقات</value>
+  </data>
+  <data name="Setting_CardStyle_Desc" xml:space="preserve">
+    <value>تسمح البطاقات الشفافة بظهور مظهر المشروع عبر اللوحة.</value>
+  </data>
+  <data name="Setting_ShowTaskId" xml:space="preserve">
+    <value>النوع والمعرّف</value>
+  </data>
+  <data name="Setting_ShowPriority" xml:space="preserve">
+    <value>الأولوية</value>
+  </data>
+  <data name="Setting_ShowLabels" xml:space="preserve">
+    <value>التسميات</value>
+  </data>
+  <data name="Setting_ShowDueDate" xml:space="preserve">
+    <value>تاريخ الاستحقاق</value>
+  </data>
+  <data name="Setting_ShowModule" xml:space="preserve">
+    <value>الوحدة</value>
+  </data>
+  <data name="Setting_ShowBacklogColumn" xml:space="preserve">
+    <value>إظهار قائمة الانتظار كأول عمود في لوحة كانبان</value>
+  </data>
+  <data name="Setting_DoneDisplay" xml:space="preserve">
+    <value>أعمدة المكتمل</value>
+  </data>
+  <data name="Setting_DoneDisplay_Desc" xml:space="preserve">
+    <value>طيّ أعمدة المكتمل في شريط مدمج أو إخفاؤها من اللوحة والقائمة.</value>
+  </data>
+  <data name="Setting_DoneWindow" xml:space="preserve">
+    <value>أعمدة المكتمل تعرض</value>
+  </data>
+  <data name="Opt_DoneDisplay_Expanded" xml:space="preserve">
+    <value>موسّعة</value>
+  </data>
+  <data name="Opt_DoneDisplay_Collapsed" xml:space="preserve">
+    <value>مطوية</value>
+  </data>
+  <data name="Opt_DoneDisplay_Hidden" xml:space="preserve">
+    <value>مخفية</value>
+  </data>
+  <data name="Cmd_CollapseDoneLanes" xml:space="preserve">
+    <value>طيّ أعمدة المكتمل</value>
+  </data>
+  <data name="Cmd_ExpandDoneLanes" xml:space="preserve">
+    <value>توسيع أعمدة المكتمل</value>
+  </data>
+  <data name="Cmd_HideDoneLanes" xml:space="preserve">
+    <value>إخفاء أعمدة المكتمل</value>
+  </data>
+  <data name="Cmd_ShowDoneLanes" xml:space="preserve">
+    <value>إظهار أعمدة المكتمل</value>
+  </data>
+  <data name="Board_CollapseLaneTip" xml:space="preserve">
+    <value>طيّ {0} (Ctrl+Shift+D)</value>
+  </data>
+  <data name="Board_BrowseHiddenDoneTip" xml:space="preserve">
+    <value>تصفّح عناصر المكتمل المخفية ({0})</value>
+  </data>
+  <data name="Board_HiddenDoneAccessible" xml:space="preserve">
+    <value>عناصر المكتمل المخفية ({0})</value>
+  </data>
+  <data name="Board_NoMatchingDone" xml:space="preserve">
+    <value>لا توجد عناصر مكتملة مطابقة.</value>
+  </data>
+  <data name="Board_NoCompletedYet" xml:space="preserve">
+    <value>لا توجد عناصر مكتملة بعد.</value>
+  </data>
+  <data name="Board_Expand" xml:space="preserve">
+    <value>توسيع</value>
+  </data>
+  <data name="Board_CollapseToRail" xml:space="preserve">
+    <value>طيّ إلى شريط</value>
+  </data>
+  <data name="Board_Hide" xml:space="preserve">
+    <value>إخفاء</value>
+  </data>
+  <data name="Board_DoneCount" xml:space="preserve">
+    <value>مكتمل ({0})</value>
+  </data>
+  <data name="Board_SettledDoneAccessible" xml:space="preserve">
+    <value>عناصر المكتمل</value>
+  </data>
+  <data name="Setting_DoneWindow_Desc" xml:space="preserve">
+    <value>تبقى المهام المكتملة الأقدم في بياناتك وملفات التصدير؛ وتُخفى فقط من اللوحة.</value>
+  </data>
+  <data name="Setting_DataFile" xml:space="preserve">
+    <value>ملف البيانات</value>
+  </data>
+  <data name="Setting_ShowInExplorer" xml:space="preserve">
+    <value>إظهار في مستكشف الملفات</value>
+  </data>
+  <data name="Setting_AutomaticBackups" xml:space="preserve">
+    <value>النسخ الاحتياطي التلقائي يوميًا</value>
+  </data>
+  <data name="Setting_AutomaticBackups_Desc" xml:space="preserve">
+    <value>النسخ الاحتياطية هي ملفات JSON محفوظة بجانب بياناتك. يُحتفظ بأحدث {0} نسخ.</value>
+  </data>
+  <data name="Setting_LastBackup" xml:space="preserve">
+    <value>آخر نسخة احتياطية</value>
+  </data>
+  <data name="Setting_Never" xml:space="preserve">
+    <value>أبدًا</value>
+  </data>
+  <data name="Setting_ShowBackups" xml:space="preserve">
+    <value>عرض النسخ الاحتياطية</value>
+  </data>
+  <data name="Setting_BackUpNow" xml:space="preserve">
+    <value>نسخ احتياطي الآن</value>
+  </data>
+  <data name="Setting_Transfer" xml:space="preserve">
+    <value>استيراد أو تصدير</value>
+  </data>
+  <data name="Setting_Transfer_Desc" xml:space="preserve">
+    <value>انقل بياناتك إلى جهاز آخر أو احتفظ بنسخة في أي مكان. الملف هو نفس صيغة JSON التي يقرؤها تطبيق Mac.</value>
+  </data>
+  <data name="Setting_AppIconLook" xml:space="preserve">
+    <value>المظهر</value>
+  </data>
+  <data name="Setting_AppIconLook_Desc" xml:space="preserve">
+    <value>بلاطة بيضاء أو سوداء تحافظ على شكلها في الوضعين الفاتح والداكن.</value>
+  </data>
+  <data name="Setting_AppIcon" xml:space="preserve">
+    <value>أيقونة التطبيق</value>
+  </data>
+  <data name="Setting_AppIconFootnote" xml:space="preserve">
+    <value>تتغيّر الأيقونة فورًا في شريط العنوان وعند استخدام Alt+Tab. قد يستغرق Windows وقتًا أطول لعرض الأيقونة الجديدة في قائمة «ابدأ» وشريط المهام.</value>
+  </data>
+  <data name="Opt_Appearance_System" xml:space="preserve">
+    <value>استخدام إعداد النظام</value>
+  </data>
+  <data name="Opt_Appearance_Light" xml:space="preserve">
+    <value>فاتح</value>
+  </data>
+  <data name="Opt_Appearance_Dark" xml:space="preserve">
+    <value>داكن</value>
+  </data>
+  <data name="Opt_Accent_System" xml:space="preserve">
+    <value>لون تمييز Windows</value>
+  </data>
+  <data name="Opt_Density_Comfortable" xml:space="preserve">
+    <value>مريح</value>
+  </data>
+  <data name="Opt_Density_Compact" xml:space="preserve">
+    <value>مدمج</value>
+  </data>
+  <data name="Opt_DoneWindow_Week" xml:space="preserve">
+    <value>آخر 7 أيام</value>
+  </data>
+  <data name="Opt_DoneWindow_Month" xml:space="preserve">
+    <value>آخر 30 يومًا</value>
+  </data>
+  <data name="Opt_DoneWindow_All" xml:space="preserve">
+    <value>كل المهام</value>
+  </data>
+  <data name="Opt_Swimlane_None" xml:space="preserve">
+    <value>بلا</value>
+  </data>
+  <data name="Opt_Swimlane_Module" xml:space="preserve">
+    <value>الوحدة</value>
+  </data>
+  <data name="Opt_Swimlane_Priority" xml:space="preserve">
+    <value>الأولوية</value>
+  </data>
+  <data name="Opt_Swimlane_Label" xml:space="preserve">
+    <value>التسمية</value>
+  </data>
+  <data name="Opt_Launch_Home" xml:space="preserve">
+    <value>الرئيسية</value>
+  </data>
+  <data name="Opt_Launch_LastProject" xml:space="preserve">
+    <value>آخر مشروع تم عرضه</value>
+  </data>
+  <data name="Opt_Layout_Kanban" xml:space="preserve">
+    <value>كانبان</value>
+  </data>
+  <data name="Opt_Layout_List" xml:space="preserve">
+    <value>قائمة</value>
+  </data>
+  <data name="Opt_CardStyle_Solid" xml:space="preserve">
+    <value>معتم</value>
+  </data>
+  <data name="Opt_CardStyle_Glass" xml:space="preserve">
+    <value>أكريليك</value>
+  </data>
+  <data name="Opt_FullScreen_Keep" xml:space="preserve">
+    <value>إبقاء الإطار</value>
+  </data>
+  <data name="Opt_FullScreen_Hide" xml:space="preserve">
+    <value>إخفاء الإطار</value>
+  </data>
+  <data name="Opt_NewTaskPos_Top" xml:space="preserve">
+    <value>أعلى العمود</value>
+  </data>
+  <data name="Opt_NewTaskPos_Bottom" xml:space="preserve">
+    <value>أسفل العمود</value>
+  </data>
+  <data name="Opt_ThemeTint_Window" xml:space="preserve">
+    <value>الشريط الجانبي والنافذة</value>
+  </data>
+  <data name="Opt_ThemeTint_Sidebar" xml:space="preserve">
+    <value>الشريط الجانبي فقط</value>
+  </data>
+  <data name="Opt_ThemeTint_Off" xml:space="preserve">
+    <value>متوقف</value>
+  </data>
+  <data name="Opt_IconStyle_Columns" xml:space="preserve">
+    <value>أعمدة</value>
+  </data>
+  <data name="Opt_IconStyle_Roadmap" xml:space="preserve">
+    <value>خارطة طريق</value>
+  </data>
+  <data name="Opt_IconStyle_Checkmark" xml:space="preserve">
+    <value>علامة صح</value>
+  </data>
+  <data name="Opt_IconStyle_Stack" xml:space="preserve">
+    <value>مكدس</value>
+  </data>
+  <data name="Opt_IconStyle_Cycle" xml:space="preserve">
+    <value>دورة</value>
+  </data>
+  <data name="Opt_IconStyle_Forward" xml:space="preserve">
+    <value>أمام</value>
+  </data>
+  <data name="Opt_IconStyle_Modules" xml:space="preserve">
+    <value>وحدات</value>
+  </data>
+  <data name="Opt_IconStyle_Progress" xml:space="preserve">
+    <value>تقدّم</value>
+  </data>
+  <data name="Opt_IconStyle_Checklist" xml:space="preserve">
+    <value>قائمة تحقق</value>
+  </data>
+  <data name="Opt_IconStyle_Focus" xml:space="preserve">
+    <value>تركيز</value>
+  </data>
+  <data name="Board_AccessibleName" xml:space="preserve">
+    <value>لوحة كانبان</value>
+    <comment>Screen reader name of the board.</comment>
+  </data>
+  <data name="Board_NewTaskTip" xml:space="preserve">
+    <value>مهمة جديدة · انقر مع Shift لإضافة التفاصيل</value>
+    <comment>Tooltip on a lane's add button.</comment>
+  </data>
+  <data name="Board_NewTaskWithDetails" xml:space="preserve">
+    <value>مهمة جديدة مع التفاصيل…</value>
+    <comment>Lane menu item; opens the full sheet.</comment>
+  </data>
+  <data name="Board_ShowMore" xml:space="preserve">
+    <value>عرض المزيد (المتبقي: {0})</value>
+    <comment>{0}: number of cards not shown.</comment>
+  </data>
+  <data name="Board_ExpandLaneTip" xml:space="preserve">
+    <value>توسيع {0} ({1})</value>
+    <comment>{0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Board_ExpandDoneLaneTip" xml:space="preserve">
+    <value>توسيع {0} ({1}) — أفلت المهام هنا لتمييزها كمكتملة</value>
+    <comment>{0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Board_ExpandDoneCellTip" xml:space="preserve">
+    <value>توسيع {0} ({1} في {2}) — أفلت المهام هنا لتمييزها كمكتملة</value>
+    <comment>{0}: lane name, {1}: number of tasks, {2}: swimlane name.</comment>
+  </data>
+  <data name="Board_CollapsedLaneName" xml:space="preserve">
+    <value>{0} (مطوي، {1})</value>
+    <comment>Screen reader name of a collapsed lane. {0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Cmd_AttachFile" xml:space="preserve">
+    <value>إرفاق ملف…</value>
+    <comment>Task menu item.</comment>
+  </data>
+  <data name="Cmd_AttachImage" xml:space="preserve">
+    <value>إرفاق صورة محلية…</value>
+    <comment>Task menu item.</comment>
+  </data>
+  <data name="Cmd_GitRepository" xml:space="preserve">
+    <value>مستودع Git…</value>
+    <comment>Project menu item.</comment>
+  </data>
+  <data name="Count_AttachedFile_Zero" xml:space="preserve">
+    <value>لا ملفات مرفقة</value>
+    <comment>Plural form for 0.</comment>
+  </data>
+  <data name="Count_AttachedFile_One" xml:space="preserve">
+    <value>ملف مرفق واحد</value>
+    <comment>Plural form for 1.</comment>
+  </data>
+  <data name="Count_AttachedFile_Two" xml:space="preserve">
+    <value>ملفان مرفقان</value>
+    <comment>Plural form for 2.</comment>
+  </data>
+  <data name="Count_AttachedFile_Few" xml:space="preserve">
+    <value>{0} ملفات مرفقة</value>
+    <comment>Plural form for 3 to 10 in Arabic.</comment>
+  </data>
+  <data name="Count_AttachedFile_Many" xml:space="preserve">
+    <value>{0} ملفًا مرفقًا</value>
+    <comment>Plural form for 11 to 99 in Arabic.</comment>
+  </data>
+  <data name="Count_AttachedFile_Other" xml:space="preserve">
+    <value>{0} ملف مرفق</value>
+    <comment>Plural form for other counts.</comment>
+  </data>
+  <data name="Transfer_MissingAttachments" xml:space="preserve">
+    <value>لم يتم العثور على: {0}.</value>
+    <comment>After an import. {0}: a count, like "3 attached files".</comment>
+  </data>
+  <data name="Dialog_DeleteModuleTitle" xml:space="preserve">
+    <value>حذف «{0}»؟</value>
+    <comment>{0}: module name.</comment>
+  </data>
+  <data name="Dialog_DeleteModuleBody" xml:space="preserve">
+    <value>ستبقى المهام في المشروع بدون هذه الوحدة. لا يمكن التراجع عن ذلك.</value>
+    <comment>Body of the module delete confirmation.</comment>
+  </data>
+  <data name="Dialog_DeleteModuleButton" xml:space="preserve">
+    <value>حذف الوحدة</value>
+    <comment>Button in the module delete confirmation.</comment>
+  </data>
+  <data name="Dialog_UnsavedTitle" xml:space="preserve">
+    <value>تغييرات غير محفوظة</value>
+    <comment>Title when closing a sheet with edits.</comment>
+  </data>
+  <data name="Dialog_UnsavedBody" xml:space="preserve">
+    <value>هل تريد حفظ التغييرات قبل الإغلاق؟</value>
+    <comment>Body when closing a sheet with edits.</comment>
+  </data>
+  <data name="Dialog_Discard" xml:space="preserve">
+    <value>تجاهل</value>
+    <comment>Button that drops unsaved edits.</comment>
+  </data>
+  <data name="Git_WorkingTree" xml:space="preserve">
+    <value>شجرة العمل المحلية</value>
+    <comment>Header of the repository path field.</comment>
+  </data>
+  <data name="Git_RepositoryTitle" xml:space="preserve">
+    <value>مستودع Git للمشروع {0}</value>
+    <comment>{0}: project name.</comment>
+  </data>
+  <data name="Git_RepositoryHint" xml:space="preserve">
+    <value>اتركه فارغًا لإلغاء الربط. يبقى هذا المسار على هذا الكمبيوتر.</value>
+    <comment>Under the repository path field.</comment>
+  </data>
+  <data name="Git_LinkCommit" xml:space="preserve">
+    <value>ربط إيداع…</value>
+    <comment>Button when a task has no commit.</comment>
+  </data>
+  <data name="Git_ChangeCommit" xml:space="preserve">
+    <value>تغيير…</value>
+    <comment>Button when a task has a commit.</comment>
+  </data>
+  <data name="Git_Commit" xml:space="preserve">
+    <value>إيداع Git</value>
+    <comment>Heading in the task panel.</comment>
+  </data>
+  <data name="Git_CopyCommit" xml:space="preserve">
+    <value>نسخ معرّف الإيداع الكامل</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Git_CommitId" xml:space="preserve">
+    <value>معرّف الإيداع</value>
+    <comment>Header of the commit field.</comment>
+  </data>
+  <data name="Git_CommitPlaceholder" xml:space="preserve">
+    <value>تجزئة قصيرة أو كاملة</value>
+    <comment>Placeholder of the commit field.</comment>
+  </data>
+  <data name="Git_LinkCommitTitle" xml:space="preserve">
+    <value>ربط إيداع Git</value>
+    <comment>Dialog title.</comment>
+  </data>
+  <data name="Git_LinkCommitHint" xml:space="preserve">
+    <value>اختر شجرة العمل المحلية من قائمة مستودع Git في المشروع.</value>
+    <comment>Under the commit field.</comment>
+  </data>
+  <data name="Git_Unlink" xml:space="preserve">
+    <value>إلغاء الربط</value>
+    <comment>Button that removes a task's commit.</comment>
+  </data>
+  <data name="Git_EnterCommit" xml:space="preserve">
+    <value>أدخل معرّف إيداع.</value>
+    <comment>Error under the commit field.</comment>
+  </data>
+  <data name="Git_OpenOnGitHub" xml:space="preserve">
+    <value>فتح على GitHub</value>
+    <comment>Button in the commit details.</comment>
+  </data>
+  <data name="IconPicker_SearchIcons" xml:space="preserve">
+    <value>البحث في الأيقونات</value>
+    <comment>Placeholder.</comment>
+  </data>
+  <data name="IconPicker_NoMatches" xml:space="preserve">
+    <value>لا توجد أيقونات مطابقة</value>
+    <comment>Shown when a search finds nothing.</comment>
+  </data>
+  <data name="Sidebar_HideTip" xml:space="preserve">
+    <value>إخفاء الشريط الجانبي (Ctrl+S)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Sidebar_ShowTip" xml:space="preserve">
+    <value>إظهار الشريط الجانبي (Ctrl+S)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Sidebar_Untitled" xml:space="preserve">
+    <value>بلا عنوان</value>
+    <comment>A project with no name yet.</comment>
+  </data>
+  <data name="Notes_BoldTip" xml:space="preserve">
+    <value>غامق (Ctrl+B)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_ItalicTip" xml:space="preserve">
+    <value>مائل (Ctrl+I)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Size" xml:space="preserve">
+    <value>الحجم</value>
+    <comment>Toolbar button that sets the text size.</comment>
+  </data>
+  <data name="Notes_SizeTip" xml:space="preserve">
+    <value>حجم النص</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Body" xml:space="preserve">
+    <value>نص عادي</value>
+    <comment>Text size choice.</comment>
+  </data>
+  <data name="Notes_Heading" xml:space="preserve">
+    <value>عنوان {0}</value>
+    <comment>Text size choice. {0}: 1 to 3.</comment>
+  </data>
+  <data name="Notes_BulletedList" xml:space="preserve">
+    <value>قائمة نقطية</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_NumberedList" xml:space="preserve">
+    <value>قائمة مرقمة</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Link" xml:space="preserve">
+    <value>رابط</value>
+    <comment>Toolbar button.</comment>
+  </data>
+  <data name="Notes_LinkTip" xml:space="preserve">
+    <value>إضافة رابط (Ctrl+Shift+K)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Image" xml:space="preserve">
+    <value>صورة</value>
+    <comment>Toolbar button, and the caption of an image without one.</comment>
+  </data>
+  <data name="Notes_ImageTip" xml:space="preserve">
+    <value>إضافة صورة</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_ImageNeedsTask" xml:space="preserve">
+    <value>أنشئ عنصر العمل قبل إضافة صورة.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Notes_ImageUnreadable" xml:space="preserve">
+    <value>تعذرت قراءة الصورة المحددة.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Overview_Open" xml:space="preserve">
+    <value>مفتوحة</value>
+    <comment>Count tile: open tasks.</comment>
+  </data>
+  <data name="Project_DoneHidden" xml:space="preserve">
+    <value>المكتملة مخفية ({0}) · إظهار</value>
+    <comment>{0}: number of done tasks not listed.</comment>
+  </data>
+  <data name="Project_ShowDoneLanes" xml:space="preserve">
+    <value>إظهار أعمدة المكتمل</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Recovery_Title" xml:space="preserve">
+    <value>تعذر فتح بياناتك</value>
+    <comment>Heading when the store won't open.</comment>
+  </data>
+  <data name="Recovery_TitleAgain" xml:space="preserve">
+    <value>ما زال فتح بياناتك متعذرًا</value>
+    <comment>Heading after a retry failed.</comment>
+  </data>
+  <data name="Recovery_OpenFolder" xml:space="preserve">
+    <value>فتح المجلد</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_BrowseCopies" xml:space="preserve">
+    <value>تصفح النسخ المحفوظة</value>
+    <comment>Under Backups.</comment>
+  </data>
+  <data name="Recovery_NoBackups" xml:space="preserve">
+    <value>مجلد النسخ الاحتياطي غير متاح</value>
+    <comment>Under Backups.</comment>
+  </data>
+  <data name="Recovery_ViewBackups" xml:space="preserve">
+    <value>عرض النسخ الاحتياطية</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_Details" xml:space="preserve">
+    <value>التفاصيل التقنية</value>
+    <comment>Expander header.</comment>
+  </data>
+  <data name="Recovery_Retry" xml:space="preserve">
+    <value>إعادة المحاولة</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_HintNotDatabase" xml:space="preserve">
+    <value>لا يستطيع OpenBoard قراءة هذا الملف كقاعدة بيانات. تأكد من أنه الملف الصحيح أو ابحث عن نسخة احتياطية حديثة.</value>
+    <comment>What to do about a damaged file.</comment>
+  </data>
+  <data name="Recovery_HintLocked" xml:space="preserve">
+    <value>يستخدم برنامج آخر ملف البيانات. أغلقه ثم حاول مرة أخرى.</value>
+    <comment>What to do about a locked file.</comment>
+  </data>
+  <data name="Recovery_HintAccess" xml:space="preserve">
+    <value>تأكد من أن ملف البيانات متاح وأن لديك إذنًا بفتحه، ثم حاول مرة أخرى.</value>
+    <comment>What to do about any other failure.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments" xml:space="preserve">
+    <value>تضمين المرفقات في النسخ الاحتياطية</value>
+    <comment>Setting title.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments_Desc" xml:space="preserve">
+    <value>يحتفظ أيضًا بنسخة من كل ملف مرفق.</value>
+    <comment>Setting description.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments_Tip" xml:space="preserve">
+    <value>عندها يعيد استيراد نسخة احتياطية الملفات التي حذفتها. تبقى نسخة الملف المحذوف حتى إزالة آخر نسخة احتياطية تتضمنه.</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Backup_Failed" xml:space="preserve">
+    <value>فشل النسخ الاحتياطي: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Backup_AttachmentsFailed" xml:space="preserve">
+    <value>لم تُنسخ بعض المرفقات احتياطيًا: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Error_NotFound" xml:space="preserve">
+    <value>لم يعد هذا العنصر موجودًا.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_Attachments" xml:space="preserve">
+    <value>المرفقات</value>
+    <comment>Heading in the task panel.</comment>
+  </data>
+  <data name="Panel_AttachImageTip" xml:space="preserve">
+    <value>إرفاق صورة محلية (Ctrl+Shift+G)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachFileTip" xml:space="preserve">
+    <value>إرفاق ملف… (Ctrl+Shift+A)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachmentsEmpty" xml:space="preserve">
+    <value>أفلت الملفات هنا أو انقر على + للإرفاق</value>
+    <comment>Shown when a task has no attachments.</comment>
+  </data>
+  <data name="Panel_AttachDrop" xml:space="preserve">
+    <value>إرفاق</value>
+    <comment>Shown beside the pointer while dragging files.</comment>
+  </data>
+  <data name="Panel_MissingFile" xml:space="preserve">
+    <value>ملف مفقود</value>
+    <comment>State of an attachment whose file is gone.</comment>
+  </data>
+  <data name="Panel_MissingFileName" xml:space="preserve">
+    <value>{0} — ملف مفقود</value>
+    <comment>{0}: file name.</comment>
+  </data>
+  <data name="Panel_MissingFileSize" xml:space="preserve">
+    <value>ملف مفقود · {0}</value>
+    <comment>{0}: file size.</comment>
+  </data>
+  <data name="Panel_FileIsMissing" xml:space="preserve">
+    <value>الملف مفقود</value>
+    <comment>Tooltip on a disabled button.</comment>
+  </data>
+  <data name="Panel_OpenFile" xml:space="preserve">
+    <value>فتح</value>
+    <comment>Tooltip: opens an attachment.</comment>
+  </data>
+  <data name="Panel_RevealFile" xml:space="preserve">
+    <value>إظهار في المستكشف</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_RemoveAttachment" xml:space="preserve">
+    <value>إزالة المرفق</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachImageFailed" xml:space="preserve">
+    <value>تعذر إرفاق الصورة: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_FilesUnreadable" xml:space="preserve">
+    <value>تعذرت قراءة الملفات المحددة.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachFilesFailed" xml:space="preserve">
+    <value>تعذر إرفاق الملفات: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_AttachDroppedFailed" xml:space="preserve">
+    <value>تعذر إرفاق الملفات المُفلتة: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_OnlyFiles" xml:space="preserve">
+    <value>يمكن إرفاق الملفات العادية فقط.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachmentMissing" xml:space="preserve">
+    <value>ملف هذا المرفق مفقود.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachmentNotOpened" xml:space="preserve">
+    <value>تعذر فتح هذا المرفق.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_OpenAttachmentFailed" xml:space="preserve">
+    <value>تعذر فتح المرفق: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_RevealAttachmentFailed" xml:space="preserve">
+    <value>تعذر إظهار المرفق: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_BringBack" xml:space="preserve">
+    <value>استعادة عنصر العمل هذا</value>
+    <comment>Tooltip on a History entry of a deleted item.</comment>
+  </data>
+  <data name="Panel_RevertChange" xml:space="preserve">
+    <value>التراجع عن التغيير</value>
+    <comment>Tooltip on a History entry.</comment>
+  </data>
+  <data name="Search_SectionLabels" xml:space="preserve">
+    <value>التسميات</value>
+    <comment>Heading of labels in the search results.</comment>
+  </data>
+</root>

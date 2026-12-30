@@ -30,7 +30,7 @@ public static class ThemeEditor
         var handles = SpaceTheme.Colors(project).Select(hex => Hsb.FromHex(hex) ?? new Hsb(0.6, 0.5, 0.9)).ToList();
         var selected = 0;
         var page = 0;
-        var root = new StackPanel { Spacing = 12, Padding = new Thickness(12), Width = 276 }.Id("theme-editor", "Project theme");
+        var root = new StackPanel { Spacing = 12, Padding = new Thickness(12), Width = 276 }.Id("theme-editor", L10n.Get("ThemeEditor_AccessibleName"));
 
         // 1. Top mode bar (Auto / Light / Dark)
         var modes = Ui.Row(8);
@@ -45,7 +45,7 @@ public static class ThemeEditor
             Background = Ui.Transparent,
             IsTabStop = true,
             UseSystemFocusVisuals = true,
-        }.Id("theme-field", "Color field. Left and right change hue. Up and down change saturation.");
+        }.Id("theme-field", L10n.Get("ThemeEditor_FieldAccessible"));
         var dotMatrix = new Image { Width = FieldWidth, Height = FieldHeight, IsHitTestVisible = false };
         field.Children.Add(dotMatrix);
         var handleLayer = new Canvas { IsHitTestVisible = false };
@@ -73,7 +73,7 @@ public static class ThemeEditor
             Background = Ui.Transparent,
             BorderThickness = new Thickness(0),
             CornerRadius = new CornerRadius(6),
-        }.Tip("Remove the selected color").Id("theme-remove");
+        }.Tip(L10n.Get("ThemeEditor_RemoveColorTip")).Id("theme-remove");
 
         var addButton = new Button
         {
@@ -84,7 +84,7 @@ public static class ThemeEditor
             Background = Ui.Transparent,
             BorderThickness = new Thickness(0),
             CornerRadius = new CornerRadius(6),
-        }.Tip("Add a color").Id("theme-add");
+        }.Tip(L10n.Get("ThemeEditor_AddColorTip")).Id("theme-add");
 
         // 3. Swatches row (< dots >)
         var swatches = new Grid { HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -301,7 +301,7 @@ public static class ThemeEditor
 
         void RenderModes()
         {
-            foreach (var (mode, glyph, tip) in new[] { (ThemeMode.Auto, "", "Follow the system"), (ThemeMode.Light, "", "Light sidebar"), (ThemeMode.Dark, "", "Dark sidebar") })
+            foreach (var (mode, glyph, tip) in new[] { (ThemeMode.Auto, "", L10n.Get("ThemeEditor_ModeAutoTip")), (ThemeMode.Light, "", L10n.Get("ThemeEditor_ModeLightTip")), (ThemeMode.Dark, "", L10n.Get("ThemeEditor_ModeDarkTip")) })
             {
                 if (modeButtons.TryGetValue(mode, out var existing))
                 {
@@ -356,14 +356,14 @@ public static class ThemeEditor
             var activeRing = Ui.Solid(dark ? Colors.White : Ui.Argb(0xE4, 0, 0, 0));
             var prev = new Button
             {
-                Content = Ui.Icon("", 10, navInk),
+                Content = Ui.Icon(L10n.Chevron(forward: false), 10, navInk),
                 Width = 18,
                 Height = 24,
                 Padding = new Thickness(0),
                 Background = Ui.Transparent,
                 BorderThickness = new Thickness(0),
                 MinWidth = 0,
-            }.Tip("Previous palette").Id("theme-page-prev");
+            }.Tip(L10n.Get("ThemeEditor_PrevPaletteTip")).Id("theme-page-prev");
             prev.Click += (_, _) =>
             {
                 page = (page + Presets.Length - 1) % Presets.Length;
@@ -372,14 +372,14 @@ public static class ThemeEditor
 
             var next = new Button
             {
-                Content = Ui.Icon("", 10, navInk),
+                Content = Ui.Icon(L10n.Chevron(forward: true), 10, navInk),
                 Width = 18,
                 Height = 24,
                 Padding = new Thickness(0),
                 Background = Ui.Transparent,
                 BorderThickness = new Thickness(0),
                 MinWidth = 0,
-            }.Tip("Next palette").Id("theme-page-next");
+            }.Tip(L10n.Get("ThemeEditor_NextPaletteTip")).Id("theme-page-next");
             next.Click += (_, _) =>
             {
                 page = (page + 1) % Presets.Length;
@@ -402,7 +402,7 @@ public static class ThemeEditor
             if (page == 2)
             {
                 var off = new Button { Content = Ring(draft.ThemeIntensity == 0, null), Padding = new Thickness(0), Background = Ui.Transparent, BorderThickness = new Thickness(0), MinWidth = 0 }
-                    .Tip("No color").Id("theme-no-color");
+                    .Tip(L10n.Get("ThemeEditor_NoColorTip")).Id("theme-no-color");
                 off.Click += (_, _) => SetIntensity(0);
                 row.Children.Add(off);
             }
@@ -438,7 +438,7 @@ public static class ThemeEditor
             Content = waveCanvas,
             IsTabStop = true,
             UseSystemFocusVisuals = true,
-        }.Tip("Tint intensity").Id("theme-intensity", "Tint intensity");
+        }.Tip(L10n.Get("ThemeEditor_IntensityTip")).Id("theme-intensity", L10n.Get("ThemeEditor_IntensityTip"));
         var waveBg = new Border
         {
             Width = waveWidth,
@@ -482,14 +482,14 @@ public static class ThemeEditor
         Canvas.SetTop(waveThumb, (waveHeight - 30) / 2);
         waveCanvas.Children.Add(waveThumb);
 
-        var tintLabel = Ui.Text($"Tint · {draft.ThemeIntensity}%", 11, null, Ui.TextSecondary);
+        var tintLabel = Ui.Text(L10n.Format("ThemeEditor_TintPercent", L10n.Number(draft.ThemeIntensity)), 11, null, Ui.TextSecondary);
         tintLabel.HorizontalAlignment = HorizontalAlignment.Center;
 
         syncIntensityVisual = () =>
         {
             var fraction = Math.Clamp(draft.ThemeIntensity / 100.0, 0, 1);
             Canvas.SetLeft(waveThumb, 10 + fraction * (waveWidth - 20 - waveThumb.Width));
-            tintLabel.Text = draft.ThemeIntensity == 0 ? "Tint · Off" : $"Tint · {draft.ThemeIntensity}%";
+            tintLabel.Text = draft.ThemeIntensity == 0 ? L10n.Get("ThemeEditor_TintOff") : L10n.Format("ThemeEditor_TintPercent", L10n.Number(draft.ThemeIntensity));
         };
 
         var draggingWave = false;
@@ -534,7 +534,7 @@ public static class ThemeEditor
             Content = dialCanvas,
             IsTabStop = true,
             UseSystemFocusVisuals = true,
-        }.Tip("Grain texture").Id("theme-grain", "Grain texture");
+        }.Tip(L10n.Get("ThemeEditor_GrainTip")).Id("theme-grain", L10n.Get("ThemeEditor_GrainTip"));
         var dialRing = new Ellipse
         {
             Width = dialSize - 2,
@@ -558,7 +558,7 @@ public static class ThemeEditor
         };
         dialCanvas.Children.Add(dialTick);
 
-        var grainLabel = Ui.Text($"Grain · {draft.ThemeGrain}%", 11, null, Ui.TextSecondary);
+        var grainLabel = Ui.Text(L10n.Format("ThemeEditor_GrainPercent", L10n.Number(draft.ThemeGrain)), 11, null, Ui.TextSecondary);
         grainLabel.HorizontalAlignment = HorizontalAlignment.Center;
 
         syncGrainVisual = () =>
@@ -571,7 +571,7 @@ public static class ThemeEditor
             dialTick.Y1 = cy + Math.Sin(angle) * 8;
             dialTick.X2 = cx + Math.Cos(angle) * 14;
             dialTick.Y2 = cy + Math.Sin(angle) * 14;
-            grainLabel.Text = draft.ThemeGrain == 0 ? "Grain" : $"Grain · {draft.ThemeGrain}%";
+            grainLabel.Text = draft.ThemeGrain == 0 ? L10n.Get("ThemeEditor_GrainOff") : L10n.Format("ThemeEditor_GrainPercent", L10n.Number(draft.ThemeGrain));
         };
 
         var draggingDial = false;

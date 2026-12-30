@@ -49,26 +49,27 @@ jobs:
           workspaces: core
       - name: Rust tests
         working-directory: core
-        run: cargo test --locked
+        run: cargo test --locked --no-default-features
       - name: Build the core (x64)
         working-directory: core
-        run: cargo build --release --locked --lib --bin openboard
+        run: cargo build --release --locked --no-default-features --lib --bin openboard --bin openboard-thin
       - name: Build the core (ARM64)
         working-directory: core
         run: |
           rustup target add aarch64-pc-windows-msvc
-          cargo build --release --locked --lib --bin openboard --target aarch64-pc-windows-msvc
+          cargo build --release --locked --no-default-features --lib --bin openboard --bin openboard-thin --target aarch64-pc-windows-msvc
       - name: Smoke-test the command
         shell: pwsh
         run: |
-          $exe = Resolve-Path core/target/release/openboard.exe
-          $guide = & $exe help 2>&1 | Out-String
-          if ($LASTEXITCODE -ne 0) { Write-Host $guide; exit 1 }
-          if ($guide -notmatch 'Working with OpenBoard tasks') { Write-Host $guide; exit 1 }
           $store = Join-Path $env:TEMP 'smoke.sqlite'
-          $answer = & $exe --store $store projects 2>&1 | Out-String
-          Write-Host "Expected refusal for a missing store: $answer"
-          if ($LASTEXITCODE -ne 1) { exit 1 }
+          foreach ($rel in 'core/target/release/openboard.exe', 'core/target/release/openboard-thin.exe') {
+            $exe = Resolve-Path $rel
+            $guide = & $exe help 2>&1 | Out-String
+            if ($LASTEXITCODE -ne 0 -or $guide -notmatch 'Working with OpenBoard tasks') { Write-Host $guide; exit 1 }
+            $answer = & $exe --store $store projects 2>&1 | Out-String
+            Write-Host "Expected refusal for a missing store ($rel): $answer"
+            if ($LASTEXITCODE -ne 1) { exit 1 }
+          }
           exit 0
 
       - uses: actions/setup-dotnet@v6
@@ -110,6 +111,13 @@ jobs:
           }
           $guide = & dist/OpenBoard-windows-x64/bin/openboard.exe help 2>&1 | Out-String
           if ($LASTEXITCODE -ne 0 -or $guide -notmatch 'Working with OpenBoard tasks') { Write-Host $guide; exit 1 }
+          $missingStore = Join-Path $env:TEMP 'smoke-published.sqlite'
+          $refusal = & dist/OpenBoard-windows-x64/bin/openboard.exe --store $missingStore projects 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 1) { Write-Host $refusal; exit 1 }
+          $thinSize = (Get-Item dist/OpenBoard-windows-x64/bin/openboard.exe).Length
+          Write-Host ("Published bin/openboard.exe: {0:N0} bytes" -f $thinSize)
+          if ($thinSize -gt 1MB) { Write-Host "Expected thin launcher under 1 MB"; exit 1 }
+          exit 0
 
       - uses: actions/setup-node@v7
         with:

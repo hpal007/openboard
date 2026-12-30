@@ -5,7 +5,8 @@ use serde::{Deserialize, Serialize};
 use crate::error::CoreError;
 
 /// The category of a lane. A task's status is always the status of the lane it sits in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(rename_all = "lowercase")]
 pub enum TaskStatus {
     Backlog,
@@ -14,7 +15,8 @@ pub enum TaskStatus {
     Done,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(rename_all = "lowercase")]
 pub enum Priority {
     /// Files from before format version 3 call this "normal".
@@ -26,7 +28,8 @@ pub enum Priority {
     Urgent,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct Project {
     pub id: String,
     pub name: String,
@@ -62,7 +65,8 @@ pub struct Project {
 pub const DEFAULT_THEME_INTENSITY: i64 = 50;
 pub const MAX_THEME_COLORS: usize = 3;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(rename_all = "lowercase")]
 pub enum ThemeMode {
     #[default]
@@ -104,7 +108,8 @@ impl FromSql for ThemeMode {
 }
 
 /// What a sidebar pin points at.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(rename_all = "lowercase")]
 pub enum PinKind {
     Task,
@@ -113,7 +118,8 @@ pub enum PinKind {
 }
 
 /// A task, cycle, or module pinned to the top of its project's sidebar page.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct Pin {
     pub id: String,
     pub project_id: String,
@@ -123,7 +129,8 @@ pub struct Pin {
 }
 
 /// How a work item links to another work item or an external evidence reference.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(rename_all = "lowercase")]
 pub enum LinkKind {
     Blocks,
@@ -167,7 +174,8 @@ impl FromSql for LinkKind {
 /// A task has at most one per connector, and an outside item belongs to one task. `agreed` is what
 /// both sides last agreed on (a JSON object the connector writes), so a two-way connector can tell
 /// which side changed a field since.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct OutsideLink {
     pub id: String,
     pub task_id: String,
@@ -185,7 +193,8 @@ pub struct OutsideLink {
 }
 
 /// A link from a work item to another work item (`blocks`, `relates`) or to an evidence URL/path (`evidence`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ItemLink {
     pub id: String,
     pub source_item: String,
@@ -201,7 +210,8 @@ pub struct ItemLink {
 pub const MAX_ATTACHMENT_BYTES: i64 = 100 * 1024 * 1024;
 
 /// A local file attached to a work item. Bytes live in `attachments/<storage_key>` beside the store.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct Attachment {
     pub id: String,
     pub task_id: String,
@@ -231,7 +241,8 @@ fn default_theme_intensity() -> i64 {
     DEFAULT_THEME_INTENSITY
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(rename_all = "lowercase")]
 pub enum TaskKind {
     #[default]
@@ -242,7 +253,8 @@ pub enum TaskKind {
 }
 
 /// Where an agent is with a task. `Working` and `Blocked` hold it: no other agent can claim it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(rename_all = "lowercase")]
 pub enum AgentSession {
     #[default]
@@ -253,7 +265,8 @@ pub enum AgentSession {
     Idle,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum SwimlaneMove {
     Module { module_id: Option<String> },
     Priority { priority: Priority },
@@ -264,7 +277,8 @@ pub enum SwimlaneMove {
 pub const MAX_AGENT_NAME: usize = 32;
 
 /// A time box for a project, from `start_date` to `end_date` inclusive (both `YYYY-MM-DD`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct Cycle {
     pub id: String,
     pub project_id: String,
@@ -275,7 +289,8 @@ pub struct Cycle {
 }
 
 /// A larger piece of work inside a project that groups tasks, like an epic.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct Module {
     pub id: String,
     pub project_id: String,
@@ -287,7 +302,8 @@ pub struct Module {
     pub archived: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct TaskLabel {
     pub id: String,
     pub project_id: String,
@@ -296,7 +312,8 @@ pub struct TaskLabel {
     pub sort_order: i64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct Lane {
     pub id: String,
     pub project_id: String,
@@ -305,7 +322,8 @@ pub struct Lane {
     pub sort_order: i64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct TaskItem {
     pub id: String,
     pub project_id: String,
@@ -356,12 +374,16 @@ pub struct TaskItem {
     /// nothing holds the task. Never exported: a claim in a file is stale.
     #[serde(default, skip_serializing)]
     pub agent_claim: String,
+    /// Optional parent work item in the same project.
+    #[serde(default)]
+    pub parent_id: Option<String>,
 }
 
 /// One change to a task, for its history: which field, from what, to what, and when. Values are the
 /// text people see (lane and label names, "High", a date), so the history reads the same after the
 /// things it names are renamed or deleted.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct TaskChange {
     pub task_id: String,
     pub at: i64,
@@ -383,8 +405,21 @@ pub struct TaskChange {
     pub seq: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct TimeEntry {
+    pub id: String,
+    pub task_id: String,
+    pub started_at: i64,
+    pub ended_at: Option<i64>,
+    pub seconds: i64,
+    #[serde(default)]
+    pub note: String,
+}
+
 /// Everything a project starts with, from the New Project form in the sidebar.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct NewProject {
     pub name: String,
     /// Empty picks a free key from the name.

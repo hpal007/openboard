@@ -31,7 +31,7 @@ final class HomeAgendaTests: XCTestCase {
         let agenda = HomeAgenda(tasks: tasks, projectIDs: [first.id, second.id], day: "2026-12-20", horizon: "2026-12-26")
         XCTAssertEqual(agenda.late.map(\.title), ["later than late", "late"])
         XCTAssertEqual(agenda.today.map(\.title), ["today"])
-        XCTAssertEqual(agenda.week.map(\.title), ["last day"])
+        XCTAssertEqual(agenda.comingUp.map(\.title), ["last day"])
         XCTAssertEqual(agenda.started.map(\.title), ["started"])
         XCTAssertEqual(agenda.next.map(\.title), ["next urgent", "after the week", "next a", "next b"])
         XCTAssertEqual(Set(agenda.queue.map(\.id)).count, agenda.queue.count)

@@ -4,7 +4,7 @@ import XCTest
 @testable import OpenBoard
 
 final class FoldedLaneTests: XCTestCase {
-    @MainActor func testFoldingIsRememberedAndHidesWhatWasOpen() throws {
+    @MainActor func testFoldingIsRememberedAndHidesWhatWasOpen() async throws {
         let board = try Board()
         defer { board.close() }
         let model = board.model
@@ -19,6 +19,107 @@ final class FoldedLaneTests: XCTestCase {
         XCTAssertEqual(saved.ids, [board.todo.id, board.done.id])
         model.setFolded(false, lanes: model.lanes)
         XCTAssertEqual(board.defaults.string(forKey: SettingKey.foldedLanes), "")
+    }
+
+    @MainActor func testOnlyLanesTheBoardShowsCanFold() throws {
+        let board = try Board()
+        defer { board.close() }
+        let model = board.model
+        let backlog = try XCTUnwrap(model.backlogLane)
+        XCTAssertEqual(model.foldableLanes.map(\.id), model.lanes.map(\.id))
+        board.defaults.set(false, forKey: SettingKey.showBacklogColumn)
+        XCTAssertFalse(model.foldableLanes.contains { $0.id == backlog.id }, "no Backlog column")
+        board.defaults.set(true, forKey: SettingKey.showBacklogColumn)
+        board.defaults.set(WorkLayout.list.rawValue, forKey: SettingKey.workLayout)
+        XCTAssertEqual(model.foldableLanes, [], "List view")
+        XCTAssertFalse(PaletteCommand.available(in: model).contains { $0.id.hasPrefix("fold-") })
+        board.defaults.set(WorkLayout.kanban.rawValue, forKey: SettingKey.workLayout)
+        model.projectTab = .overview
+        XCTAssertEqual(model.foldableLanes, [], "another tab")
+    }
+
+    @MainActor func testUnfoldAllIsInThePaletteWhileALaneIsFolded() throws {
+        let board = try Board()
+        defer { board.close() }
+        let model = board.model
+        XCTAssertFalse(PaletteCommand.available(in: model).contains { $0.id == "unfold-all" })
+        model.setFolded(true, lanes: [board.todo, board.done])
+        let unfold = try XCTUnwrap(PaletteCommand.available(in: model).first { $0.id == "unfold-all" })
+        XCTAssertEqual(unfold.title, "Unfold All Lanes")
+        unfold.run(model)
+        XCTAssertFalse(model.lanes.contains(where: model.isFolded))
+    }
+
+    @MainActor func testOpeningAnItemShowsItsFoldedLane() throws {
+        let board = try Board()
+        defer { board.close() }
+        let model = board.model
+        model.setFolded(true, lanes: [board.todo])
+        model.destination = .home
+        model.open(board.task)
+        XCTAssertEqual(model.selectedTaskID, board.task.id)
+        XCTAssertFalse(model.isFolded(board.todo))
+    }
+
+    @MainActor func testHalfTypedTaskWaitsWhileItsLaneIsFolded() throws {
+        let board = try Board()
+        defer { board.close() }
+        let model = board.model
+        model.addingTaskInLaneID = board.todo.id
+        model.setNewTaskTitle("Call the", in: board.todo)
+        model.setFolded(true, lanes: [board.todo])
+        XCTAssertNil(model.addingTaskInLaneID)
+        // Another lane's field opens and closes empty, which clears only its own title.
+        model.addingTaskInLaneID = board.done.id
+        model.setNewTaskTitle("", in: board.done)
+        model.addingTaskInLaneID = nil
+        model.setFolded(false, lanes: [board.todo])
+        XCTAssertEqual(model.addingTaskInLaneID, board.todo.id)
+        XCTAssertEqual(model.newTaskTitle(in: board.todo), "Call the")
+        model.destination = .home
+        XCTAssertEqual(model.newTaskTitle(in: board.todo), "", "another page starts fresh")
+    }
+
+    @MainActor func testUnfoldingLeavesAnOpenFieldAlone() throws {
+        let board = try Board()
+        defer { board.close() }
+        let model = board.model
+        func foldWhileTyping() {
+            model.addingTaskInLaneID = board.todo.id
+            model.setFolded(true, lanes: [board.todo])
+        }
+        // To Do is folded while "Call the" is typed in it; Done keeps a title from a field left for another.
+        model.setNewTaskTitle("Call the", in: board.todo)
+        foldWhileTyping()
+        model.setNewTaskTitle("Pay the", in: board.done)
+        // A field is open in Done: unfolding To Do doesn't take it away.
+        model.addingTaskInLaneID = board.done.id
+        model.setFolded(false, lanes: [board.todo])
+        XCTAssertEqual(model.addingTaskInLaneID, board.done.id)
+        XCTAssertEqual(model.newTaskTitle(in: board.todo), "Call the", "its title still waits for its + button")
+        // With no field open, Unfold All opens the lane that was folded while typing, not one that never was.
+        foldWhileTyping()
+        model.addingTaskInLaneID = nil
+        model.setFolded(false, lanes: [board.done, board.todo])
+        XCTAssertEqual(model.addingTaskInLaneID, board.todo.id)
+        // A lane folded with its field closed stays closed when unfolded, title or not.
+        model.addingTaskInLaneID = nil
+        model.setFolded(true, lanes: [board.todo])
+        model.setFolded(false, lanes: [board.todo])
+        XCTAssertNil(model.addingTaskInLaneID)
+        // Swimlanes have no new-task field, so none opens unseen to take the keyboard later.
+        foldWhileTyping()
+        board.defaults.set(SwimlaneGroup.priority.rawValue, forKey: SettingKey.swimlanes)
+        model.setFolded(false, lanes: [board.todo])
+        XCTAssertNil(model.addingTaskInLaneID)
+        board.defaults.set(SwimlaneGroup.none.rawValue, forKey: SettingKey.swimlanes)
+        // Opening an item in a folded lane shows it, without opening the lane's field.
+        foldWhileTyping()
+        model.open(board.task)
+        XCTAssertFalse(model.isFolded(board.todo))
+        XCTAssertEqual(model.selectedTaskID, board.task.id)
+        XCTAssertNil(model.addingTaskInLaneID)
+        XCTAssertEqual(model.newTaskTitle(in: board.todo), "Call the", "its title still waits")
     }
 
     @MainActor func testDropOnFoldedLaneLandsOnTop() async throws {

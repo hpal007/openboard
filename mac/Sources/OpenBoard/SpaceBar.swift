@@ -8,7 +8,7 @@ struct SpaceBar: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            BarButton(symbol: "list.bullet", help: "All Projects (⌘P)") {
+            BarButton(symbol: "list.bullet", help: String(localized: "All Projects (⌘P)")) {
                 model.isShowingProjectList.toggle()
             }
             .appKitPopover(isPresented: projectListShown, arrowEdge: .top) {
@@ -17,7 +17,7 @@ struct SpaceBar: View {
             SpaceIcons(model: model)
                 .frame(maxWidth: .infinity)
             if let first = model.connectorsNeedingAttention.first {
-                BarButton(symbol: "puzzlepiece.extension", help: "\(first.name): \(first.attention)") {
+                BarButton(symbol: "puzzlepiece.extension", help: String(localized: "\(first.name): \(first.attention)")) {
                     model.showConnectors()
                 }
                 .overlay(alignment: .topTrailing) {
@@ -28,7 +28,7 @@ struct SpaceBar: View {
                         .allowsHitTesting(false)
                 }
             }
-            BarButton(symbol: "plus", help: "New Project (⇧⌘N)") {
+            BarButton(symbol: "plus", help: String(localized: "New Project (⇧⌘N)")) {
                 model.beginNewProject()
             }
         }
@@ -171,7 +171,7 @@ private struct SpaceIcon: View {
 }
 
 /// A project icon being dragged to a new place in the bar.
-private struct ProjectDrag: Codable, Transferable {
+nonisolated private struct ProjectDrag: Codable, Transferable {
     let id: String
 
     static var transferRepresentation: some TransferRepresentation {

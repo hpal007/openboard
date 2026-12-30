@@ -13,7 +13,7 @@ struct IconPicker: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
-                GlassTabs(selection: $tab, options: [(.emoji, "Emoji"), (.icon, "Icon")])
+                GlassTabs(selection: $tab, options: [(.emoji, String(localized: "Emoji")), (.icon, String(localized: "Icon"))])
                     .frame(width: 150)
                 Button {
                     icon = ""
@@ -87,6 +87,7 @@ private struct GlyphGrid<Cell: View>: View {
     let selected: String
     let pick: (String) -> Void
     @ViewBuilder let cell: (String) -> Cell
+    @Environment(\.layoutDirection) private var direction
     @ViewState private var hovered: Int?
 
     private static var size: CGFloat { 30 }
@@ -127,7 +128,7 @@ private struct GlyphGrid<Cell: View>: View {
             switch phase {
             case .active(let point):
                 let stride = Self.size + Self.spacing
-                let column = Int(point.x / stride), row = Int(point.y / stride)
+                let column = Int(direction.fromLeading(point.x, width: Self.width) / stride), row = Int(point.y / stride)
                 let index = row * Self.columns + column
                 let next = (0..<Self.columns).contains(column) && items.indices.contains(index) ? index : nil
                 if next != hovered { hovered = next }
@@ -166,30 +167,30 @@ enum EmojiCatalog {
                 return scalars.count == 2 ? String(String.UnicodeScalarView(scalars)) : nil
             }
         return [
-            Category(id: "smileys", name: "Smileys & People", symbol: "face.smiling", emoji: emoji([
+            Category(id: "smileys", name: String(localized: "Smileys & People"), symbol: "face.smiling", emoji: emoji([
                 0x1F600...0x1F64F, 0x1F910...0x1F92F, 0x1F970...0x1F97A, 0x1F9D0...0x1F9DF, 0x1FAE0...0x1FAE8,
                 0x1F440...0x1F487, 0x1F90C...0x1F90F, 0x1F930...0x1F93A, 0x1FAF0...0x1FAF8,
             ])),
-            Category(id: "nature", name: "Animals & Nature", symbol: "sun.max", emoji: emoji([
+            Category(id: "nature", name: String(localized: "Animals & Nature"), symbol: "sun.max", emoji: emoji([
                 0x1F400...0x1F43F, 0x1F980...0x1F9AE, 0x1F330...0x1F344, 0x1F300...0x1F320, 0x1FAB0...0x1FABD,
             ])),
-            Category(id: "food", name: "Food & Drink", symbol: "cup.and.saucer", emoji: emoji([
+            Category(id: "food", name: String(localized: "Food & Drink"), symbol: "cup.and.saucer", emoji: emoji([
                 0x1F345...0x1F37F, 0x1F950...0x1F96F, 0x1F9C0...0x1F9CB, 0x1FAD0...0x1FADB,
             ])),
-            Category(id: "activity", name: "Activity", symbol: "medal", emoji: emoji([
+            Category(id: "activity", name: String(localized: "Activity"), symbol: "medal", emoji: emoji([
                 0x1F380...0x1F393, 0x1F3A0...0x1F3CA, 0x1F3CF...0x1F3D3, 0x1F93C...0x1F94F, 0x26BD...0x26BE,
             ])),
-            Category(id: "travel", name: "Travel & Places", symbol: "car", emoji: emoji([
+            Category(id: "travel", name: String(localized: "Travel & Places"), symbol: "car", emoji: emoji([
                 0x1F680...0x1F6FF, 0x1F3D4...0x1F3F0, 0x1F5FA...0x1F5FF, 0x26F0...0x26FD,
             ])),
-            Category(id: "objects", name: "Objects", symbol: "gift", emoji: emoji([
+            Category(id: "objects", name: String(localized: "Objects"), symbol: "gift", emoji: emoji([
                 0x1F4A1...0x1F4FF, 0x1F50A...0x1F53D, 0x1F9E0...0x1F9FF, 0x1FA70...0x1FAAF, 0x231A...0x231B, 0x23F0...0x23F3,
             ])),
-            Category(id: "symbols", name: "Symbols", symbol: "heart", emoji: emoji([
+            Category(id: "symbols", name: String(localized: "Symbols"), symbol: "heart", emoji: emoji([
                 0x1F493...0x1F49F, 0x1F4AF...0x1F4AF, 0x1F7E0...0x1F7EB, 0x2648...0x2653, 0x2705...0x2705,
                 0x274C...0x2757, 0x2795...0x2797, 0x2B1B...0x2B55,
             ])),
-            Category(id: "flags", name: "Flags", symbol: "flag", emoji: emoji([0x1F3C1...0x1F3C1, 0x1F6A9...0x1F6A9]) + flags),
+            Category(id: "flags", name: String(localized: "Flags"), symbol: "flag", emoji: emoji([0x1F3C1...0x1F3C1, 0x1F6A9...0x1F6A9]) + flags),
         ]
     }()
 

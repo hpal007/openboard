@@ -6,7 +6,8 @@ use crate::db;
 use crate::error::CoreError;
 use crate::model::{Module, Project, TaskItem, TaskStatus};
 
-#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct SearchResults {
     pub projects: Vec<Project>,
     pub tasks: Vec<TaskItem>,

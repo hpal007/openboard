@@ -112,9 +112,9 @@ private struct ModePicker: View {
     @Binding var mode: ThemeMode
 
     private let modes: [(ThemeMode, String, String)] = [
-        (.auto, "sparkles", "Follow the system"),
-        (.light, "sun.max", "Light sidebar"),
-        (.dark, "moon.stars", "Dark sidebar"),
+        (.auto, "sparkles", String(localized: "Follow the system")),
+        (.light, "sun.max", String(localized: "Light sidebar")),
+        (.dark, "moon.stars", String(localized: "Dark sidebar")),
     ]
 
     var body: some View {
@@ -218,6 +218,8 @@ private struct ColorField: View {
                     .onEnded { _ in dragging = nil }
             )
         }
+        // A hue has one place on the field in every language.
+        .environment(\.layoutDirection, .leftToRight)
         .frame(height: height)
     }
 
@@ -287,7 +289,7 @@ private struct SwatchRow: View {
         ["#F4C2C2", "#F8D5B5", "#F6E7A8", "#C8E6C0", "#B8E3DC", "#BBD8F2", "#C9C8F2", "#DCC6EE", "#F1C4DD"],
         ["#FFFFFF", "#E4E4E4", "#C4C4C4", "#9C9C9C", "#747474", "#4E4E4E", "#2C2C2C", "#000000"],
     ]
-    static let pageNames = ["Vivid", "Pastel", "Neutral"]
+    static let pageNames = [String(localized: "Vivid"), String(localized: "Pastel"), String(localized: "Neutral")]
     private static let neutralPage = 2
 
     var body: some View {
@@ -296,7 +298,7 @@ private struct SwatchRow: View {
                 Button {
                     page = max(0, page - 1)
                 } label: {
-                    Image(systemName: "chevron.left").frame(width: 16, height: 28)
+                    Image(systemName: "chevron.backward").frame(width: 16, height: 28)
                 }
                 .disabled(page == 0)
                 .help("Previous colors")
@@ -337,7 +339,7 @@ private struct SwatchRow: View {
                 Button {
                     page = min(Self.presets.count - 1, page + 1)
                 } label: {
-                    Image(systemName: "chevron.right").frame(width: 16, height: 28)
+                    Image(systemName: "chevron.forward").frame(width: 16, height: 28)
                 }
                 .disabled(page == Self.presets.count - 1)
                 .help("More colors")
@@ -371,9 +373,10 @@ private struct WindowAppearance: NSViewRepresentable {
     }
 }
 
-/// A slider drawn as a wave: the part left of the thumb is bright, the rest faint.
+/// A slider drawn as a wave: the part before the thumb is bright, the rest faint.
 private struct WaveSlider: View {
     @Binding var value: Double
+    @Environment(\.layoutDirection) private var direction
 
     private let thumb = CGSize(width: 22, height: 50)
 
@@ -399,7 +402,8 @@ private struct WaveSlider: View {
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0).onChanged { drag in
-                    value = Double(((drag.location.x - thumb.width / 2) / max(1, travel)).clamped(to: 0...1))
+                    let x = direction.fromLeading(drag.location.x, width: width)
+                    value = Double(((x - thumb.width / 2) / max(1, travel)).clamped(to: 0...1))
                 }
             )
         }
@@ -459,6 +463,7 @@ private struct GrainDial: View {
                 .rotationEffect(.degrees(angle))
         }
         .frame(width: size, height: size)
+        .environment(\.layoutDirection, .leftToRight)
         .contentShape(Circle())
         .gesture(
             DragGesture(minimumDistance: 0).onChanged { drag in

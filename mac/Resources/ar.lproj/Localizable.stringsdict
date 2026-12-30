@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld bugs</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>%lld خطأ</string>
+			<key>one</key>
+			<string>خطأ واحد</string>
+			<key>two</key>
+			<string>خطآن</string>
+			<key>few</key>
+			<string>%lld أخطاء</string>
+			<key>many</key>
+			<string>%lld خطأً</string>
+			<key>other</key>
+			<string>%lld خطأ</string>
+		</dict>
+	</dict>
+	<key>%lld features</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>%lld ميزة</string>
+			<key>one</key>
+			<string>ميزة واحدة</string>
+			<key>two</key>
+			<string>ميزتان</string>
+			<key>few</key>
+			<string>%lld ميزات</string>
+			<key>many</key>
+			<string>%lld ميزة</string>
+			<key>other</key>
+			<string>%lld ميزة</string>
+		</dict>
+	</dict>
+	<key>%lld improvements</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>%lld تحسين</string>
+			<key>one</key>
+			<string>تحسين واحد</string>
+			<key>two</key>
+			<string>تحسينان</string>
+			<key>few</key>
+			<string>%lld تحسينات</string>
+			<key>many</key>
+			<string>%lld تحسينًا</string>
+			<key>other</key>
+			<string>%lld تحسين</string>
+		</dict>
+	</dict>
+	<key>%lld items</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>%lld عنصر</string>
+			<key>one</key>
+			<string>عنصر واحد</string>
+			<key>two</key>
+			<string>عنصران</string>
+			<key>few</key>
+			<string>%lld عناصر</string>
+			<key>many</key>
+			<string>%lld عنصرًا</string>
+			<key>other</key>
+			<string>%lld عنصر</string>
+		</dict>
+	</dict>
+	<key>%lld labels</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>%lld تسمية</string>
+			<key>one</key>
+			<string>تسمية واحدة</string>
+			<key>two</key>
+			<string>تسميتان</string>
+			<key>few</key>
+			<string>%lld تسميات</string>
+			<key>many</key>
+			<string>%lld تسمية</string>
+			<key>other</key>
+			<string>%lld تسمية</string>
+		</dict>
+	</dict>
+	<key>%lld open work items</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا توجد عناصر عمل مفتوحة</string>
+			<key>one</key>
+			<string>عنصر عمل واحد مفتوح</string>
+			<key>two</key>
+			<string>عنصرا عمل مفتوحان</string>
+			<key>few</key>
+			<string>%lld عناصر عمل مفتوحة</string>
+			<key>many</key>
+			<string>%lld عنصر عمل مفتوحًا</string>
+			<key>other</key>
+			<string>%lld عنصر عمل مفتوح</string>
+		</dict>
+	</dict>
+	<key>%lld percent</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>%lld بالمئة</string>
+			<key>one</key>
+			<string>%lld بالمئة</string>
+			<key>two</key>
+			<string>%lld بالمئة</string>
+			<key>few</key>
+			<string>%lld بالمئة</string>
+			<key>many</key>
+			<string>%lld بالمئة</string>
+			<key>other</key>
+			<string>%lld بالمئة</string>
+		</dict>
+	</dict>
+	<key>%lld percent done</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>أُنجز %lld بالمئة</string>
+			<key>one</key>
+			<string>أُنجز %lld بالمئة</string>
+			<key>two</key>
+			<string>أُنجز %lld بالمئة</string>
+			<key>few</key>
+			<string>أُنجز %lld بالمئة</string>
+			<key>many</key>
+			<string>أُنجز %lld بالمئة</string>
+			<key>other</key>
+			<string>أُنجز %lld بالمئة</string>
+		</dict>
+	</dict>
+	<key>%lld tasks</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>%lld مهمة</string>
+			<key>one</key>
+			<string>مهمة واحدة</string>
+			<key>two</key>
+			<string>مهمتان</string>
+			<key>few</key>
+			<string>%lld مهام</string>
+			<key>many</key>
+			<string>%lld مهمة</string>
+			<key>other</key>
+			<string>%lld مهمة</string>
+		</dict>
+	</dict>
+	<key>Show %lld earlier days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>عرض الأيام السابقة: %lld</string>
+			<key>one</key>
+			<string>عرض يوم سابق</string>
+			<key>two</key>
+			<string>عرض يومين سابقين</string>
+			<key>few</key>
+			<string>عرض %lld أيام سابقة</string>
+			<key>many</key>
+			<string>عرض %lld يومًا سابقًا</string>
+			<key>other</key>
+			<string>عرض %lld يوم سابق</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

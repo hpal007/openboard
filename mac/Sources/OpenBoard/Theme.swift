@@ -97,10 +97,10 @@ extension TaskKind {
 
     var title: String {
         switch self {
-        case .task: "Task"
-        case .feature: "Feature"
-        case .improvement: "Improvement"
-        case .bug: "Bug"
+        case .task: String(localized: "Task")
+        case .feature: String(localized: "Feature")
+        case .improvement: String(localized: "Improvement")
+        case .bug: String(localized: "Bug")
         }
     }
 
@@ -145,10 +145,10 @@ extension AgentSession {
 
     var title: String {
         switch self {
-        case .none: "None"
-        case .working: "Working"
-        case .blocked: "Blocked"
-        case .idle: "Idle"
+        case .none: String(localized: "None")
+        case .working: String(localized: "Working")
+        case .blocked: String(localized: "Blocked")
+        case .idle: String(localized: "Idle")
         }
     }
 
@@ -180,11 +180,11 @@ extension Priority {
 
     var title: String {
         switch self {
-        case .urgent: "Urgent"
-        case .high: "High"
-        case .medium: "Medium"
-        case .low: "Low"
-        case .noPriority: "No priority"
+        case .urgent: String(localized: "Urgent")
+        case .high: String(localized: "High")
+        case .medium: String(localized: "Medium")
+        case .low: String(localized: "Low")
+        case .noPriority: String(localized: "No priority")
         }
     }
 }
@@ -294,11 +294,15 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
     func body(content: Content) -> some View {
         switch style ?? interfaceStyle {
         case .glass:
+            #if canImport(SwiftUI, _version: 7.0)
             if #available(macOS 26, *) {
                 content.glassEffect(Glass.regular.tint(tint).interactive(isInteractive), in: shape)
             } else {
                 content.background(.regularMaterial, in: shape)
             }
+            #else
+            content.background(.regularMaterial, in: shape)
+            #endif
         case .solid:
             // The hairline is the rim of a second fill, not a stroke: a cached window image
             // (`tools/snap.sh`) draws a stroked capsule's curves fainter than its straight runs.
@@ -406,7 +410,7 @@ struct GlassDatePicker: View {
             isPicking = true
         } label: {
             HStack(spacing: 5) {
-                Text(day.map(Day.label(for:)) ?? "None")
+                Text(day.map(Day.label(for:)) ?? String(localized: "None"))
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 8, weight: .bold))
                     .foregroundStyle(.secondary)

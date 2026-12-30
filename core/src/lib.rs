@@ -1,3 +1,4 @@
+#[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();
 
 pub mod agent;
@@ -24,14 +25,14 @@ pub use error::CoreError;
 pub use git::{CommitDetails, GitCommit};
 pub use model::{
     AgentSession, Attachment, Cycle, ItemLink, Lane, LinkKind, Module, NewProject, OutsideLink, Pin, PinKind, Priority,
-    Project, SwimlaneMove, TaskChange, TaskItem, TaskKind, TaskLabel, TaskStatus, ThemeMode,
+    Project, SwimlaneMove, TaskChange, TaskItem, TaskKind, TaskLabel, TaskStatus, ThemeMode, TimeEntry,
 };
 pub use search::SearchResults;
 pub use store::ProjectStore;
 pub use transfer::{BundleSummary, ImportMode, ImportSummary};
 
 /// The `openboard` command, for the app's executable when it starts under that name.
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn run_command_line(arguments: Vec<String>) -> i32 {
     cli::run(arguments)
 }

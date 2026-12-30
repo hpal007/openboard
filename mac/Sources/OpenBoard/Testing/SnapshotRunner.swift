@@ -52,6 +52,10 @@ enum SnapshotRunner {
             NSApp.terminate(nil)
             return
         }
+        if ProcessInfo.processInfo.environment["APP_SNAPSHOT_PANEL"] == "1" {
+            await checkSearchPanel(model: model, window: window, output: output)
+            exit(failures == 0 ? 0 : 1)
+        }
         if ProcessInfo.processInfo.environment["APP_SNAPSHOT_TIP"] == "1" {
             await openSettings()
             await checkInfoTip(model: model, window: window, output: output)
@@ -62,6 +66,14 @@ enum SnapshotRunner {
             NSApp.terminate(nil)
             return
         }
+
+        let labelMenuOnly = ProcessInfo.processInfo.environment["APP_SNAPSHOT_LABEL_MENU"] == "1"
+        if let project = model.spaceProject, let label = model.labels(forProject: project.id).first {
+            await RightClickProbe.checkLabelMenu(window, labelID: label.id)
+        } else if labelMenuOnly {
+            fail("LABELMENU needs a project with labels")
+        }
+        if labelMenuOnly { exit(failures == 0 ? 0 : 1) }
 
         var pages = [SnapshotPage(name: "home", destination: .home)]
         if let project = model.projects.first {
@@ -114,6 +126,7 @@ enum SnapshotRunner {
         await checkMouseButtons(model: model)
         await checkNewProject(model: model, window: window, output: output)
         await checkSearch(model: model, window: window, output: output)
+        await checkSearchPanel(model: model, window: window, output: output)
         model.defaults.set(WorkLayout.kanban.rawValue, forKey: SettingKey.workLayout)
         await checkDrops(model: model, window: window, output: output)
         await checkShortcuts(model: model, window: window)
@@ -663,7 +676,7 @@ enum SnapshotRunner {
         try? await Task.sleep(for: .milliseconds(600))
         model.searchQuery = "frame width"
         try? await Task.sleep(for: .milliseconds(400))
-        (window.firstResponder as? NSTextView)?.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        (searchPanel(of: window)?.firstResponder as? NSTextView)?.doCommand(by: #selector(NSResponder.insertNewline(_:)))
         try? await Task.sleep(for: .milliseconds(900))
         let settings = NSApp.windows.first { $0 !== window && $0.isVisible && $0.canBecomeKey }
         log("SETTINGS ⌘K 'frame width', Return -> search open \(model.isSearching), settings window \(settings != nil), pane \(model.defaults.string(forKey: SettingKey.settingsTab) ?? "-"), revealed \(model.revealedSetting ?? "-")")
@@ -740,7 +753,7 @@ enum SnapshotRunner {
         try? await Task.sleep(for: .milliseconds(400))
         press("k", [.command])
         try? await Task.sleep(for: .milliseconds(600))
-        log("SEARCH open: \(model.isSearching), first responder: \(window.firstResponder.map { "\(type(of: $0))" } ?? "none")")
+        log("SEARCH open: \(model.isSearching), first responder: \(searchPanel(of: window)?.firstResponder.map { "\(type(of: $0))" } ?? "none")")
         for (index, query) in ["about", "READ-3", "page about", "movers", "sprint", "launch content"].enumerated() {
             model.searchQuery = query
             try? await Task.sleep(for: .milliseconds(400))
@@ -760,6 +773,83 @@ enum SnapshotRunner {
         capture(window, to: output.appending(path: "search-results-dark.png"))
         NSApp.appearance = NSAppearance(named: .aqua)
         model.isSearching = false
+        try? await Task.sleep(for: .milliseconds(300))
+    }
+
+    /// Drags the ⌘K panel: it opens centered, keeps a place, snaps back near the center, and shows all its
+    /// results below a short window. Logs `PANEL` lines and saves `search-panel-*.png`.
+    static func checkSearchPanel(model: AppModel, window: NSWindow, output: URL) async {
+        let frame = window.frame
+        // Above other apps: SwiftUI stops updating a window they cover, and the checks would read an old place.
+        let level = window.level
+        window.level = .floating
+        defer { window.level = level }
+        model.defaults.removeObject(forKey: SettingKey.searchPanelOffset)
+        func open(_ query: String = "") async -> (panel: SearchPanel, controller: SearchPanelController)? {
+            model.isSearching = true
+            model.searchQuery = query
+            try? await Task.sleep(for: .milliseconds(500))
+            guard let panel = searchPanel(of: window), let controller = SearchPanelController.current else {
+                fail("PANEL ⌘K has no window of its own")
+                return nil
+            }
+            return (panel, controller)
+        }
+        func close() async {
+            model.isSearching = false
+            try? await Task.sleep(for: .milliseconds(400))
+        }
+        /// The card's center and top from the window's center and top.
+        func place(_ panel: NSWindow) -> CGSize {
+            CGSize(width: panel.frame.midX - window.frame.midX, height: window.frame.maxY - (panel.frame.maxY - SearchPanelController.margin))
+        }
+        func check(_ name: String, _ isRight: Bool, _ detail: String) {
+            if isRight { log("PANEL \(name): \(detail)") } else { fail("PANEL \(name): \(detail)") }
+        }
+
+        guard let first = await open() else { return }
+        let home = place(first.panel)
+        check("opens centered", abs(home.width) <= 1, "\(home), key \(first.panel.isKeyWindow), main \(window.isMainWindow)")
+        capture(window, to: output.appending(path: "search-panel-centered.png"))
+        first.controller.drag(to: CGSize(width: 150, height: -90))
+        first.controller.endDrag()
+        let dragged = place(first.panel)
+        check("dragged", abs(dragged.width - home.width - 150) <= 1 && abs(dragged.height - home.height - 90) <= 1, "\(dragged)")
+        await close()
+        check("closed", searchPanel(of: window) == nil && (window.isKeyWindow || !NSApp.isActive), "window key \(window.isKeyWindow), app in front \(NSApp.isActive)")
+
+        guard let second = await open() else { return }
+        check("opens where it was left", place(second.panel) == dragged, "\(place(second.panel))")
+        second.controller.drag(to: CGSize(width: 11, height: -200))
+        check("snaps sideways only", abs(place(second.panel).width) <= 1 && place(second.panel).height > home.height + 100, "\(place(second.panel))")
+        second.controller.drag(to: CGSize(width: -9, height: 8))
+        second.controller.endDrag()
+        check("snaps to the center", place(second.panel) == home, "\(place(second.panel))")
+        second.controller.drag(to: CGSize(width: 5000, height: 5000))
+        check("stays over the window", window.frame.contains(CGPoint(x: second.panel.frame.maxX - SearchPanelController.margin - 1, y: second.panel.frame.maxY - SearchPanelController.margin - 1)), "\(place(second.panel))")
+        await close()
+
+        // A short window high on the screen: the results hang below it.
+        window.setFrame(NSRect(x: frame.minX, y: (window.screen ?? NSScreen.main!).visibleFrame.maxY - 330, width: 900, height: 330), display: true)
+        guard let third = await open("a") else { return }
+        let bottom = third.controller.cardFrame.minY
+        check("results reach below a short window", bottom < window.frame.minY - 50, "\(Int(window.frame.minY - bottom)) pt below, card \(Int(third.controller.cardFrame.height)) pt tall")
+        capture(window, to: output.appending(path: "search-panel-below.png"))
+        await close()
+        // At the bottom of the screen the panel moves up to fit, and back for a short list.
+        let screen = (window.screen ?? NSScreen.main!).visibleFrame
+        window.setFrame(NSRect(x: frame.minX, y: screen.minY, width: 900, height: 330), display: true)
+        guard let fourth = await open("zzzz") else { return }
+        let short = fourth.controller.cardFrame
+        model.searchQuery = "a"
+        try? await Task.sleep(for: .milliseconds(400))
+        let long = fourth.controller.cardFrame
+        check("moves up at the screen's edge", long.minY >= screen.minY - 1 && long.maxY > short.maxY, "top \(Int(short.maxY)) to \(Int(long.maxY)), bottom \(Int(long.minY)), screen \(Int(screen.minY))")
+        model.searchQuery = "zzzz"
+        try? await Task.sleep(for: .milliseconds(400))
+        check("moves back", fourth.controller.cardFrame == short, "top \(Int(fourth.controller.cardFrame.maxY))")
+        await close()
+        window.setFrame(frame, display: true)
         try? await Task.sleep(for: .milliseconds(300))
     }
 
@@ -1776,11 +1866,39 @@ enum SnapshotRunner {
         model.tasks.first { $0.status == .doing } ?? model.tasks.first
     }
 
+    /// ⌘K's own window, while it's open over the main one.
+    static func searchPanel(of window: NSWindow) -> SearchPanel? {
+        window.childWindows?.compactMap { $0 as? SearchPanel }.first
+    }
+
+    /// The main window's image with the ⌘K panel over it, taller when the panel hangs below the window.
+    private static func add(_ panel: NSWindow, to main: NSBitmapImageRep, of window: NSWindow) -> NSBitmapImageRep? {
+        guard let content = panel.contentView, let image = content.bitmapImageRepForCachingDisplay(in: content.bounds) else { return nil }
+        content.cacheDisplay(in: content.bounds, to: image)
+        let below = max(0, window.frame.minY - panel.frame.minY)
+        let scale = Double(main.pixelsWide) / window.frame.width
+        let size = NSSize(width: window.frame.width, height: window.frame.height + below)
+        guard let both = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: main.pixelsWide, pixelsHigh: Int(size.height * scale), bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+        else { return nil }
+        both.size = size
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: both)
+        main.draw(in: NSRect(x: 0, y: below, width: size.width, height: window.frame.height))
+        image.draw(in: NSRect(x: panel.frame.minX - window.frame.minX, y: panel.frame.minY - window.frame.minY + below,
+                              width: panel.frame.width, height: panel.frame.height),
+                   from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        return both
+    }
+
     static func capture(_ window: NSWindow, to url: URL) {
         guard let view = window.contentView?.superview ?? window.contentView,
-              let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)
+              var bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)
         else { return }
         view.cacheDisplay(in: view.bounds, to: bitmap)
+        if let panel = searchPanel(of: window), let both = add(panel, to: bitmap, of: window) { bitmap = both }
         do {
             try bitmap.representation(using: .png, properties: [:])?.write(to: url)
             log("SNAPSHOT \(url.path)")
@@ -1800,6 +1918,29 @@ enum SnapshotRunner {
         while let current = view { chain.append("\(type(of: current)) \(Int(current.frame.minY)),\(Int(current.frame.height))\(current.isFlipped ? "f" : "")"); view = current.superview }
         log("WINDOW chain \(chain.joined(separator: " < "))")
         log("WINDOW \(step): close button center x \(Int(frame.midX)) y \(Int(height - frame.midY)) from the top left, hidden \(close.isHidden), toolbar \(window.toolbar != nil) style \(window.toolbarStyle.rawValue) restorable \(window.isRestorable)")
+        // All three buttons, on one line and evenly apart: a zoom button out of line once got past this check.
+        let kinds: [(NSWindow.ButtonType, String)] = [(.closeButton, "close"), (.miniaturizeButton, "minimize"), (.zoomButton, "zoom")]
+        let centers = kinds.compactMap { kind, name -> (String, CGPoint)? in
+            guard let button = window.standardWindowButton(kind), let superview = button.superview else { return nil }
+            let frame = superview.convert(button.frame, to: nil)
+            // From the edge the buttons start at: the right one in a right-to-left language.
+            let x = window.windowTitlebarLayoutDirection == .rightToLeft ? window.frame.width - frame.midX : frame.midX
+            return (name, CGPoint(x: x, y: height - frame.midY))
+        }
+        log("WINDOW \(step): " + centers.map { "\($0.0) \(Int($0.1.x)),\(Int($0.1.y))" }.joined(separator: ", "))
+        guard centers.count == kinds.count else { return fail("WINDOW \(step): only \(centers.count) of the window buttons") }
+        // Outside full screen the close button has a place of its own; in full screen AppKit's bar holds them.
+        if !window.styleMask.contains(.fullScreen),
+           abs(centers[0].1.x - TrafficLights.center.x) > 0.5 || abs(centers[0].1.y - TrafficLights.center.y) > 0.5 {
+            fail("WINDOW \(step): the close button is at \(centers[0].1.x),\(centers[0].1.y), not \(TrafficLights.center.x),\(TrafficLights.center.y)")
+        }
+        for index in 1..<centers.count {
+            let (name, center) = centers[index], previous = centers[index - 1].1
+            if abs(center.y - previous.y) > 0.5 { fail("WINDOW \(step): the \(name) button is \(center.y - previous.y) points off the line") }
+            if abs(center.x - previous.x - TrafficLights.spacing) > 0.5 {
+                fail("WINDOW \(step): the \(name) button is \(center.x - previous.x) points from the one before, not \(TrafficLights.spacing)")
+            }
+        }
     }
 
     static func log(_ line: String) {

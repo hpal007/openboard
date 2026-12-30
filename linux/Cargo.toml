@@ -11,7 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 gtk4 = { version = "0.11.5", features = ["v4_12"] }
-openboard-core = { path = "../core" }
+openboard-core = { path = "../core", default-features = false }
 
 [profile.release]
 codegen-units = 1

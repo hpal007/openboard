@@ -18,6 +18,7 @@ public static class DataTransfer
 
     private static async Task Save(MainWindow shell, Window? owner, string name, Func<string?> json)
     {
+        if (shell.IsClosing) return;
         string? path = TestFile(shell);
         if (path is null)
         {
@@ -27,7 +28,7 @@ public static class DataTransfer
             var file = await picker.PickSaveFileAsync();
             path = file?.Path;
         }
-        if (path is null || json() is not { } text) return;
+        if (shell.IsClosing || path is null || json() is not { } text) return;
         try
         {
             var temp = path + ".tmp";
@@ -36,7 +37,7 @@ public static class DataTransfer
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            shell.ShowError(error.Message);
+            if (!shell.IsClosing) shell.ShowError(error.Message);
         }
     }
 
@@ -45,6 +46,7 @@ public static class DataTransfer
 
     public static async Task Import(MainWindow shell, Window? owner = null)
     {
+        if (shell.IsClosing) return;
         string? path = TestFile(shell);
         if (path is null)
         {
@@ -54,7 +56,7 @@ public static class DataTransfer
             var file = await picker.PickSingleFileAsync();
             path = file?.Path;
         }
-        if (path is null) return;
+        if (shell.IsClosing || path is null) return;
         string json;
         try
         {
@@ -62,24 +64,27 @@ public static class DataTransfer
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            shell.ShowError(error.Message);
+            if (!shell.IsClosing) shell.ShowError(error.Message);
             return;
         }
+        if (shell.IsClosing) return;
+        using var _ = shell.HideOwnedSecondary();
         shell.Activate();
         var question = new ContentDialog
         {
-            Title = $"Import “{Path.GetFileName(path)}”?",
+            Title = L10n.Format("Transfer_ImportQuestionTitle", L10n.Ltr(Path.GetFileName(path))),
             Content = new TextBlock
             {
-                Text = "Merge adds the file’s projects and tasks and updates the ones you already have. Replace All deletes your current data first.",
+                Text = L10n.Get("Transfer_ImportQuestionBody"),
                 TextWrapping = TextWrapping.Wrap,
             },
-            PrimaryButtonText = "Merge",
-            SecondaryButtonText = "Replace All",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L10n.Get("Transfer_Merge"),
+            SecondaryButtonText = L10n.Get("Transfer_ReplaceAll"),
+            CloseButtonText = L10n.Get("Common_Cancel"),
             DefaultButton = ContentDialogButton.Primary,
         }.Id("import-question");
         var answer = await shell.ShowDialog(question);
+        if (shell.IsClosing) return;
         ImportMode? mode = answer switch
         {
             ContentDialogResult.Primary => ImportMode.Merge,
@@ -87,13 +92,14 @@ public static class DataTransfer
             _ => null,
         };
         if (mode is not { } chosen || shell.Model.ImportJson(json, chosen) is not { } summary) return;
+        if (shell.IsClosing) return;
         var missing = shell.Model.RestoreAttachments(path)?.Missing ?? 0;
-        var note = missing > 0 ? $" {Day.Counted(missing, "attached file")} couldn’t be found." : "";
+        var note = missing > 0 ? " " + L10n.Format("Transfer_MissingAttachments", Day.Counted(missing, "attached file")) : "";
         await shell.ShowDialog(new ContentDialog
         {
-            Title = "Import Complete",
-            Content = $"Imported {Day.Counted(summary.Projects, "project")} and {Day.Counted(summary.Tasks, "task")}.{note}",
-            CloseButtonText = "OK",
+            Title = L10n.Get("Transfer_ImportCompleteTitle"),
+            Content = L10n.Format("Transfer_ImportCompleteBody", Day.Counted(summary.Projects, "project"), Day.Counted(summary.Tasks, "task")) + note,
+            CloseButtonText = L10n.Get("Common_OK"),
             DefaultButton = ContentDialogButton.Close,
         }.Id("import-complete"));
     }

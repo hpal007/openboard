@@ -18,7 +18,7 @@ use crate::error::CoreError;
 use crate::feed;
 use crate::model::{
     Cycle, ItemLink, Lane, Module, OutsideLink, Pin, PinKind, Priority, Project, TaskItem, TaskKind, TaskLabel,
-    TaskStatus, normalize_agent,
+    TaskStatus, TimeEntry, normalize_agent,
 };
 
 thread_local! {
@@ -86,7 +86,7 @@ impl Line {
             Some(clock) if clock.device == line.device => {}
             _ => return Err(format!("'{}' is not a clock of device {}.", line.clock, line.device)),
         }
-        if !["project", "lane", "label", "cycle", "module", "task", "pin", "link", "outside"]
+        if !["project", "lane", "label", "cycle", "module", "task", "pin", "link", "outside", "time"]
             .contains(&line.entity.as_str())
         {
             return Err(format!("Unknown kind of item '{}'.", line.entity));
@@ -256,6 +256,7 @@ pub(crate) fn table(entity: &str) -> Result<&'static str, CoreError> {
         "pin" => "pin",
         "link" => "item_link",
         "outside" => "outside_link",
+        "time" => "task_time_entry",
         other => return Err(CoreError::invalid(format!("Unknown kind of item '{other}'."))),
     })
 }
@@ -296,6 +297,17 @@ pub(crate) fn check_outside(conn: &Connection, link: &OutsideLink) -> Result<(),
     let same_task = db::outside_links(conn, Some(&link.task_id), Some(&link.connector))?;
     if same_task.iter().any(|other| other.id != link.id) {
         return Err(CoreError::invalid(format!("This item has a {} link already.", link.connector)));
+    }
+    Ok(())
+}
+
+/// Logged time is over and took some; a running timer stays on the device that started it.
+fn check_time(entry: &TimeEntry) -> Result<(), CoreError> {
+    if entry.ended_at.is_none() {
+        return Err(CoreError::invalid("A running timer stays on its device."));
+    }
+    if entry.seconds <= 0 {
+        return Err(CoreError::invalid("Logged time must be greater than zero."));
     }
     Ok(())
 }
@@ -369,6 +381,12 @@ fn create(conn: &Connection, line: &Line, summary: &mut Summary) -> Result<(), C
             check_outside(conn, &link)?;
             db::write_outside_link(conn, &link)?;
         }
+        "time" => {
+            let entry: TimeEntry = from_value(Value::Object(row), "time entry")?;
+            db::task(conn, &entry.task_id)?;
+            check_time(&entry)?;
+            db::write_time_entry(conn, &entry)?;
+        }
         "pin" => {
             let pin: Pin = from_value(Value::Object(row), "pin")?;
             let entity = match pin.kind {
@@ -387,7 +405,7 @@ fn create(conn: &Connection, line: &Line, summary: &mut Summary) -> Result<(), C
             for field in ["agent", "agent_session", "agent_claim", "label_ids"] {
                 row.remove(field);
             }
-            let task: TaskItem = from_value(Value::Object(row), "task")?;
+            let mut task: TaskItem = from_value(Value::Object(row), "task")?;
             required_name(&task.title, "A task title")?;
             require_project(conn, &task.project_id)?;
             in_project(conn, "lane", &task.lane_id, &task.project_id)?;
@@ -400,6 +418,8 @@ fn create(conn: &Connection, line: &Line, summary: &mut Summary) -> Result<(), C
             if let Some(due) = &task.due_date {
                 crate::model::validate_date(due)?;
             }
+            // A parent that isn't here (deleted for good) doesn't keep the task out.
+            task.parent_id = task.parent_id.filter(|id| in_project(conn, "task", id, &task.project_id).is_ok());
             let task = task.with_status(lane.status);
             db::write_task(conn, &task)?;
             db::sync_next_number(conn, &task.project_id)?;
@@ -513,9 +533,70 @@ pub(crate) fn set(conn: &Connection, line: &Line, summary: &mut Summary) -> Resu
             check_outside(conn, &link)?;
             db::write_outside_link(conn, &link)?;
         }
+        "time" => {
+            let saved = db::time_entry(conn, &line.entity_id)?;
+            let entry: TimeEntry = with_field(&saved, &line.field, &line.new, "time entry")?;
+            if entry.task_id != saved.task_id {
+                return Err(CoreError::invalid("A time entry stays with its item."));
+            }
+            check_time(&entry)?;
+            db::write_time_entry(conn, &entry)?;
+        }
         other => return Err(CoreError::invalid(format!("Unknown kind of item '{other}'."))),
     }
-    record(conn, line, "applied", shown, "")
+    record(conn, line, "applied", shown, "")?;
+    if line.entity == "task" && line.field == "parent_id" {
+        settle_parents(conn, line)?;
+    }
+    Ok(())
+}
+
+/// Two devices can each make one item the parent of the other. Together that's a loop, which no edit
+/// could leave again, so the oldest parent in it goes: the same one on every device, and History says so.
+fn settle_parents(conn: &Connection, line: &Line) -> Result<(), CoreError> {
+    let mut chain: Vec<TaskItem> = Vec::new();
+    let mut next = Some(line.entity_id.clone());
+    while let Some(id) = next {
+        if chain.iter().any(|task| task.id == id) {
+            break;
+        }
+        let task = db::task(conn, &id)?;
+        next = task.parent_id.clone();
+        chain.push(task);
+        if next.as_ref() == Some(&line.entity_id) {
+            let clock = |task: &TaskItem| match task.id == line.entity_id {
+                true => Ok(line.clock.clone()),
+                false => feed::current_clock(conn, "task", &task.id, "parent_id"),
+            };
+            let mut oldest = (clock(&chain[0])?, 0);
+            for (index, task) in chain.iter().enumerate().skip(1) {
+                oldest = oldest.min((clock(task)?, index));
+            }
+            let task = chain.swap_remove(oldest.1);
+            let shown = task_key(conn, task.parent_id.as_deref().unwrap_or_default());
+            // A change of this device's own: it goes out through the feed like any edit.
+            db::upsert_task(conn, &TaskItem { parent_id: None, ..task.clone() })?;
+            if !QUIET.with(std::cell::Cell::get) {
+                conn.prepare_cached(
+                    "INSERT INTO task_change (task_id, at, field, old_value, new_value, outcome, old_raw, new_raw, reason)
+                     VALUES (?1, ?2, 'parent', ?3, '', 'cleared', ?4, 'null',
+                             'Two devices made these items parents of each other.')",
+                )?
+                .execute(params![task.id, db::now_millis(), shown, json!(task.parent_id).to_string()])?;
+            }
+            break;
+        }
+    }
+    Ok(())
+}
+
+/// `WEB-12` for a task's id, or nothing when it isn't here.
+fn task_key(conn: &Connection, id: &str) -> String {
+    let key = || -> Result<String, CoreError> {
+        let task = db::task(conn, id)?;
+        Ok(format!("{}-{}", db::project(conn, &task.project_id)?.key, task.number))
+    };
+    key().unwrap_or_default()
 }
 
 fn set_task(conn: &Connection, line: &Line, summary: &mut Summary) -> Result<(), CoreError> {
@@ -543,6 +624,14 @@ fn set_task(conn: &Connection, line: &Line, summary: &mut Summary) -> Result<(),
     for (entity, id) in [("module", &task.module_id), ("cycle", &task.cycle_id)] {
         if let Some(id) = id {
             in_project(conn, entity, id, &task.project_id)?;
+        }
+    }
+    if line.field == "parent_id"
+        && let Some(id) = &task.parent_id
+    {
+        in_project(conn, "task", id, &task.project_id)?;
+        if *id == task.id {
+            return Err(CoreError::invalid("A work item cannot be its own parent."));
         }
     }
     let lane = if line.field == "lane_id" {
@@ -697,6 +786,7 @@ pub(crate) fn shown(conn: &Connection, line: &Line) -> Result<Shown, CoreError> 
             "lane_id" => db::lane(conn, id).map(|lane| lane.name).unwrap_or_default(),
             "module_id" => db::module(conn, id).map(|module| module.name).unwrap_or_default(),
             "cycle_id" => db::cycle(conn, id).map(|cycle| cycle.name).unwrap_or_default(),
+            "parent_id" => task_key(conn, id),
             "priority" => {
                 serde_json::from_value::<Priority>(value.clone()).map(|p| p.display().to_string()).unwrap_or_default()
             }
@@ -723,6 +813,7 @@ pub(crate) fn shown(conn: &Connection, line: &Line) -> Result<Shown, CoreError> 
         "due_date" => "due date",
         "module_id" => "module",
         "cycle_id" => "cycle",
+        "parent_id" => "parent",
         "label_ids" => "labels",
         "commit_id" => "commit ID",
         "commit_date" => "commit date",
@@ -753,6 +844,7 @@ fn row_map(conn: &Connection, entity: &str, id: &str) -> Result<Map<String, Valu
         "task" => to_map(&db::task(conn, id)?),
         "link" => to_map(&db::item_link(conn, id)?),
         "outside" => to_map(&db::outside_link(conn, id)?),
+        "time" => to_map(&db::time_entry(conn, id)?),
         _ => Map::new(),
     })
 }
@@ -1085,6 +1177,156 @@ mod tests {
         let summary = c.apply_changes(&[loop_back]).unwrap();
         assert_eq!(summary.refused, 1, "{summary:?}");
         assert!(summary.refusals[0].reason.contains("cycle"), "{summary:?}");
+    }
+
+    #[test]
+    fn parents_sync_and_a_loop_loses_its_oldest_parent_on_both_devices() {
+        let (a, b) = (store(), store());
+        let project = a.create_project("Web".into()).unwrap();
+        let todo = lane(&a, &project, TaskStatus::Todo).id;
+        let make = |title: &str| a.create_task(todo.clone(), title.into(), false).unwrap().id;
+        let (one, two, three) = (make("One"), make("Two"), make("Three"));
+        let task = |store: &ProjectStore, id: &str| {
+            store.tasks(project.id.clone()).unwrap().into_iter().find(|task| task.id == id).unwrap()
+        };
+        let put = |store: &ProjectStore, id: &str, parent: &str| {
+            tick();
+            store.update_task(TaskItem { parent_id: Some(parent.into()), ..task(store, id) }).unwrap();
+        };
+        sync(&a, &b);
+
+        // One parent comes over, and History names it the way people see it.
+        put(&a, &one, &two);
+        assert_eq!(sync(&a, &b).refused, 0);
+        assert_eq!(task(&b, &one).parent_id.as_ref(), Some(&two));
+        assert!(history(&b, &one).iter().any(|(field, new, _, _)| field == "parent" && new == "WEB-2"));
+
+        // Each device closes the loop from its side: two under three here, three under one there.
+        put(&a, &two, &three);
+        put(&b, &three, &one);
+        let to_b = sync(&a, &b);
+        assert_eq!(to_b.refused, 0, "{to_b:?}");
+        for (from, to) in [(&b, &a), (&a, &b), (&b, &a)] {
+            tick();
+            assert_eq!(sync(from, to).refused, 0);
+        }
+        for store in [&a, &b] {
+            assert_eq!(task(store, &one).parent_id, None, "the oldest one goes");
+            assert_eq!(task(store, &two).parent_id.as_ref(), Some(&three));
+            assert_eq!(task(store, &three).parent_id.as_ref(), Some(&one));
+            assert!(
+                history(store, &one).iter().any(|(field, _, outcome, _)| field == "parent" && outcome == "cleared")
+            );
+            // Nothing is stuck: every item still takes an edit.
+            for id in [&one, &two, &three] {
+                store.update_task(TaskItem { notes: "Fine".into(), ..task(store, id) }).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn a_parent_deleted_for_good_leaves_its_children_on_every_device() {
+        let (a, b) = (store(), store());
+        let project = a.create_project("Web".into()).unwrap();
+        let todo = lane(&a, &project, TaskStatus::Todo).id;
+        let parent = a.create_task(todo.clone(), "Parent".into(), false).unwrap();
+        a.create_task_with_parent(todo, "Child".into(), false, Some(parent.id.clone())).unwrap();
+        sync(&a, &b);
+        tick();
+        a.delete_task(parent.id).unwrap();
+        assert_eq!(sync(&a, &b).refused, 0);
+        for store in [&a, &b, &{
+            let late = self::store();
+            sync(&a, &late);
+            late
+        }] {
+            let child =
+                store.tasks(project.id.clone()).unwrap().into_iter().find(|task| task.title == "Child").unwrap();
+            assert_eq!(child.parent_id, None);
+        }
+    }
+
+    #[test]
+    fn logged_time_syncs_and_a_running_timer_stays_home() {
+        let (a, b) = (store(), store());
+        let project = a.create_project("Web".into()).unwrap();
+        let task = a.create_task(lane(&a, &project, TaskStatus::Todo).id, "Task".into(), false).unwrap();
+        let entry = a.log_time(task.id.clone(), 90, "Hero".into()).unwrap();
+        sync(&a, &b);
+        let times = |store: &ProjectStore| store.time_entries(task.id.clone()).unwrap();
+        assert_eq!(times(&b), std::slice::from_ref(&entry));
+
+        // Both devices can time the same task; each hears of the other's time once it's over.
+        a.start_timer(task.id.clone(), String::new()).unwrap();
+        b.start_timer(task.id.clone(), String::new()).unwrap();
+        assert_eq!(sync(&a, &b).applied, 0);
+        a.stop_timer(task.id.clone()).unwrap();
+        assert_eq!(sync(&a, &b).applied, 1);
+        assert_eq!((times(&a).len(), times(&b).len()), (2, 3));
+
+        // Finishing the task there stops the timer here, and that time goes back.
+        tick();
+        a.move_task(task.id.clone(), lane(&a, &project, TaskStatus::Done).id, 0).unwrap();
+        sync(&a, &b);
+        assert!(times(&b).iter().all(|entry| entry.ended_at.is_some()));
+        assert_eq!(sync(&b, &a).refused, 0);
+        assert_eq!(times(&a), times(&b));
+
+        // An edit (a file brought in again) and a delete go over too.
+        let mut file: Value = serde_json::from_str(&a.export_json().unwrap()).unwrap();
+        for item in file["time_entries"].as_array_mut().unwrap() {
+            item["note"] = json!("Fixed");
+        }
+        tick();
+        a.import_json(file.to_string(), crate::transfer::ImportMode::Merge).unwrap();
+        a.delete_time_entry(entry.id.clone()).unwrap();
+        assert_eq!(sync(&a, &b).refused, 0);
+        assert_eq!(times(&a), times(&b));
+        assert!(times(&b).iter().all(|item| item.note == "Fixed" && item.id != entry.id));
+
+        // Bringing the deleted one back, from the copy History kept, goes over as well.
+        tick();
+        let deleted: i64 = a
+            .connection()
+            .query_row(
+                "SELECT seq FROM entity_change WHERE entity = 'time' AND entity_id = ?1 AND field = 'deleted'",
+                [&entry.id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        a.restore_change(format!("e{deleted}")).unwrap();
+        assert_eq!(sync(&a, &b).refused, 0);
+        assert!(times(&a).iter().any(|item| item.id == entry.id && item.seconds == 90));
+        assert_eq!(times(&a), times(&b));
+
+        // A replacing file with an entry nobody can use deletes that entry on both.
+        let mut file: Value = serde_json::from_str(&a.export_json().unwrap()).unwrap();
+        for item in file["time_entries"].as_array_mut().unwrap() {
+            if item["id"] == *entry.id {
+                item["seconds"] = json!(0);
+            }
+        }
+        tick();
+        a.import_json(file.to_string(), crate::transfer::ImportMode::Replace).unwrap();
+        assert_eq!(sync(&a, &b).refused, 0);
+        assert!(times(&a).iter().all(|item| item.id != entry.id));
+        assert_eq!(times(&a), times(&b));
+
+        // No line starts a timer here, empties an entry, or moves it to another item.
+        for (field, new, reason) in [
+            ("ended_at", Value::Null, "running timer"),
+            ("seconds", json!(0), "greater than zero"),
+            ("task_id", json!("other"), "stays with its item"),
+        ] {
+            let clock = Clock { wall: db::now_millis() + 1000, counter: 0, device: "dddddddddddddddd".into() };
+            let line = json!({
+                "id": format!("dddddddddddddddd:{field}"), "clock": clock.to_string(), "at": 0, "device": "dddddddddddddddd",
+                "actor": "test", "entity": "time", "entity_id": times(&b)[0].id, "project_id": project.id,
+                "op": "set", "field": field, "old": null, "new": new,
+            });
+            let summary = b.apply_changes(&[line]).unwrap();
+            assert!(summary.refusals[0].reason.contains(reason), "{field}: {summary:?}");
+        }
     }
 
     #[test]

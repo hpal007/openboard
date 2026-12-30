@@ -13,7 +13,7 @@ internal sealed class RecoveryWindow : Window
 
     public RecoveryWindow(AppSettings settings)
     {
-        Title = "OpenBoard";
+        Title = L10n.Get("Common_AppName");
         ExtendsContentIntoTitleBar = true;
         AppIcon.Apply(this, settings);
         AppWindow.TitleBar.ButtonForegroundColor = Ui.TextPrimaryColor;
@@ -24,6 +24,7 @@ internal sealed class RecoveryWindow : Window
         var drag = new Grid { Background = Ui.Transparent, Children = { title } };
         var root = Ui.Rows("42,*", drag, page);
         root.Background = Ui.SolidBase;
+        root.FlowDirection = L10n.IsRtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         root.RequestedTheme = Ui.IsDark ? ElementTheme.Dark : ElementTheme.Light;
         Content = root;
         SetTitleBar(drag);
@@ -49,7 +50,7 @@ internal sealed class RecoveryWindow : Window
             Child = Ui.Icon("\uE7BA", 23, Ui.HexBrush(amber)),
         };
         var heading = Ui.Columns("auto,*", warning,
-            Ui.Text(retried ? "Still unable to open your data" : "Can’t open your data", 23, FontWeights.SemiBold, wrap: true));
+            Ui.Text(L10n.Get(retried ? "Recovery_TitleAgain" : "Recovery_Title"), 23, FontWeights.SemiBold, wrap: true));
         heading.ColumnSpacing = 14;
         var hint = Recovery.Hint(error.Message);
         var file = Path.GetFullPath(path);
@@ -58,18 +59,18 @@ internal sealed class RecoveryWindow : Window
         var feedback = Ui.Text("", 13, wrap: true);
         feedback.Visibility = Visibility.Collapsed;
         var folders = Ui.Column(4,
-            Folder(feedback, "\uE8A5", Path.GetFileName(file), directory, "Open folder", directory),
-            Folder(feedback, "\uE81C", "Backups", Directory.Exists(backups) ? "Browse saved copies" : "Backup folder unavailable",
-                "View backups", backups));
-        var message = Ui.Text($"{error.Message}\n{file}", 13, wrap: true);
+            Folder(feedback, "\uE8A5", L10n.Ltr(Path.GetFileName(file)), L10n.Ltr(directory), L10n.Get("Recovery_OpenFolder"), directory),
+            Folder(feedback, "\uE81C", L10n.Get("Settings_Section_Backups"), L10n.Get(Directory.Exists(backups) ? "Recovery_BrowseCopies" : "Recovery_NoBackups"),
+                L10n.Get("Recovery_ViewBackups"), backups));
+        var message = Ui.Text($"{error.Message}\n{L10n.Ltr(file)}", 13, wrap: true);
         message.IsTextSelectionEnabled = true;
         var details = new Expander
         {
-            Header = "Technical details", Content = message,
+            Header = L10n.Get("Recovery_Details"), Content = message,
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
-        var again = Ui.Button("Retry", retry, accent: true, glyph: "\uE72C").Id("startup-retry");
-        var close = Ui.Button("Close", Close);
+        var again = Ui.Button(L10n.Get("Recovery_Retry"), retry, accent: true, glyph: "\uE72C").Id("startup-retry");
+        var close = Ui.Button(L10n.Get("Common_Close"), Close);
         close.MinWidth = again.MinWidth = 100;
         var actions = Ui.Row(8, close, again);
         actions.HorizontalAlignment = HorizontalAlignment.Right;

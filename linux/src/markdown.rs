@@ -12,6 +12,8 @@ use gtk::prelude::*;
 use gtk::{gdk, glib, pango};
 use gtk4 as gtk;
 
+use crate::l10n::tr;
+
 /// A styled run of one line: first character, one past the last, and the tag's name.
 type Span = (usize, usize, &'static str);
 
@@ -239,10 +241,10 @@ fn toggle_mark(buffer: &gtk::TextBuffer, mark: &str) {
 
 /// Makes a text view a Markdown editor.
 pub fn attach(view: &gtk::TextView) -> gtk::Button {
-    let button = gtk::Button::with_label("Copy code");
+    let button = gtk::Button::with_label(tr!("Copy code"));
     button.add_css_class("ob-pill");
     button.set_focus_on_click(false);
-    button.set_tooltip_text(Some("Copy the code block at the cursor (Ctrl+Shift+C)"));
+    button.set_tooltip_text(Some(tr!("Copy the code block at the cursor (Ctrl+Shift+C)")));
     let weak = view.downgrade();
     button.connect_clicked(move |_| {
         if let Some(view) = weak.upgrade() {
@@ -383,7 +385,7 @@ pub fn attach(view: &gtk::TextView) -> gtk::Button {
         }
     });
     view.add_controller(click);
-    view.set_tooltip_text(Some("Ctrl+click a link to open it"));
+    view.set_tooltip_text(Some(tr!("Ctrl+click a link to open it")));
     refresh();
     button
 }

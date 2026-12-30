@@ -28,7 +28,7 @@ struct NewTaskSheet: View {
     private var isEditing: Bool { draft.editingTaskID != nil }
 
     private var heading: String {
-        guard let id = draft.editingTaskID, let task = model.tasks.first(where: { $0.id == id }) else { return "New work item" }
+        guard let id = draft.editingTaskID, let task = model.tasks.first(where: { $0.id == id }) else { return String(localized: "New work item") }
         return model.identifier(of: task)
     }
 
@@ -39,7 +39,7 @@ struct NewTaskSheet: View {
                 if let project = model.project(withID: draft.projectID) {
                     ProjectTile(icon: project.icon, size: 18)
                     Text(project.name).foregroundStyle(.secondary)
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(.tertiary)
                 }
@@ -53,11 +53,11 @@ struct NewTaskSheet: View {
                 .focused($focused, equals: .title)
                 .lineLimit(1...3)
                 .onSubmit(finish)
-            MarkdownEditor(text: $draft.notes, placeholder: "Add a description…", minHeight: 220, maxHeight: 460)
+            MarkdownEditor(text: $draft.notes, placeholder: String(localized: "Add a description…"), minHeight: 220, maxHeight: 460)
 
             FlowLayout(spacing: 6) {
                 PropertyMenu(symbol: lanes.first { $0.id == draft.laneID }?.status.symbol ?? "circle",
-                             title: lanes.first { $0.id == draft.laneID }?.name ?? "Status") {
+                             title: lanes.first { $0.id == draft.laneID }?.name ?? String(localized: "Status")) {
                     Picker("Status", selection: $draft.laneID) {
                         ForEach(lanes, id: \.id) { Label($0.name, systemImage: $0.status.symbol).tag($0.id) }
                     }
@@ -69,7 +69,7 @@ struct NewTaskSheet: View {
                     }
                     .pickerStyle(.inline)
                 }
-                PropertyMenu(symbol: "cellularbars", title: draft.priority == .noPriority ? "Priority" : draft.priority.title) {
+                PropertyMenu(symbol: "cellularbars", title: draft.priority == .noPriority ? String(localized: "Priority") : draft.priority.title) {
                     Picker("Priority", selection: $draft.priority) {
                         ForEach(Priority.all, id: \.self) { Text($0.title).tag($0) }
                     }
@@ -86,7 +86,7 @@ struct NewTaskSheet: View {
                         ))
                     }
                 }
-                PropertyMenu(symbol: "calendar", title: draft.dueDate.map(Day.label(for:)) ?? "Due date") {
+                PropertyMenu(symbol: "calendar", title: draft.dueDate.map(Day.label(for:)) ?? String(localized: "Due date")) {
                     Button("Today") { draft.dueDate = Day.today }
                     Button("Tomorrow") { draft.dueDate = Day.string(daysFromToday: 1) }
                     Button("In a week") { draft.dueDate = Day.string(daysFromToday: 7) }
@@ -97,7 +97,7 @@ struct NewTaskSheet: View {
                     }
                 }
                 if !modules.isEmpty {
-                    PropertyMenu(symbol: "shippingbox", title: modules.first { $0.id == draft.moduleID }?.name ?? "Module") {
+                    PropertyMenu(symbol: "shippingbox", title: modules.first { $0.id == draft.moduleID }?.name ?? String(localized: "Module")) {
                         Picker("Module", selection: $draft.moduleID) {
                             Text("No module").tag(String?.none)
                             ForEach(modules, id: \.id) { Text($0.name).tag(Optional($0.id)) }
@@ -135,9 +135,9 @@ struct NewTaskSheet: View {
     private var labelSummary: String {
         let chosen = labels.filter { draft.labelIDs.contains($0.id) }
         switch chosen.count {
-        case 0: return "Labels"
+        case 0: return String(localized: "Labels")
         case 1: return chosen[0].name
-        default: return "\(chosen.count) labels"
+        default: return String(localized: "\(chosen.count) labels")
         }
     }
 

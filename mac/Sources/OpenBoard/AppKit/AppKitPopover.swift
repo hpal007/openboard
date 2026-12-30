@@ -144,12 +144,12 @@ private final class PopoverCoordinator: NSObject, NSPopoverDelegate {
 
 private extension Edge {
     /// The anchor's side the popover opens on (AppKit views count y from the bottom).
-    var rectEdge: NSRectEdge {
+    @MainActor var rectEdge: NSRectEdge {
         switch self {
         case .top: .maxY
         case .bottom: .minY
-        case .leading: .minX
-        case .trailing: .maxX
+        case .leading: NSUserInterfaceLayoutDirection.forward > 0 ? .minX : .maxX
+        case .trailing: NSUserInterfaceLayoutDirection.forward > 0 ? .maxX : .minX
         }
     }
 }

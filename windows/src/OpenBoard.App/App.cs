@@ -32,12 +32,14 @@ public sealed class App : Application, IXamlMetadataProvider
     {
         Resources.MergedDictionaries.Add(new XamlControlsResources());
         var launch = Program.Launch;
+        var launchProfile = Onboarding.InspectBeforeOpen(launch.StorePath, launch.SettingsPath, launch.Seed);
         var settings = launch.LoadSettings();
+        L10n.ApplySetting(settings.String(SettingKey.AppLanguage));
         Accent.Apply(Resources, settings);
-        OpenStore(launch, settings);
+        OpenStore(launch, settings, launchProfile);
     }
 
-    private void OpenStore(Launch launch, AppSettings settings, RecoveryWindow? recovery = null)
+    private void OpenStore(Launch launch, AppSettings settings, Onboarding.LaunchProfile launchProfile, RecoveryWindow? recovery = null)
     {
         ProjectStore? store = null;
         try
@@ -56,11 +58,11 @@ public sealed class App : Application, IXamlMetadataProvider
                 _ => RequestedTheme == ApplicationTheme.Dark,
             };
             var failed = recovery ?? new RecoveryWindow(settings);
-            failed.ShowFailure(launch.StorePath, error, () => OpenStore(launch, settings, failed), recovery is not null);
+            failed.ShowFailure(launch.StorePath, error, () => OpenStore(launch, settings, launchProfile, failed), recovery is not null);
             failed.Activate();
             return;
         }
-        var model = new AppModel(store, launch.StorePath, settings);
+        var model = new AppModel(store, launch.StorePath, settings, launchProfile, ThemeBackdrop.SupportsDefaultGrain());
         window = new MainWindow(model, launch);
         window.Activate();
         recovery?.Close();

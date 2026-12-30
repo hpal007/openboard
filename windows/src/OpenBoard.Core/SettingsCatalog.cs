@@ -5,17 +5,17 @@ namespace OpenBoard.Core;
 
 public sealed record SettingEntry(string Id, SettingsTab Pane, string Title, string? Section = null, string Keywords = "")
 {
-    public const string AgentsSection = "Agents";
-    public const string PageFrameSection = "Page frame";
-    public const string ShowOnCardsSection = "Show on cards";
-    public const string LanesSection = "Lanes";
-    public const string BackupsSection = "Backups";
-    public const string MoveDataSection = "Move your data";
-    public const string AppIconSection = "App icon";
+    public static string AgentsSection => L10n.Get("Settings_Section_Agents");
+    public static string PageFrameSection => L10n.Get("Settings_Section_PageFrame");
+    public static string ShowOnCardsSection => L10n.Get("Settings_Section_ShowOnCards");
+    public static string LanesSection => L10n.Get("Settings_Section_Lanes");
+    public static string BackupsSection => L10n.Get("Settings_Section_Backups");
+    public static string MoveDataSection => L10n.Get("Settings_Section_MoveData");
+    public static string AppIconSection => L10n.Get("Settings_Section_AppIcon");
 
     public bool IsPane => Id == PaneId(Pane);
 
-    public string Location => Section is null ? Pane.ToString() : $"{Pane} › {Section}";
+    public string Location => Section is null ? Pane.Title() : $"{Pane.Title()} {L10n.BreadcrumbSeparator} {Section}";
 
     public static string PaneId(SettingsTab pane) => $"pane-{AppSettings.RawValue(pane)}";
 
@@ -25,6 +25,7 @@ public sealed record SettingEntry(string Id, SettingsTab Pane, string Title, str
         SettingsTab.Appearance => "\uE790",
         SettingsTab.Sidebar => "\uE89F",
         SettingsTab.Board => "\uE8A1",
+        SettingsTab.Connectors => "\uE71B",
         SettingsTab.Data => "\uE8B7",
         _ => "\uE91B",
     };
@@ -32,116 +33,134 @@ public sealed record SettingEntry(string Id, SettingsTab Pane, string Title, str
     private static string Options<T>(Func<T, string> title) where T : struct, Enum =>
         string.Join(' ', Enum.GetValues<T>().Select(title));
 
-    public static readonly SettingEntry LaunchPage = new(
-        SettingKey.LaunchPage, SettingsTab.General, "Open at launch",
-        Keywords: "start startup open " + Options<OpenBoard.Core.LaunchPage>(v => v.Title()));
-    public static readonly SettingEntry NewTaskPosition = new(
-        SettingKey.NewTaskPosition, SettingsTab.General, "Add new tasks to the",
-        Keywords: "new work item task position order " + Options<OpenBoard.Core.NewTaskPosition>(v => v.Title()));
-    public static readonly SettingEntry ConfirmDeletes = new(
-        SettingKey.ConfirmDeletes, SettingsTab.General, "Ask before deleting tasks",
-        Keywords: "confirm delete warning alert");
-    public static readonly SettingEntry CommandPath = new(
-        "commandPath", SettingsTab.General, "Add openboard to PATH", AgentsSection,
-        Keywords: "cli command terminal mcp agent path");
-    public static readonly SettingEntry CopyMcpCommand = new(
-        "copyMcpCommand", SettingsTab.General, "Copy MCP command", AgentsSection,
-        Keywords: "claude code mcp server agent wsl windows clipboard connect");
+    private static SettingEntry Make(string id, SettingsTab pane, string titleKey, string? sectionKey = null, string keywords = "")
+    {
+        var title = L10n.Get(titleKey);
+        var englishTitle = L10n.GetEnglish(titleKey);
+        var section = sectionKey is null ? null : L10n.Get(sectionKey);
+        var englishSection = sectionKey is null ? "" : L10n.GetEnglish(sectionKey);
+        var allKeywords = string.Join(' ', new[] { englishTitle, englishSection, keywords }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        return new(id, pane, title, section, allKeywords);
+    }
 
-    public static readonly SettingEntry Appearance = new(
-        SettingKey.Appearance, SettingsTab.Appearance, "App theme",
-        Keywords: "appearance mode dark light night system " + Options<AppAppearance>(v => v.Title()));
-    public static readonly SettingEntry Accent = new(
-        SettingKey.Accent, SettingsTab.Appearance, "Accent color",
-        Keywords: "colour highlight tint " + Options<AccentChoice>(v => v.Title()));
-    public static readonly SettingEntry Density = new(
-        SettingKey.Density, SettingsTab.Appearance, "Card density",
-        Keywords: "spacing size " + Options<CardDensity>(v => v.Title()));
-    public static readonly SettingEntry TintedOverlays = new(
-        SettingKey.TintedOverlays, SettingsTab.Appearance, "Tinted search and menus",
-        Keywords: "overlay palette menu experimental appearance");
-    public static readonly SettingEntry PageFrame = new(
-        SettingKey.PageFrame, SettingsTab.Appearance, "Frame around the page", PageFrameSection,
-        Keywords: "border inset card rounded");
-    public static readonly SettingEntry PageFrameWidth = new(
-        SettingKey.PageFrameWidth, SettingsTab.Appearance, "Frame width", PageFrameSection,
-        Keywords: "border size padding inset");
-    public static readonly SettingEntry PageCornerRadius = new(
-        SettingKey.PageCornerRadius, SettingsTab.Appearance, "Page corners", PageFrameSection,
-        Keywords: "radius round rounded");
-    public static readonly SettingEntry PageFrameInFullScreen = new(
-        SettingKey.PageFrameInFullScreen, SettingsTab.Appearance, "In full screen", PageFrameSection,
-        Keywords: "fullscreen " + Options<FullScreenFrame>(v => v.Title()));
+    public static SettingEntry DismissDialogsOnOutsideClick => new(
+        SettingKey.DismissDialogsOnOutsideClick, SettingsTab.General, "Close dialogs when clicking outside",
+        Keywords: "dismiss backdrop overlays");
 
-    public static readonly SettingEntry SidebarAutoHides = new(
-        SettingKey.SidebarAutoHides, SettingsTab.Sidebar, "Show the hidden sidebar when pointing at the left edge",
-        Keywords: "peek hover auto hide");
-    public static readonly SettingEntry ThemeTint = new(
-        SettingKey.ThemeTint, SettingsTab.Sidebar, "Project theme",
-        Keywords: "color colour tint gradient " + Options<OpenBoard.Core.ThemeTint>(v => v.Title()));
-    public static readonly SettingEntry SwipeBetweenProjects = new(
-        SettingKey.SwipeBetweenProjects, SettingsTab.Sidebar, "Switch projects with scrolling",
-        Keywords: "swipe touchpad trackpad gesture scroll space");
-    public static readonly SettingEntry SidebarShowsPlanning = new(
-        SettingKey.SidebarShowsPlanning, SettingsTab.Sidebar, "Show modules and labels",
-        Keywords: "planning hide");
+    public static SettingEntry AppLanguage => Make(
+        SettingKey.AppLanguage, SettingsTab.General, "Setting_Language",
+        keywords: "locale translation rtl arabic spanish english العربية Español");
+    public static SettingEntry LaunchPage => Make(
+        SettingKey.LaunchPage, SettingsTab.General, "Setting_LaunchPage",
+        keywords: "start startup open " + Options<OpenBoard.Core.LaunchPage>(v => v.Title()));
+    public static SettingEntry NewTaskPosition => Make(
+        SettingKey.NewTaskPosition, SettingsTab.General, "Setting_NewTaskPosition",
+        keywords: "new work item task position order " + Options<OpenBoard.Core.NewTaskPosition>(v => v.Title()));
+    public static SettingEntry ConfirmDeletes => Make(
+        SettingKey.ConfirmDeletes, SettingsTab.General, "Setting_ConfirmDeletes",
+        keywords: "confirm delete warning alert");
+    public static SettingEntry CommandPath => Make(
+        "commandPath", SettingsTab.General, "Setting_CommandPath", "Settings_Section_Agents",
+        keywords: "cli command terminal mcp agent path");
+    public static SettingEntry CopyMcpCommand => Make(
+        "copyMcpCommand", SettingsTab.General, "Setting_CopyMcpCommand", "Settings_Section_Agents",
+        keywords: "claude code mcp server agent wsl windows clipboard connect");
 
-    public static readonly SettingEntry CardStyle = new(
-        SettingKey.CardStyle, SettingsTab.Board, "Cards",
-        Keywords: "card style acrylic glass solid transparent " + Options<OpenBoard.Core.CardStyle>(v => v.Title()));
-    public static readonly SettingEntry ShowTaskId = new(
-        SettingKey.ShowTaskId, SettingsTab.Board, "Type and ID", ShowOnCardsSection,
-        Keywords: "card identifier kind");
-    public static readonly SettingEntry ShowPriority = new(
-        SettingKey.ShowPriority, SettingsTab.Board, "Priority", ShowOnCardsSection,
-        Keywords: "card");
-    public static readonly SettingEntry ShowLabels = new(
-        SettingKey.ShowLabels, SettingsTab.Board, "Labels", ShowOnCardsSection,
-        Keywords: "card tags");
-    public static readonly SettingEntry ShowDueDate = new(
-        SettingKey.ShowDueDate, SettingsTab.Board, "Due date", ShowOnCardsSection,
-        Keywords: "card deadline");
-    public static readonly SettingEntry ShowModule = new(
-        SettingKey.ShowModule, SettingsTab.Board, "Module", ShowOnCardsSection,
-        Keywords: "card");
-    public static readonly SettingEntry ShowBacklogColumn = new(
-        SettingKey.ShowBacklogColumn, SettingsTab.Board, "Show the Backlog as the first Kanban column", LanesSection,
-        Keywords: "lane hide");
-    public static readonly SettingEntry DoneDisplay = new(
-        SettingKey.DoneDisplay, SettingsTab.Board, "Done lanes", LanesSection,
-        Keywords: "finished completed settled minimize collapse rail hide " + Options<OpenBoard.Core.DoneDisplay>(v => v.Title()));
-    public static readonly SettingEntry DoneWindow = new(
-        SettingKey.DoneWindow, SettingsTab.Board, "Done lanes show", LanesSection,
-        Keywords: "finished completed hide old " + Options<OpenBoard.Core.DoneWindow>(v => v.Title()));
+    public static SettingEntry Appearance => Make(
+        SettingKey.Appearance, SettingsTab.Appearance, "Setting_Appearance",
+        keywords: "appearance mode dark light night system " + Options<AppAppearance>(v => v.Title()));
+    public static SettingEntry Accent => Make(
+        SettingKey.Accent, SettingsTab.Appearance, "Setting_Accent",
+        keywords: "colour highlight tint " + Options<AccentChoice>(v => v.Title()));
+    public static SettingEntry Density => Make(
+        SettingKey.Density, SettingsTab.Appearance, "Setting_Density",
+        keywords: "spacing size " + Options<CardDensity>(v => v.Title()));
+    public static SettingEntry TintedOverlays => Make(
+        SettingKey.TintedOverlays, SettingsTab.Appearance, "Setting_TintedOverlays",
+        keywords: "overlay palette menu experimental appearance");
+    public static SettingEntry PageFrame => Make(
+        SettingKey.PageFrame, SettingsTab.Appearance, "Setting_PageFrame", "Settings_Section_PageFrame",
+        keywords: "border inset card rounded");
+    public static SettingEntry PageFrameWidth => Make(
+        SettingKey.PageFrameWidth, SettingsTab.Appearance, "Setting_PageFrameWidth", "Settings_Section_PageFrame",
+        keywords: "border size padding inset");
+    public static SettingEntry PageCornerRadius => Make(
+        SettingKey.PageCornerRadius, SettingsTab.Appearance, "Setting_PageCornerRadius", "Settings_Section_PageFrame",
+        keywords: "radius round rounded");
+    public static SettingEntry PageFrameInFullScreen => Make(
+        SettingKey.PageFrameInFullScreen, SettingsTab.Appearance, "Setting_PageFrameInFullScreen", "Settings_Section_PageFrame",
+        keywords: "fullscreen " + Options<FullScreenFrame>(v => v.Title()));
 
-    public static readonly SettingEntry DataFile = new(
-        "dataFile", SettingsTab.Data, "Data file",
-        Keywords: "location path folder sqlite database storage show in explorer");
-    public static readonly SettingEntry AutomaticBackups = new(
-        SettingKey.AutomaticBackups, SettingsTab.Data, "Back up automatically every day", BackupsSection,
-        Keywords: "backup daily");
-    public static readonly SettingEntry BackUpAttachments = new(
-        SettingKey.BackUpAttachments, SettingsTab.Data, "Include attachments in backups", BackupsSection,
-        Keywords: "attached files images copy restore");
-    public static readonly SettingEntry LastBackup = new(
-        SettingKey.LastBackupAt, SettingsTab.Data, "Last backup", BackupsSection,
-        Keywords: "back up now backups show restore");
-    public static readonly SettingEntry Transfer = new(
-        "transfer", SettingsTab.Data, "Import or export", MoveDataSection,
-        Keywords: "json move copy another computer mac migrate");
+    public static SettingEntry SidebarAutoHides => Make(
+        SettingKey.SidebarAutoHides, SettingsTab.Sidebar, "Setting_SidebarAutoHides",
+        keywords: "peek hover auto hide");
+    public static SettingEntry ThemeTint => Make(
+        SettingKey.ThemeTint, SettingsTab.Sidebar, "Setting_ThemeTint",
+        keywords: "color colour tint gradient " + Options<OpenBoard.Core.ThemeTint>(v => v.Title()));
+    public static SettingEntry SwipeBetweenProjects => Make(
+        SettingKey.SwipeBetweenProjects, SettingsTab.Sidebar, "Setting_SwipeBetweenProjects",
+        keywords: "swipe touchpad trackpad gesture scroll space");
+    public static SettingEntry SidebarShowsPlanning => Make(
+        SettingKey.SidebarShowsPlanning, SettingsTab.Sidebar, "Setting_SidebarShowsPlanning",
+        keywords: "planning hide");
 
-    public static readonly SettingEntry AppIconLook = new(
-        SettingKey.AppIconLook, SettingsTab.Icon, "Look", AppIconSection,
-        Keywords: "taskbar icon " + Options<OpenBoard.Core.AppIconLook>(v => v.Title()));
-    public static readonly SettingEntry AppIcon = new(
-        SettingKey.AppIcon, SettingsTab.Icon, "App icon", AppIconSection,
-        Keywords: "taskbar style " + Options<AppIconStyle>(v => v.Title()));
+    public static SettingEntry CardStyle => Make(
+        SettingKey.CardStyle, SettingsTab.Board, "Setting_CardStyle",
+        keywords: "card style acrylic glass solid transparent " + Options<OpenBoard.Core.CardStyle>(v => v.Title()));
+    public static SettingEntry ShowTaskId => Make(
+        SettingKey.ShowTaskId, SettingsTab.Board, "Setting_ShowTaskId", "Settings_Section_ShowOnCards",
+        keywords: "card identifier kind");
+    public static SettingEntry ShowPriority => Make(
+        SettingKey.ShowPriority, SettingsTab.Board, "Setting_ShowPriority", "Settings_Section_ShowOnCards",
+        keywords: "card");
+    public static SettingEntry ShowLabels => Make(
+        SettingKey.ShowLabels, SettingsTab.Board, "Setting_ShowLabels", "Settings_Section_ShowOnCards",
+        keywords: "card tags");
+    public static SettingEntry ShowDueDate => Make(
+        SettingKey.ShowDueDate, SettingsTab.Board, "Setting_ShowDueDate", "Settings_Section_ShowOnCards",
+        keywords: "card deadline");
+    public static SettingEntry ShowModule => Make(
+        SettingKey.ShowModule, SettingsTab.Board, "Setting_ShowModule", "Settings_Section_ShowOnCards",
+        keywords: "card");
+    public static SettingEntry ShowBacklogColumn => Make(
+        SettingKey.ShowBacklogColumn, SettingsTab.Board, "Setting_ShowBacklogColumn", "Settings_Section_Lanes",
+        keywords: "lane hide");
+    public static SettingEntry DoneDisplay => Make(
+        SettingKey.DoneDisplay, SettingsTab.Board, "Setting_DoneDisplay", "Settings_Section_Lanes",
+        keywords: "finished completed settled minimize collapse rail hide " + Options<OpenBoard.Core.DoneDisplay>(v => v.Title()));
+    public static SettingEntry DoneWindow => Make(
+        SettingKey.DoneWindow, SettingsTab.Board, "Setting_DoneWindow", "Settings_Section_Lanes",
+        keywords: "finished completed hide old " + Options<OpenBoard.Core.DoneWindow>(v => v.Title()));
 
-    public static readonly IReadOnlyList<SettingEntry> All = Enum.GetValues<SettingsTab>()
-        .Select(pane => new SettingEntry(PaneId(pane), pane, $"{pane} Settings", Keywords: "preferences"))
+    public static SettingEntry DataFile => Make(
+        "dataFile", SettingsTab.Data, "Setting_DataFile",
+        keywords: "location path folder sqlite database storage show in explorer");
+    public static SettingEntry AutomaticBackups => Make(
+        SettingKey.AutomaticBackups, SettingsTab.Data, "Setting_AutomaticBackups", "Settings_Section_Backups",
+        keywords: "backup daily");
+    public static SettingEntry BackUpAttachments => Make(
+        SettingKey.BackUpAttachments, SettingsTab.Data, "Setting_BackUpAttachments", "Settings_Section_Backups",
+        keywords: "attached files images copy restore");
+    public static SettingEntry LastBackup => Make(
+        SettingKey.LastBackupAt, SettingsTab.Data, "Setting_LastBackup", "Settings_Section_Backups",
+        keywords: "back up now backups show restore");
+    public static SettingEntry Transfer => Make(
+        "transfer", SettingsTab.Data, "Setting_Transfer", "Settings_Section_MoveData",
+        keywords: "json move copy another computer mac migrate");
+
+    public static SettingEntry AppIconLook => Make(
+        SettingKey.AppIconLook, SettingsTab.Icon, "Setting_AppIconLook", "Settings_Section_AppIcon",
+        keywords: "taskbar icon " + Options<OpenBoard.Core.AppIconLook>(v => v.Title()));
+    public static SettingEntry AppIcon => Make(
+        SettingKey.AppIcon, SettingsTab.Icon, "Setting_AppIcon", "Settings_Section_AppIcon",
+        keywords: "taskbar style " + Options<AppIconStyle>(v => v.Title()));
+
+    public static IReadOnlyList<SettingEntry> All => Enum.GetValues<SettingsTab>()
+        .Select(pane => new SettingEntry(PaneId(pane), pane, L10n.Format("Settings_PaneTitleFormat", pane.Title()),
+            Keywords: $"{pane} Settings preferences"))
         .Concat(new[]
         {
-            LaunchPage, NewTaskPosition, ConfirmDeletes, CommandPath, CopyMcpCommand,
+            AppLanguage, LaunchPage, NewTaskPosition, ConfirmDeletes, DismissDialogsOnOutsideClick, CommandPath, CopyMcpCommand,
             Appearance, Accent, Density, TintedOverlays, PageFrame, PageFrameWidth, PageCornerRadius, PageFrameInFullScreen,
             SidebarAutoHides, ThemeTint, SwipeBetweenProjects, SidebarShowsPlanning,
             CardStyle, ShowTaskId, ShowPriority, ShowLabels, ShowDueDate, ShowModule, ShowBacklogColumn, DoneDisplay, DoneWindow,

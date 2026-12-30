@@ -74,7 +74,7 @@ struct SettingsView: View {
     /// The search field stays put above the panes; only the list under it scrolls.
     private var sidebar: some View {
         VStack(spacing: 0) {
-            SidebarSearchField(placeholder: "Search", text: $query, focusRequest: searchFocusRequest) {
+            SidebarSearchField(placeholder: String(localized: "Search"), text: $query, focusRequest: searchFocusRequest) {
                 selection = results.first?.id
             }
             .padding(.horizontal, 10)
@@ -152,9 +152,24 @@ private struct GeneralSettings: View {
     @AppStorage(SettingKey.launchPage) private var launchPage: LaunchPage = .lastProject
     @AppStorage(SettingKey.newTaskPosition) private var newTaskPosition: NewTaskPosition = .bottom
     @AppStorage(SettingKey.confirmDeletes) private var confirmDeletes = true
+    @ViewState private var language = Launch.language.chosen
+    /// The choice when the pane opened, so the note about reopening shows only after a change.
+    @ViewState private var languageBefore = Launch.language.chosen
 
     var body: some View {
         Form {
+            Picker(selection: $language) {
+                Text("System").tag(AppLanguage.system)
+                Divider()
+                ForEach(Launch.language.available, id: \.self) { Text(verbatim: AppLanguage.name(of: $0)).tag($0) }
+            } label: {
+                Text(SettingEntry.language.title)
+                if language != languageBefore {
+                    Text("Changes the next time OpenBoard opens.")
+                }
+            }
+            .onChange(of: language) { Launch.language.chosen = language }
+            .settingAnchor(.language)
             Picker(SettingEntry.launchPage.title, selection: $launchPage) {
                 ForEach(LaunchPage.allCases) { Text($0.title).tag($0) }
             }
@@ -242,7 +257,7 @@ private struct AppearanceSettings: View {
                                 }
                         }
                         .buttonStyle(.plain)
-                        .help(choice == .system ? "Use the system accent color" : choice.title)
+                        .help(choice == .system ? String(localized: "Use the system accent color") : choice.title)
                     }
                 }
             }
@@ -296,7 +311,8 @@ private struct PageFrameSection: View {
                     Text("\(Int(frameWidth)) pt")
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
-                        .frame(width: 40, alignment: .trailing)
+                        .fixedSize()
+                        .frame(minWidth: 40, alignment: .trailing)
                 }
             }
             .disabled(!showsFrame)
@@ -308,7 +324,8 @@ private struct PageFrameSection: View {
                     Text("\(Int(cornerRadius)) pt")
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
-                        .frame(width: 40, alignment: .trailing)
+                        .fixedSize()
+                        .frame(minWidth: 40, alignment: .trailing)
                 }
             }
             .disabled(!showsFrame)
@@ -534,13 +551,13 @@ private struct DataSettings: View {
         .formStyle(.grouped)
     }
 
-    private static let attachmentsTip = """
+    private static let attachmentsTip = String(localized: """
         Also copies your attached files to the Backups folder, so importing a backup brings back files you \
         deleted. The copy of a deleted file is kept until the last backup that includes it is removed.
-        """
+        """)
 
     private var lastBackupText: String {
-        guard lastBackupAt > 0 else { return "Never" }
+        guard lastBackupAt > 0 else { return String(localized: "Never") }
         return Date(timeIntervalSince1970: lastBackupAt).formatted(date: .abbreviated, time: .shortened)
     }
 }

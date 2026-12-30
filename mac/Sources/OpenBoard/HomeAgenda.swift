@@ -6,11 +6,11 @@ struct HomeAgenda {
     /// Past its due date.
     private(set) var late: [TaskItem] = []
     private(set) var today: [TaskItem] = []
-    /// Due in the six days after today.
-    private(set) var week: [TaskItem] = []
-    /// In progress, with no due date this week.
+    /// Coming up: due in the six days after today.
+    private(set) var comingUp: [TaskItem] = []
+    /// In progress, with no due date before then.
     private(set) var started: [TaskItem] = []
-    /// What to pick up after that: To Do items with no due date this week, a project at a time.
+    /// What to pick up after that: To Do items with no due date before then, a project at a time.
     private(set) var next: [TaskItem] = []
     /// Finished today, the latest first.
     private(set) var finishedToday: [TaskItem] = []
@@ -29,8 +29,8 @@ struct HomeAgenda {
             .sorted { ($0.element.dueDate ?? "", $0.offset) < ($1.element.dueDate ?? "", $1.offset) }.map(\.element)
         late = dated.filter { ($0.dueDate ?? "") < day }
         today = dated.filter { $0.dueDate == day }
-        week = dated.filter { ($0.dueDate ?? "") > day && ($0.dueDate ?? "") <= horizon }
-        let placed = Set((late + today + week).map(\.id))
+        comingUp = dated.filter { ($0.dueDate ?? "") > day && ($0.dueDate ?? "") <= horizon }
+        let placed = Set((late + today + comingUp).map(\.id))
         let rest = ranked.filter { !placed.contains($0.id) }
         started = rest.filter { $0.status == .doing }
         var waiting = Dictionary(grouping: rest.filter { $0.status == .todo }, by: \.projectId)
@@ -59,45 +59,46 @@ struct HomeAgenda {
     }
 
     /// All of it, in the order to do it.
-    var queue: [TaskItem] { late + today + started + week + next }
+    var queue: [TaskItem] { late + today + started + comingUp + next }
 
     /// "One thing is late and two are due today. Claude is working on “Write the About page”."
     var summary: String {
         let dates = switch (late.count, today.count) {
-        case (0, 0) where queue.isEmpty: "Nothing is left to do."
+        case (0, 0) where queue.isEmpty: String(localized: "Nothing is left to do.")
         case (0, 0) where !started.isEmpty:
-            "Nothing is due today, and \(Self.things(started.count).prefix(1).lowercased())\(Self.things(started.count).dropFirst()) in progress."
-        case (0, 0): "Nothing is late and nothing is due today."
-        case (0, let due): "\(Self.things(due)) due today."
-        case (let late, 0): "\(Self.things(late)) late, and nothing is due today."
-        case (let late, let due): "\(Self.things(late)) late and \(Self.count(due)) \(due == 1 ? "is" : "are") due today."
+            String(localized: "Nothing is due today, and \(Self.things(started.count).prefix(1).lowercased())\(Self.things(started.count).dropFirst()) in progress.")
+        case (0, 0): String(localized: "Nothing is late and nothing is due today.")
+        case (0, let due): String(localized: "\(Self.things(due)) due today.")
+        case (let late, 0): String(localized: "\(Self.things(late)) late, and nothing is due today.")
+        case (let late, let due): due == 1 ? String(localized: "\(Self.things(late)) late and one is due today.")
+                : String(localized: "\(Self.things(late)) late and \(Self.count(due)) are due today.")
         }
         let held = queue.filter { $0.agentSession == .working }
         guard let first = held.first else { return dates }
         return dates + (held.count == 1
-            ? " \(Self.name(ofAgentOn: first)) is working on “\(first.title)”."
-            : " Agents are working on \(Self.count(held.count)) things.")
+            ? String(localized: " \(Self.name(ofAgentOn: first)) is working on “\(first.title)”.")
+            : String(localized: " Agents are working on \(Self.count(held.count)) things."))
     }
 
     private static func things(_ count: Int) -> String {
-        let words = "\(self.count(count)) \(count == 1 ? "thing is" : "things are")"
+        let words = count == 1 ? String(localized: "one thing is") : String(localized: "\(self.count(count)) things are")
         return words.prefix(1).uppercased() + words.dropFirst()
     }
 
     static func count(_ count: Int) -> String {
-        let words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+        let words = [String(localized: "no"), String(localized: "one"), String(localized: "two"), String(localized: "three"), String(localized: "four"), String(localized: "five"), String(localized: "six"), String(localized: "seven"), String(localized: "eight"), String(localized: "nine"), String(localized: "ten")]
         return words.indices.contains(count) ? words[count] : "\(count)"
     }
 
     static func name(ofAgentOn task: TaskItem) -> String {
-        task.agent.isEmpty ? "An agent" : task.agent.prefix(1).uppercased() + task.agent.dropFirst()
+        task.agent.isEmpty ? String(localized: "An agent") : task.agent.prefix(1).uppercased() + task.agent.dropFirst()
     }
 
     /// Who holds it, in a few words; `nil` when nobody does.
     static func agentNote(_ task: TaskItem) -> String? {
         switch task.agentSession {
-        case .working: "\(name(ofAgentOn: task)) is on it"
-        case .blocked: "\(name(ofAgentOn: task)) is stuck"
+        case .working: String(localized: "\(name(ofAgentOn: task)) is on it")
+        case .blocked: String(localized: "\(name(ofAgentOn: task)) is stuck")
         default: nil
         }
     }
@@ -105,11 +106,11 @@ struct HomeAgenda {
     /// When it is due, in words that fit its group: "since Friday", "tomorrow", "Wednesday", "12 Jan".
     static func dueNote(_ task: TaskItem) -> String? {
         guard let due = task.dueDate, let date = Day.date(from: due) else { return nil }
-        if due == Day.today { return "today" }
-        if due == Day.string(daysFromToday: 1) { return "tomorrow" }
-        if due == Day.string(daysFromToday: -1) { return "since yesterday" }
+        if due == Day.today { return String(localized: "today") }
+        if due == Day.string(daysFromToday: 1) { return String(localized: "tomorrow") }
+        if due == Day.string(daysFromToday: -1) { return String(localized: "since yesterday") }
         let weekday = date.formatted(.dateTime.weekday(.wide))
-        if due < Day.today { return "since " + (due > Day.string(daysFromToday: -7) ? weekday : Day.label(for: due)) }
+        if due < Day.today { return String(localized: "since ") + (due > Day.string(daysFromToday: -7) ? weekday : Day.label(for: due)) }
         return due <= Day.string(daysFromToday: 6) ? weekday : Day.label(for: due)
     }
 }

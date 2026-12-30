@@ -40,13 +40,14 @@ public sealed record PaletteCommand(string Id, string Title, string Glyph, strin
             new(id, title, glyph, shortcut, keywords, run);
         var commands = new List<PaletteCommand>
         {
-            C("new-task", "New Work Item…", "", "Ctrl+N", "create add task issue", m => m.BeginNewTask()),
-            C("new-project", "New Project…", "", "Ctrl+Shift+N", "create add space", m => m.BeginNewProject()),
-            C("home", "Go to Home", "", "Ctrl+0", "", m => m.Destination = Destination.Home),
-            C("all-projects", "All Projects…", "", "Ctrl+P", "list switch go projects", m => m.ShowProjectList()),
-            C("manage", "Manage Projects…", "", "Ctrl+Alt+P", "archive restore reorder", m => m.IsManagingProjects = true),
-            C("sidebar", model.IsSidebarVisible ? "Hide Sidebar" : "Show Sidebar", "", "Ctrl+S", "toggle", m => m.ToggleSidebar()),
-            C("frame", model.ShowsPageFrame ? "Hide Page Frame" : "Show Page Frame", "", "Ctrl+Alt+F", "toggle border window",
+            C("run-connectors", "Run All Connectors", "\uE895", "Ctrl+F5", "run all connectors sync refresh integrations", m => m.RunAllConnectors()),
+            C("new-task", L10n.Get("Cmd_NewWorkItem"), "", "Ctrl+N", "new work item create add task issue", m => m.BeginNewTask()),
+            C("new-project", L10n.Get("Cmd_NewProject"), "", "Ctrl+Shift+N", "new project create add space", m => m.BeginNewProject()),
+            C("home", L10n.Get("Cmd_GoToHome"), "", "Ctrl+0", "go to home", m => m.Destination = Destination.Home),
+            C("all-projects", L10n.Get("Cmd_AllProjects"), "", "Ctrl+P", "all projects list switch go", m => m.ShowProjectList()),
+            C("manage", L10n.Get("Cmd_ManageProjects"), "", "Ctrl+Alt+P", "manage projects archive restore reorder", m => m.IsManagingProjects = true),
+            C("sidebar", L10n.Get(model.IsSidebarVisible ? "Cmd_HideSidebar" : "Cmd_ShowSidebar"), "", "Ctrl+S", "hide show sidebar toggle", m => m.ToggleSidebar()),
+            C("frame", L10n.Get(model.ShowsPageFrame ? "Cmd_HidePageFrame" : "Cmd_ShowPageFrame"), "", "Ctrl+Alt+F", "hide show page frame toggle border window",
                 m => m.ShowsPageFrame = !m.ShowsPageFrame),
         };
 
@@ -55,18 +56,18 @@ public sealed record PaletteCommand(string Id, string Title, string Glyph, strin
             var name = project.Name;
             commands.AddRange(new[]
             {
-                C("theme", $"Edit Theme of {name}…", "", "Ctrl+Shift+T", "color colour gradient grain", m => m.EditTheme(project)),
-                C("icon", $"Change Icon of {name}…", "", "Ctrl+Alt+I", "emoji symbol", m => m.ChangeIcon(project)),
-                C("rename-project", $"Rename {name}", "", "Ctrl+Alt+R", "project", m => m.BeginRename(project)),
-                C("settings", $"Project Settings for {name}…", "", "Ctrl+Alt+,", "key labels", m => m.ProjectBeingEdited = project),
-                C("module", $"New Module in {name}…", "", "Ctrl+Alt+M", "create", m => m.NewModule(project)),
-                C("archived-items", $"Archived Work Items in {name}…", "", null, "restore", m => m.ArchiveProjectId = project.Id),
-                C("archive", $"Archive {name}", "", "Ctrl+Alt+A", "", m => m.ArchiveProject(project)),
+                C("theme", L10n.Format("Palette_EditThemeOf", name), "", "Ctrl+Shift+T", "edit theme color colour gradient grain " + name, m => m.EditTheme(project)),
+                C("icon", L10n.Format("Palette_ChangeIconOf", name), "", "Ctrl+Alt+I", "change icon emoji symbol " + name, m => m.ChangeIcon(project)),
+                C("rename-project", L10n.Format("Palette_RenameTarget", name), "", "Ctrl+Alt+R", "rename project " + name, m => m.BeginRename(project)),
+                C("settings", L10n.Format("Palette_ProjectSettingsFor", name), "", "Ctrl+Alt+,", "project settings key labels " + name, m => m.ProjectBeingEdited = project),
+                C("module", L10n.Format("Palette_NewModuleIn", name), "", "Ctrl+Alt+M", "new module create " + name, m => m.NewModule(project)),
+                C("archived-items", L10n.Format("Palette_ArchivedIn", name), "", null, "archived work items restore " + name, m => m.ArchiveProjectId = project.Id),
+                C("archive", L10n.Format("Palette_ArchiveTarget", name), "", "Ctrl+Alt+A", "archive project " + name, m => m.ArchiveProject(project)),
             });
             for (var index = 0; index < ProjectTabs.All.Length; index++)
             {
                 var tab = ProjectTabs.All[index];
-                commands.Add(C($"tab-{tab}", $"Go to {tab.Title()}", tab.Glyph(), $"Ctrl+{index + 1}", name, m =>
+                commands.Add(C($"tab-{tab}", L10n.Format("Cmd_GoToTarget", tab.Title()), tab.Glyph(), $"Ctrl+{index + 1}", $"{name} {tab}", m =>
                 {
                     m.Destination = Destination.Project(project.Id);
                     m.ProjectTab = tab;
@@ -74,8 +75,8 @@ public sealed record PaletteCommand(string Id, string Title, string Glyph, strin
             }
             foreach (var layout in new[] { WorkLayout.Kanban, WorkLayout.List })
             {
-                commands.Add(C($"layout-{AppSettings.RawValue(layout)}", $"Show Work Items as {layout.Title()}", layout.Glyph(), null,
-                    "board view layout", m =>
+                commands.Add(C($"layout-{AppSettings.RawValue(layout)}", L10n.Format("Palette_ShowWorkItemsAs", layout.Title()), layout.Glyph(), null,
+                    $"board view layout {layout}", m =>
                     {
                         m.Settings.Set(SettingKey.WorkLayout, layout);
                         m.Destination = Destination.Project(project.Id);
@@ -86,38 +87,39 @@ public sealed record PaletteCommand(string Id, string Title, string Glyph, strin
 
         foreach (var other in model.Projects)
         {
-            commands.Add(C($"switch-{other.Id}", $"Switch to {other.Name}", "", null, other.Key + " project space",
+            commands.Add(C($"switch-{other.Id}", L10n.Format("Palette_SwitchTo", other.Name), "", null, other.Key + " switch project space",
                 m => m.Pager.Show(other.Id, m)));
         }
 
         if (model.SelectedTask is { } task)
         {
             var id = model.Identifier(task);
+            var displayId = L10n.Ltr(id);
             var pinned = model.IsPinned(PinKind.Task, task.Id, task.ProjectId);
             commands.AddRange(new[]
             {
-                C("task-rename", $"Rename {id}", "", "Ctrl+Shift+R", "title task", m => m.RenamingTaskId = task.Id),
-                C("task-done", $"Mark {id} as Done", "", "Ctrl+Enter", "complete finish close", m => m.SetTaskStatus(TaskStatus.Done, task)),
-                C("task-pin", pinned ? $"Unpin {id} from Sidebar" : $"Pin {id} to Sidebar", "", null, "task", m =>
+                C("task-rename", L10n.Format("Palette_RenameTarget", displayId), "", "Ctrl+Shift+R", $"rename title task {id}", m => m.RenamingTaskId = task.Id),
+                C("task-done", L10n.Format("Palette_MarkTaskDone", displayId), "", "Ctrl+Enter", $"mark done complete finish close {id}", m => m.SetTaskStatus(TaskStatus.Done, task)),
+                C("task-pin", L10n.Format(pinned ? "Palette_UnpinTask" : "Palette_PinTask", displayId), "", null, $"pin unpin sidebar task {id}", m =>
                 {
                     if (m.IsPinned(PinKind.Task, task.Id, task.ProjectId)) m.Unpin(PinKind.Task, task.Id);
                     else m.PinItem(PinKind.Task, task.Id);
                 }),
-                C("task-archive", $"Archive {id}", "", null, "hide remove task", m => m.ArchiveTask(task)),
-                C("task-delete", $"Delete {id}…", "", null, "remove task", m => m.RequestDelete(task)),
+                C("task-archive", L10n.Format("Palette_ArchiveTarget", displayId), "", null, $"archive hide remove task {id}", m => m.ArchiveTask(task)),
+                C("task-delete", L10n.Format("Palette_DeleteTarget", displayId), "", null, $"delete remove task {id}", m => m.RequestDelete(task)),
             });
             if (task.AgentSession.Holds())
-                commands.Add(C("task-release", $"Release {id} from {task.Agent}", "\uE945", "Ctrl+Alt+L", "agent claim unclaim",
+                commands.Add(C("task-release", L10n.Format("Palette_ReleaseTaskFrom", displayId, task.Agent), "\uE945", "Ctrl+Alt+L", $"release agent claim unclaim {id} {task.Agent}",
                     m => m.ReleaseTask(task)));
             foreach (var lane in model.LanesFor(task.ProjectId).Where(lane => lane.Id != task.LaneId))
             {
-                commands.Add(C($"task-lane-{lane.Id}", $"Move {id} to {lane.Name}", lane.Status.Glyph(), null, "status lane",
+                commands.Add(C($"task-lane-{lane.Id}", L10n.Format("Palette_MoveTaskTo", displayId, lane.Name), lane.Status.Glyph(), null, $"move status lane {id} {lane.Name}",
                     m => m.MoveTask(task.Id, lane, 0)));
             }
             foreach (var priority in Names.Priorities.Where(priority => priority != task.Priority))
             {
-                commands.Add(C($"task-priority-{priority}", $"Set {id} Priority to {priority.Title()}", "", null,
-                    "urgent important", m => m.SetPriority(priority, task)));
+                commands.Add(C($"task-priority-{priority}", L10n.Format("Palette_SetPriority", displayId, priority.Title()), "", null,
+                    $"priority urgent important {id} {priority}", m => m.SetPriority(priority, task)));
             }
         }
         return commands;

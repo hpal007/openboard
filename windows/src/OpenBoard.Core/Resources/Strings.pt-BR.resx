@@ -1,0 +1,2146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common_AppName" xml:space="preserve">
+    <value>OpenBoard</value>
+  </data>
+  <data name="Common_Add" xml:space="preserve">
+    <value>Adicionar</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Fechar</value>
+  </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="Common_Copied" xml:space="preserve">
+    <value>Copiado</value>
+  </data>
+  <data name="Common_Create" xml:space="preserve">
+    <value>Criar</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Excluir</value>
+  </data>
+  <data name="Common_DeleteEllipsis" xml:space="preserve">
+    <value>Excluir…</value>
+  </data>
+  <data name="Common_Done" xml:space="preserve">
+    <value>Concluído</value>
+  </data>
+  <data name="Common_EditEllipsis" xml:space="preserve">
+    <value>Editar…</value>
+  </data>
+  <data name="Common_More" xml:space="preserve">
+    <value>Mais</value>
+  </data>
+  <data name="Common_Name" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="Common_Description" xml:space="preserve">
+    <value>Descrição</value>
+  </data>
+  <data name="Common_None" xml:space="preserve">
+    <value>Nenhum</value>
+  </data>
+  <data name="Common_OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Common_On" xml:space="preserve">
+    <value>Ativado</value>
+  </data>
+  <data name="Common_Off" xml:space="preserve">
+    <value>Desativado</value>
+  </data>
+  <data name="Common_OpenEllipsis" xml:space="preserve">
+    <value>Abrir…</value>
+  </data>
+  <data name="Common_Rename" xml:space="preserve">
+    <value>Renomear</value>
+  </data>
+  <data name="Common_RenameEllipsis" xml:space="preserve">
+    <value>Renomear…</value>
+  </data>
+  <data name="Common_Restore" xml:space="preserve">
+    <value>Restaurar</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Salvar</value>
+  </data>
+  <data name="Common_Search" xml:space="preserve">
+    <value>Pesquisar</value>
+  </data>
+  <data name="Common_ErrorTitle" xml:space="preserve">
+    <value>Algo deu errado</value>
+  </data>
+  <data name="Common_DataOpenFailed" xml:space="preserve">
+    <value>Não foi possível abrir seus dados.</value>
+  </data>
+  <data name="Common_EmptyStoreAnswer" xml:space="preserve">
+    <value>O repositório de dados não retornou nenhuma resposta.</value>
+  </data>
+  <data name="Common_PathUpdateFailed" xml:space="preserve">
+    <value>Não foi possível alterar o PATH.</value>
+  </data>
+  <data name="Common_ProjectNeedsName" xml:space="preserve">
+    <value>O projeto precisa de um nome.</value>
+  </data>
+  <data name="Day_Today" xml:space="preserve">
+    <value>Hoje</value>
+  </data>
+  <data name="Day_Tomorrow" xml:space="preserve">
+    <value>Amanhã</value>
+  </data>
+  <data name="Day_Yesterday" xml:space="preserve">
+    <value>Ontem</value>
+  </data>
+  <data name="Day_InAWeek" xml:space="preserve">
+    <value>Em uma semana</value>
+  </data>
+  <data name="Day_InTwoWeeks" xml:space="preserve">
+    <value>Em duas semanas</value>
+  </data>
+  <data name="Day_Relative_Now" xml:space="preserve">
+    <value>agora</value>
+  </data>
+  <data name="Day_Relative_Yesterday" xml:space="preserve">
+    <value>ontem</value>
+  </data>
+  <data name="Day_Relative_LastWeek" xml:space="preserve">
+    <value>semana passada</value>
+  </data>
+  <data name="Day_Relative_LastMonth" xml:space="preserve">
+    <value>mês passado</value>
+  </data>
+  <data name="Day_Relative_LastYear" xml:space="preserve">
+    <value>ano passado</value>
+  </data>
+  <data name="Day_Greeting_Morning" xml:space="preserve">
+    <value>Bom dia</value>
+  </data>
+  <data name="Day_Greeting_Afternoon" xml:space="preserve">
+    <value>Boa tarde</value>
+  </data>
+  <data name="Day_Greeting_Evening" xml:space="preserve">
+    <value>Boa noite</value>
+  </data>
+  <data name="TimeAgo_Minute_Zero" xml:space="preserve">
+    <value>há {0} minutos</value>
+  </data>
+  <data name="TimeAgo_Minute_One" xml:space="preserve">
+    <value>há {0} minuto</value>
+  </data>
+  <data name="TimeAgo_Minute_Two" xml:space="preserve">
+    <value>há {0} minutos</value>
+  </data>
+  <data name="TimeAgo_Minute_Few" xml:space="preserve">
+    <value>há {0} minutos</value>
+  </data>
+  <data name="TimeAgo_Minute_Many" xml:space="preserve">
+    <value>há {0} minutos</value>
+  </data>
+  <data name="TimeAgo_Minute_Other" xml:space="preserve">
+    <value>há {0} minutos</value>
+  </data>
+  <data name="TimeAgo_Hour_Zero" xml:space="preserve">
+    <value>há {0} horas</value>
+  </data>
+  <data name="TimeAgo_Hour_One" xml:space="preserve">
+    <value>há {0} hora</value>
+  </data>
+  <data name="TimeAgo_Hour_Two" xml:space="preserve">
+    <value>há {0} horas</value>
+  </data>
+  <data name="TimeAgo_Hour_Few" xml:space="preserve">
+    <value>há {0} horas</value>
+  </data>
+  <data name="TimeAgo_Hour_Many" xml:space="preserve">
+    <value>há {0} horas</value>
+  </data>
+  <data name="TimeAgo_Hour_Other" xml:space="preserve">
+    <value>há {0} horas</value>
+  </data>
+  <data name="TimeAgo_Day_Zero" xml:space="preserve">
+    <value>há {0} dias</value>
+  </data>
+  <data name="TimeAgo_Day_One" xml:space="preserve">
+    <value>há {0} dia</value>
+  </data>
+  <data name="TimeAgo_Day_Two" xml:space="preserve">
+    <value>há {0} dias</value>
+  </data>
+  <data name="TimeAgo_Day_Few" xml:space="preserve">
+    <value>há {0} dias</value>
+  </data>
+  <data name="TimeAgo_Day_Many" xml:space="preserve">
+    <value>há {0} dias</value>
+  </data>
+  <data name="TimeAgo_Day_Other" xml:space="preserve">
+    <value>há {0} dias</value>
+  </data>
+  <data name="TimeAgo_Week_Zero" xml:space="preserve">
+    <value>há {0} semanas</value>
+  </data>
+  <data name="TimeAgo_Week_One" xml:space="preserve">
+    <value>há {0} semana</value>
+  </data>
+  <data name="TimeAgo_Week_Two" xml:space="preserve">
+    <value>há {0} semanas</value>
+  </data>
+  <data name="TimeAgo_Week_Few" xml:space="preserve">
+    <value>há {0} semanas</value>
+  </data>
+  <data name="TimeAgo_Week_Many" xml:space="preserve">
+    <value>há {0} semanas</value>
+  </data>
+  <data name="TimeAgo_Week_Other" xml:space="preserve">
+    <value>há {0} semanas</value>
+  </data>
+  <data name="TimeAgo_Month_Zero" xml:space="preserve">
+    <value>há {0} meses</value>
+  </data>
+  <data name="TimeAgo_Month_One" xml:space="preserve">
+    <value>há {0} mês</value>
+  </data>
+  <data name="TimeAgo_Month_Two" xml:space="preserve">
+    <value>há {0} meses</value>
+  </data>
+  <data name="TimeAgo_Month_Few" xml:space="preserve">
+    <value>há {0} meses</value>
+  </data>
+  <data name="TimeAgo_Month_Many" xml:space="preserve">
+    <value>há {0} meses</value>
+  </data>
+  <data name="TimeAgo_Month_Other" xml:space="preserve">
+    <value>há {0} meses</value>
+  </data>
+  <data name="TimeAgo_Year_Zero" xml:space="preserve">
+    <value>há {0} anos</value>
+  </data>
+  <data name="TimeAgo_Year_One" xml:space="preserve">
+    <value>há {0} ano</value>
+  </data>
+  <data name="TimeAgo_Year_Two" xml:space="preserve">
+    <value>há {0} anos</value>
+  </data>
+  <data name="TimeAgo_Year_Few" xml:space="preserve">
+    <value>há {0} anos</value>
+  </data>
+  <data name="TimeAgo_Year_Many" xml:space="preserve">
+    <value>há {0} anos</value>
+  </data>
+  <data name="TimeAgo_Year_Other" xml:space="preserve">
+    <value>há {0} anos</value>
+  </data>
+  <data name="Count_Item_Zero" xml:space="preserve">
+    <value>{0} itens</value>
+  </data>
+  <data name="Count_Item_One" xml:space="preserve">
+    <value>{0} item</value>
+  </data>
+  <data name="Count_Item_Two" xml:space="preserve">
+    <value>{0} itens</value>
+  </data>
+  <data name="Count_Item_Few" xml:space="preserve">
+    <value>{0} itens</value>
+  </data>
+  <data name="Count_Item_Many" xml:space="preserve">
+    <value>{0} itens</value>
+  </data>
+  <data name="Count_Item_Other" xml:space="preserve">
+    <value>{0} itens</value>
+  </data>
+  <data name="Count_Label_Zero" xml:space="preserve">
+    <value>{0} etiquetas</value>
+  </data>
+  <data name="Count_Label_One" xml:space="preserve">
+    <value>{0} etiqueta</value>
+  </data>
+  <data name="Count_Label_Two" xml:space="preserve">
+    <value>{0} etiquetas</value>
+  </data>
+  <data name="Count_Label_Few" xml:space="preserve">
+    <value>{0} etiquetas</value>
+  </data>
+  <data name="Count_Label_Many" xml:space="preserve">
+    <value>{0} etiquetas</value>
+  </data>
+  <data name="Count_Label_Other" xml:space="preserve">
+    <value>{0} etiquetas</value>
+  </data>
+  <data name="Count_Project_Zero" xml:space="preserve">
+    <value>{0} projetos</value>
+  </data>
+  <data name="Count_Project_One" xml:space="preserve">
+    <value>{0} projeto</value>
+  </data>
+  <data name="Count_Project_Two" xml:space="preserve">
+    <value>{0} projetos</value>
+  </data>
+  <data name="Count_Project_Few" xml:space="preserve">
+    <value>{0} projetos</value>
+  </data>
+  <data name="Count_Project_Many" xml:space="preserve">
+    <value>{0} projetos</value>
+  </data>
+  <data name="Count_Project_Other" xml:space="preserve">
+    <value>{0} projetos</value>
+  </data>
+  <data name="Count_Task_Zero" xml:space="preserve">
+    <value>{0} tarefas</value>
+  </data>
+  <data name="Count_Task_One" xml:space="preserve">
+    <value>{0} tarefa</value>
+  </data>
+  <data name="Count_Task_Two" xml:space="preserve">
+    <value>{0} tarefas</value>
+  </data>
+  <data name="Count_Task_Few" xml:space="preserve">
+    <value>{0} tarefas</value>
+  </data>
+  <data name="Count_Task_Many" xml:space="preserve">
+    <value>{0} tarefas</value>
+  </data>
+  <data name="Count_Task_Other" xml:space="preserve">
+    <value>{0} tarefas</value>
+  </data>
+  <data name="Count_OpenWorkItems_Zero" xml:space="preserve">
+    <value>{0} itens de trabalho em aberto</value>
+  </data>
+  <data name="Count_OpenWorkItems_One" xml:space="preserve">
+    <value>{0} item de trabalho em aberto</value>
+  </data>
+  <data name="Count_OpenWorkItems_Two" xml:space="preserve">
+    <value>{0} itens de trabalho em aberto</value>
+  </data>
+  <data name="Count_OpenWorkItems_Few" xml:space="preserve">
+    <value>{0} itens de trabalho em aberto</value>
+  </data>
+  <data name="Count_OpenWorkItems_Many" xml:space="preserve">
+    <value>{0} itens de trabalho em aberto</value>
+  </data>
+  <data name="Count_OpenWorkItems_Other" xml:space="preserve">
+    <value>{0} itens de trabalho em aberto</value>
+  </data>
+  <data name="Status_Backlog" xml:space="preserve">
+    <value>Backlog</value>
+  </data>
+  <data name="Status_Todo" xml:space="preserve">
+    <value>A fazer</value>
+  </data>
+  <data name="Status_Doing" xml:space="preserve">
+    <value>Em andamento</value>
+  </data>
+  <data name="Status_Done" xml:space="preserve">
+    <value>Concluído</value>
+  </data>
+  <data name="Kind_Task" xml:space="preserve">
+    <value>Tarefa</value>
+  </data>
+  <data name="Kind_Feature" xml:space="preserve">
+    <value>Funcionalidade</value>
+  </data>
+  <data name="Kind_Improvement" xml:space="preserve">
+    <value>Melhoria</value>
+  </data>
+  <data name="Kind_Bug" xml:space="preserve">
+    <value>Bug</value>
+  </data>
+  <data name="Priority_Urgent" xml:space="preserve">
+    <value>Urgente</value>
+  </data>
+  <data name="Priority_High" xml:space="preserve">
+    <value>Alta</value>
+  </data>
+  <data name="Priority_Medium" xml:space="preserve">
+    <value>Média</value>
+  </data>
+  <data name="Priority_Low" xml:space="preserve">
+    <value>Baixa</value>
+  </data>
+  <data name="Priority_None" xml:space="preserve">
+    <value>Sem prioridade</value>
+  </data>
+  <data name="AgentSession_Working" xml:space="preserve">
+    <value>Trabalhando</value>
+  </data>
+  <data name="AgentSession_Blocked" xml:space="preserve">
+    <value>Bloqueado</value>
+  </data>
+  <data name="AgentSession_Idle" xml:space="preserve">
+    <value>Ocioso</value>
+  </data>
+  <data name="AgentSession_None" xml:space="preserve">
+    <value>Nenhum</value>
+  </data>
+  <data name="Color_Indigo" xml:space="preserve">
+    <value>Índigo</value>
+  </data>
+  <data name="Color_Blue" xml:space="preserve">
+    <value>Azul</value>
+  </data>
+  <data name="Color_Teal" xml:space="preserve">
+    <value>Azul-petróleo</value>
+  </data>
+  <data name="Color_Green" xml:space="preserve">
+    <value>Verde</value>
+  </data>
+  <data name="Color_Yellow" xml:space="preserve">
+    <value>Amarelo</value>
+  </data>
+  <data name="Color_Orange" xml:space="preserve">
+    <value>Laranja</value>
+  </data>
+  <data name="Color_Red" xml:space="preserve">
+    <value>Vermelho</value>
+  </data>
+  <data name="Color_Pink" xml:space="preserve">
+    <value>Rosa</value>
+  </data>
+  <data name="Color_Purple" xml:space="preserve">
+    <value>Roxo</value>
+  </data>
+  <data name="Color_Gray" xml:space="preserve">
+    <value>Cinza</value>
+  </data>
+  <data name="Color_Graphite" xml:space="preserve">
+    <value>Grafite</value>
+  </data>
+  <data name="History_Field_Created" xml:space="preserve">
+    <value>Criado</value>
+  </data>
+  <data name="History_Field_Title" xml:space="preserve">
+    <value>Título</value>
+  </data>
+  <data name="History_Field_Notes" xml:space="preserve">
+    <value>Notas</value>
+  </data>
+  <data name="History_Field_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="History_Field_Type" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="History_Field_Priority" xml:space="preserve">
+    <value>Prioridade</value>
+  </data>
+  <data name="History_Field_DueDate" xml:space="preserve">
+    <value>Data de entrega</value>
+  </data>
+  <data name="History_Field_Module" xml:space="preserve">
+    <value>Módulo</value>
+  </data>
+  <data name="History_Field_Labels" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="History_Field_Archived" xml:space="preserve">
+    <value>Arquivado</value>
+  </data>
+  <data name="History_Field_Restored" xml:space="preserve">
+    <value>Restaurado</value>
+  </data>
+  <data name="History_Field_Agent" xml:space="preserve">
+    <value>Agente</value>
+  </data>
+  <data name="History_Field_Deleted" xml:space="preserve">
+    <value>Excluído</value>
+    <comment>History field: deleted</comment>
+  </data>
+  <data name="Tab_Overview" xml:space="preserve">
+    <value>Visão geral</value>
+  </data>
+  <data name="Tab_Board" xml:space="preserve">
+    <value>Quadro</value>
+  </data>
+  <data name="Tab_Modules" xml:space="preserve">
+    <value>Módulos</value>
+  </data>
+  <data name="Tab_Labels" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="Menu_File" xml:space="preserve">
+    <value>Arquivo</value>
+  </data>
+  <data name="Menu_View" xml:space="preserve">
+    <value>Exibir</value>
+  </data>
+  <data name="Menu_Project" xml:space="preserve">
+    <value>Projeto</value>
+  </data>
+  <data name="Menu_Task" xml:space="preserve">
+    <value>Tarefa</value>
+  </data>
+  <data name="Menu_Help" xml:space="preserve">
+    <value>Ajuda</value>
+  </data>
+  <data name="Menu_GoToProject" xml:space="preserve">
+    <value>Ir para o projeto</value>
+  </data>
+  <data name="Cmd_NewWorkItem" xml:space="preserve">
+    <value>Novo item de trabalho…</value>
+  </data>
+  <data name="Cmd_NewProject" xml:space="preserve">
+    <value>Novo projeto…</value>
+  </data>
+  <data name="Cmd_Import" xml:space="preserve">
+    <value>Importar…</value>
+  </data>
+  <data name="Cmd_Export" xml:space="preserve">
+    <value>Exportar…</value>
+  </data>
+  <data name="Cmd_Settings" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="Cmd_Exit" xml:space="preserve">
+    <value>Sair</value>
+  </data>
+  <data name="Cmd_Search" xml:space="preserve">
+    <value>Pesquisar…</value>
+  </data>
+  <data name="Cmd_Home" xml:space="preserve">
+    <value>Início</value>
+  </data>
+  <data name="Cmd_GoToHome" xml:space="preserve">
+    <value>Ir para o Início</value>
+  </data>
+  <data name="Cmd_NextProject" xml:space="preserve">
+    <value>Próximo projeto</value>
+  </data>
+  <data name="Cmd_PreviousProject" xml:space="preserve">
+    <value>Projeto anterior</value>
+  </data>
+  <data name="Cmd_AllProjects" xml:space="preserve">
+    <value>Todos os projetos…</value>
+  </data>
+  <data name="Cmd_GoToTarget" xml:space="preserve">
+    <value>Ir para {0}</value>
+  </data>
+  <data name="Cmd_GoToProjectRange" xml:space="preserve">
+    <value>Ir para o projeto 1–9</value>
+  </data>
+  <data name="Cmd_HidePageFrame" xml:space="preserve">
+    <value>Ocultar moldura da página</value>
+  </data>
+  <data name="Cmd_ShowPageFrame" xml:space="preserve">
+    <value>Mostrar moldura da página</value>
+  </data>
+  <data name="Cmd_HideSidebar" xml:space="preserve">
+    <value>Ocultar barra lateral</value>
+  </data>
+  <data name="Cmd_ShowSidebar" xml:space="preserve">
+    <value>Mostrar barra lateral</value>
+  </data>
+  <data name="Cmd_ChangeIcon" xml:space="preserve">
+    <value>Alterar ícone…</value>
+  </data>
+  <data name="Cmd_EditTheme" xml:space="preserve">
+    <value>Editar tema…</value>
+  </data>
+  <data name="Cmd_ProjectSettings" xml:space="preserve">
+    <value>Configurações do projeto…</value>
+  </data>
+  <data name="Cmd_NewModule" xml:space="preserve">
+    <value>Novo módulo…</value>
+  </data>
+  <data name="Cmd_ExportProject" xml:space="preserve">
+    <value>Exportar projeto…</value>
+  </data>
+  <data name="Cmd_ArchivedWorkItems" xml:space="preserve">
+    <value>Itens de trabalho arquivados…</value>
+  </data>
+  <data name="Cmd_ManageProjects" xml:space="preserve">
+    <value>Gerenciar projetos…</value>
+  </data>
+  <data name="Cmd_ArchiveProject" xml:space="preserve">
+    <value>Arquivar projeto</value>
+  </data>
+  <data name="Cmd_DeleteProject" xml:space="preserve">
+    <value>Excluir projeto…</value>
+  </data>
+  <data name="Cmd_AddLink" xml:space="preserve">
+    <value>Adicionar vínculo…</value>
+  </data>
+  <data name="Cmd_MoveNextLane" xml:space="preserve">
+    <value>Mover para a próxima coluna</value>
+  </data>
+  <data name="Cmd_MovePreviousLane" xml:space="preserve">
+    <value>Mover para a coluna anterior</value>
+  </data>
+  <data name="Cmd_MarkDone" xml:space="preserve">
+    <value>Marcar como concluído</value>
+  </data>
+  <data name="Cmd_ReleaseFromAgent" xml:space="preserve">
+    <value>Liberar do agente</value>
+  </data>
+  <data name="Cmd_ArchiveTask" xml:space="preserve">
+    <value>Arquivar tarefa</value>
+  </data>
+  <data name="Cmd_DeleteTask" xml:space="preserve">
+    <value>Excluir tarefa…</value>
+  </data>
+  <data name="Cmd_KeyboardShortcuts" xml:space="preserve">
+    <value>Atalhos de teclado…</value>
+  </data>
+  <data name="Cmd_AgentGuide" xml:space="preserve">
+    <value>Agentes e o comando openboard…</value>
+  </data>
+  <data name="Cmd_About" xml:space="preserve">
+    <value>Sobre o OpenBoard</value>
+  </data>
+  <data name="Palette_EditThemeOf" xml:space="preserve">
+    <value>Editar tema de {0}…</value>
+  </data>
+  <data name="Palette_ChangeIconOf" xml:space="preserve">
+    <value>Alterar ícone de {0}…</value>
+  </data>
+  <data name="Palette_RenameTarget" xml:space="preserve">
+    <value>Renomear {0}</value>
+  </data>
+  <data name="Palette_ProjectSettingsFor" xml:space="preserve">
+    <value>Configurações do projeto {0}…</value>
+  </data>
+  <data name="Palette_NewModuleIn" xml:space="preserve">
+    <value>Novo módulo em {0}…</value>
+  </data>
+  <data name="Palette_ArchivedIn" xml:space="preserve">
+    <value>Itens de trabalho arquivados em {0}…</value>
+  </data>
+  <data name="Palette_ArchiveTarget" xml:space="preserve">
+    <value>Arquivar {0}</value>
+  </data>
+  <data name="Palette_ShowWorkItemsAs" xml:space="preserve">
+    <value>Mostrar itens de trabalho como {0}</value>
+  </data>
+  <data name="Palette_SwitchTo" xml:space="preserve">
+    <value>Mudar para {0}</value>
+  </data>
+  <data name="Palette_MarkTaskDone" xml:space="preserve">
+    <value>Marcar {0} como concluído</value>
+  </data>
+  <data name="Palette_UnpinTask" xml:space="preserve">
+    <value>Desafixar {0} da barra lateral</value>
+  </data>
+  <data name="Palette_PinTask" xml:space="preserve">
+    <value>Fixar {0} na barra lateral</value>
+  </data>
+  <data name="Palette_DeleteTarget" xml:space="preserve">
+    <value>Excluir {0}…</value>
+  </data>
+  <data name="Palette_ReleaseTaskFrom" xml:space="preserve">
+    <value>Liberar {0} de {1}</value>
+  </data>
+  <data name="Palette_MoveTaskTo" xml:space="preserve">
+    <value>Mover {0} para {1}</value>
+  </data>
+  <data name="Palette_SetPriority" xml:space="preserve">
+    <value>Definir prioridade de {0} como {1}</value>
+  </data>
+  <data name="Search_Prompt" xml:space="preserve">
+    <value>Pesquise ou execute um comando</value>
+  </data>
+  <data name="Search_ShortPrompt" xml:space="preserve">
+    <value>Pesquisar</value>
+  </data>
+  <data name="Search_AccessibleName" xml:space="preserve">
+    <value>Pesquisa e comandos</value>
+  </data>
+  <data name="Search_HintMove" xml:space="preserve">
+    <value>↑ ↓  Mover</value>
+  </data>
+  <data name="Search_HintOpen" xml:space="preserve">
+    <value>Enter  Abrir</value>
+  </data>
+  <data name="Search_HintClose" xml:space="preserve">
+    <value>Esc  Fechar</value>
+  </data>
+  <data name="Search_HintScope" xml:space="preserve">
+    <value>Pesquisa todos os projetos · executa comandos</value>
+  </data>
+  <data name="Search_TypeToSearch" xml:space="preserve">
+    <value>Digite para pesquisar.</value>
+  </data>
+  <data name="Search_NoMatches" xml:space="preserve">
+    <value>Nenhum resultado para “{0}”.</value>
+  </data>
+  <data name="Search_SectionProjects" xml:space="preserve">
+    <value>Projetos</value>
+  </data>
+  <data name="Search_SectionTasks" xml:space="preserve">
+    <value>Itens de trabalho</value>
+  </data>
+  <data name="Search_SectionModules" xml:space="preserve">
+    <value>Módulos</value>
+  </data>
+  <data name="Search_SectionActions" xml:space="preserve">
+    <value>Ações</value>
+  </data>
+  <data name="Search_SectionSettings" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="Home_NoProjectsTitle" xml:space="preserve">
+    <value>Nenhum projeto ainda</value>
+  </data>
+  <data name="Home_NoProjectsMessage" xml:space="preserve">
+    <value>Crie um projeto para começar a planejar ou importe dados em Arquivo › Importar.</value>
+  </data>
+  <data name="Home_NewProject" xml:space="preserve">
+    <value>Novo projeto</value>
+  </data>
+  <data name="Home_Overdue" xml:space="preserve">
+    <value>Atrasados</value>
+  </data>
+  <data name="Home_NothingOverdue" xml:space="preserve">
+    <value>Nada atrasado.</value>
+  </data>
+  <data name="Home_DueThisWeek" xml:space="preserve">
+    <value>Para esta semana</value>
+  </data>
+  <data name="Home_NothingDueThisWeek" xml:space="preserve">
+    <value>Nada para esta semana.</value>
+  </data>
+  <data name="Home_InProgress" xml:space="preserve">
+    <value>Em andamento</value>
+  </data>
+  <data name="Home_NothingInProgress" xml:space="preserve">
+    <value>Nada em andamento.</value>
+  </data>
+  <data name="Home_Projects" xml:space="preserve">
+    <value>Projetos</value>
+  </data>
+  <data name="Home_OpenCount" xml:space="preserve">
+    <value>{0} em aberto</value>
+  </data>
+  <data name="Sidebar_NoProjectsTitle" xml:space="preserve">
+    <value>Nenhum projeto</value>
+  </data>
+  <data name="Sidebar_NoProjectsMessage" xml:space="preserve">
+    <value>Os projetos aparecem aqui, um de cada vez.</value>
+  </data>
+  <data name="Sidebar_Pinned" xml:space="preserve">
+    <value>Fixados</value>
+  </data>
+  <data name="Sidebar_Modules" xml:space="preserve">
+    <value>Módulos</value>
+  </data>
+  <data name="Sidebar_Labels" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="Sidebar_AllProjectsTip" xml:space="preserve">
+    <value>Todos os projetos (Ctrl+P)</value>
+  </data>
+  <data name="Sidebar_NewProjectTip" xml:space="preserve">
+    <value>Novo projeto (Ctrl+Shift+N)</value>
+  </data>
+  <data name="Sidebar_ProjectOptionsTip" xml:space="preserve">
+    <value>Opções do projeto</value>
+  </data>
+  <data name="NewProject_Title" xml:space="preserve">
+    <value>Novo projeto</value>
+  </data>
+  <data name="NewProject_Subtitle" xml:space="preserve">
+    <value>Cada projeto tem sua própria página, cores e IDs de tarefas.</value>
+  </data>
+  <data name="NewProject_NamePlaceholder" xml:space="preserve">
+    <value>Nome do projeto</value>
+  </data>
+  <data name="NewProject_KeyHeader" xml:space="preserve">
+    <value>Chave</value>
+  </data>
+  <data name="NewProject_KeyPlaceholder" xml:space="preserve">
+    <value>CHAVE</value>
+  </data>
+  <data name="NewProject_KeyHint" xml:space="preserve">
+    <value>As tarefas aparecem como {0}</value>
+  </data>
+  <data name="NewProject_Icon" xml:space="preserve">
+    <value>Ícone</value>
+  </data>
+  <data name="NewProject_Theme" xml:space="preserve">
+    <value>Escolher um tema…</value>
+  </data>
+  <data name="NewProject_Create" xml:space="preserve">
+    <value>Criar projeto</value>
+  </data>
+  <data name="ProjectList_FilterPlaceholder" xml:space="preserve">
+    <value>Buscar um projeto</value>
+  </data>
+  <data name="ProjectList_NoMatches" xml:space="preserve">
+    <value>Nenhum projeto corresponde a “{0}”.</value>
+  </data>
+  <data name="ProjectList_AccessibleName" xml:space="preserve">
+    <value>Todos os projetos</value>
+  </data>
+  <data name="Project_ShowAllItemsTip" xml:space="preserve">
+    <value>Mostrar todos os itens de trabalho</value>
+  </data>
+  <data name="Project_EditProject" xml:space="preserve">
+    <value>Editar projeto…</value>
+  </data>
+  <data name="Project_AddWorkItem" xml:space="preserve">
+    <value>Adicionar item de trabalho</value>
+  </data>
+  <data name="Project_AddWorkItemTip" xml:space="preserve">
+    <value>Adicionar item de trabalho (Ctrl+N)</value>
+  </data>
+  <data name="Project_NewModule" xml:space="preserve">
+    <value>Novo módulo</value>
+  </data>
+  <data name="Project_EditLabels" xml:space="preserve">
+    <value>Editar etiquetas</value>
+  </data>
+  <data name="Project_LayoutTip" xml:space="preserve">
+    <value>Layout</value>
+  </data>
+  <data name="Project_FiltersAccessible" xml:space="preserve">
+    <value>Filtros</value>
+  </data>
+  <data name="Project_FilterBy" xml:space="preserve">
+    <value>Filtrar por {0}</value>
+  </data>
+  <data name="Project_FilterTitle" xml:space="preserve">
+    <value>Filtro de {0}</value>
+  </data>
+  <data name="Project_ClearFilter" xml:space="preserve">
+    <value>Limpar filtro</value>
+  </data>
+  <data name="Project_AnyModule" xml:space="preserve">
+    <value>Qualquer módulo</value>
+  </data>
+  <data name="Project_Display" xml:space="preserve">
+    <value>Exibição</value>
+  </data>
+  <data name="Project_DisplayTip" xml:space="preserve">
+    <value>Opções de exibição</value>
+  </data>
+  <data name="Project_BacklogColumn" xml:space="preserve">
+    <value>Coluna Backlog</value>
+  </data>
+  <data name="Project_Density" xml:space="preserve">
+    <value>Densidade</value>
+  </data>
+  <data name="Project_Swimlanes" xml:space="preserve">
+    <value>Raias</value>
+  </data>
+  <data name="Project_DueDates" xml:space="preserve">
+    <value>Datas de entrega</value>
+  </data>
+  <data name="Project_Next7Days" xml:space="preserve">
+    <value>Próximos 7 dias</value>
+  </data>
+  <data name="Project_NothingDue7Days" xml:space="preserve">
+    <value>Nenhuma entrega nos próximos 7 dias.</value>
+  </data>
+  <data name="Project_RecentlyCompleted" xml:space="preserve">
+    <value>Concluídos recentemente</value>
+  </data>
+  <data name="Project_NoCompletedWork" xml:space="preserve">
+    <value>Nenhum trabalho concluído ainda.</value>
+  </data>
+  <data name="Project_Progress" xml:space="preserve">
+    <value>Progresso</value>
+  </data>
+  <data name="Project_ProgressAccessible" xml:space="preserve">
+    <value>Progresso do projeto</value>
+  </data>
+  <data name="Project_InProgressCount" xml:space="preserve">
+    <value>{0} em andamento</value>
+  </data>
+  <data name="Project_CompleteRatio" xml:space="preserve">
+    <value>{0} de {1} concluídos</value>
+  </data>
+  <data name="Project_DoneRatio" xml:space="preserve">
+    <value>{0} de {1} concluídos</value>
+  </data>
+  <data name="Project_OpenBoard" xml:space="preserve">
+    <value>Abrir quadro</value>
+  </data>
+  <data name="Project_MoreOnBoard" xml:space="preserve">
+    <value>+{0} no quadro</value>
+  </data>
+  <data name="Project_AddWorkItemToLane" xml:space="preserve">
+    <value>Adicionar um item de trabalho a {0}</value>
+  </data>
+  <data name="Project_WorkItemListAccessible" xml:space="preserve">
+    <value>Lista de itens de trabalho</value>
+  </data>
+  <data name="Project_NoModulesTitle" xml:space="preserve">
+    <value>Nenhum módulo ainda</value>
+  </data>
+  <data name="Project_NoModulesMessage" xml:space="preserve">
+    <value>Um módulo agrupa trabalhos relacionados, como um épico ou uma funcionalidade, para você acompanhar o andamento.</value>
+  </data>
+  <data name="Project_NoDescription" xml:space="preserve">
+    <value>Sem descrição.</value>
+  </data>
+  <data name="Project_ViewOnBoard" xml:space="preserve">
+    <value>Ver no quadro</value>
+  </data>
+  <data name="Project_ModulesAccessible" xml:space="preserve">
+    <value>Módulos do projeto</value>
+  </data>
+  <data name="Project_NoLabelsTitle" xml:space="preserve">
+    <value>Nenhuma etiqueta ainda</value>
+  </data>
+  <data name="Project_NoLabelsMessage" xml:space="preserve">
+    <value>As etiquetas classificam o trabalho entre módulos, como Bug, Design ou Documentação.</value>
+  </data>
+  <data name="Project_AddLabels" xml:space="preserve">
+    <value>Adicionar etiquetas</value>
+  </data>
+  <data name="Project_LabelsAccessible" xml:space="preserve">
+    <value>Etiquetas do projeto</value>
+  </data>
+  <data name="Board_NoMatchingTasks" xml:space="preserve">
+    <value>Nenhuma tarefa correspondente</value>
+  </data>
+  <data name="Board_DropTasksHere" xml:space="preserve">
+    <value>Solte tarefas aqui</value>
+  </data>
+  <data name="Board_NewTask" xml:space="preserve">
+    <value>Nova tarefa</value>
+  </data>
+  <data name="Board_OlderHidden" xml:space="preserve">
+    <value>Itens mais antigos ocultos: {0} · {1}</value>
+  </data>
+  <data name="Board_AddTaskToLane" xml:space="preserve">
+    <value>Adicionar uma tarefa a {0}</value>
+  </data>
+  <data name="Board_LaneOptions" xml:space="preserve">
+    <value>Opções da coluna</value>
+  </data>
+  <data name="Board_CountsAs" xml:space="preserve">
+    <value>Conta como</value>
+  </data>
+  <data name="Board_CountsAsLine1" xml:space="preserve">
+    <value>As tarefas desta coluna contam como este status</value>
+  </data>
+  <data name="Board_CountsAsLine2" xml:space="preserve">
+    <value>no progresso, no Início e nas datas de conclusão.</value>
+  </data>
+  <data name="Board_MoveLaneBackward" xml:space="preserve">
+    <value>Mover para a esquerda</value>
+  </data>
+  <data name="Board_MoveLaneForward" xml:space="preserve">
+    <value>Mover para a direita</value>
+  </data>
+  <data name="Board_DeleteLane" xml:space="preserve">
+    <value>Excluir coluna…</value>
+  </data>
+  <data name="Board_LaneNamePlaceholder" xml:space="preserve">
+    <value>Nome da coluna</value>
+  </data>
+  <data name="Board_AddLane" xml:space="preserve">
+    <value>Adicionar coluna</value>
+  </data>
+  <data name="Board_TaskTitlePlaceholder" xml:space="preserve">
+    <value>Título da tarefa</value>
+  </data>
+  <data name="Board_ModuleTip" xml:space="preserve">
+    <value>Módulo: {0}</value>
+  </data>
+  <data name="Board_NoModuleGroup" xml:space="preserve">
+    <value>Sem módulo</value>
+  </data>
+  <data name="Board_NoLabelGroup" xml:space="preserve">
+    <value>Sem etiqueta</value>
+  </data>
+  <data name="Parts_DueDate" xml:space="preserve">
+    <value>Data de entrega</value>
+  </data>
+  <data name="Parts_HeldByAgent" xml:space="preserve">
+    <value>Com {0} · {1}</value>
+  </data>
+  <data name="Parts_Module" xml:space="preserve">
+    <value>Módulo</value>
+  </data>
+  <data name="Parts_Blocked" xml:space="preserve">
+    <value>Bloqueado</value>
+  </data>
+  <data name="Parts_BlockedTip" xml:space="preserve">
+    <value>Bloqueado por um item de trabalho não concluído</value>
+  </data>
+  <data name="Parts_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Parts_Priority" xml:space="preserve">
+    <value>Prioridade</value>
+  </data>
+  <data name="Parts_Type" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="Parts_Labels" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="Parts_CopyId" xml:space="preserve">
+    <value>Copiar ID</value>
+  </data>
+  <data name="Parts_PinToSidebar" xml:space="preserve">
+    <value>Fixar na barra lateral</value>
+  </data>
+  <data name="Parts_UnpinFromSidebar" xml:space="preserve">
+    <value>Desafixar da barra lateral</value>
+  </data>
+  <data name="Parts_ReleaseFrom" xml:space="preserve">
+    <value>Liberar de {0}</value>
+  </data>
+  <data name="Parts_Archive" xml:space="preserve">
+    <value>Arquivar</value>
+  </data>
+  <data name="Panel_AccessibleName" xml:space="preserve">
+    <value>Painel do item de trabalho</value>
+  </data>
+  <data name="Panel_Details" xml:space="preserve">
+    <value>Detalhes</value>
+  </data>
+  <data name="Panel_History" xml:space="preserve">
+    <value>Histórico</value>
+  </data>
+  <data name="Panel_HistoryAccessible" xml:space="preserve">
+    <value>Histórico do item de trabalho</value>
+  </data>
+  <data name="Panel_Notes" xml:space="preserve">
+    <value>Notas</value>
+  </data>
+  <data name="Panel_TitlePlaceholder" xml:space="preserve">
+    <value>Título</value>
+  </data>
+  <data name="Panel_NotesPlaceholder" xml:space="preserve">
+    <value>Adicionar notas…</value>
+  </data>
+  <data name="Panel_NoDueDate" xml:space="preserve">
+    <value>Sem data de entrega</value>
+  </data>
+  <data name="Panel_ExpandTip" xml:space="preserve">
+    <value>Abrir em uma janela maior (Ctrl+O)</value>
+  </data>
+  <data name="Panel_CloseTip" xml:space="preserve">
+    <value>Fechar (Esc)</value>
+  </data>
+  <data name="Panel_Agent" xml:space="preserve">
+    <value>Agente</value>
+  </data>
+  <data name="Panel_Parent" xml:space="preserve">
+    <value>Item pai</value>
+  </data>
+  <data name="Panel_AddLinkTip" xml:space="preserve">
+    <value>Adicionar vínculo… (Ctrl+L)</value>
+  </data>
+  <data name="Panel_Links" xml:space="preserve">
+    <value>Vínculos</value>
+  </data>
+  <data name="Panel_NoModule" xml:space="preserve">
+    <value>Sem módulo</value>
+  </data>
+  <data name="Panel_Release" xml:space="preserve">
+    <value>Liberar</value>
+  </data>
+  <data name="Panel_ReleaseTip" xml:space="preserve">
+    <value>Retirar de {0} para que outro agente possa assumi-lo</value>
+  </data>
+  <data name="Panel_ManageLabels" xml:space="preserve">
+    <value>Gerenciar etiquetas…</value>
+  </data>
+  <data name="Panel_EditLabelsTip" xml:space="preserve">
+    <value>Adicionar ou remover etiquetas</value>
+  </data>
+  <data name="Panel_NoLinksYet" xml:space="preserve">
+    <value>Nenhum vínculo ainda</value>
+  </data>
+  <data name="Panel_LinkBlocks" xml:space="preserve">
+    <value>Bloqueia</value>
+  </data>
+  <data name="Panel_LinkBlockedBy" xml:space="preserve">
+    <value>Bloqueado por</value>
+  </data>
+  <data name="Panel_LinkRelatesTo" xml:space="preserve">
+    <value>Relacionado a</value>
+  </data>
+  <data name="Panel_LinkEvidence" xml:space="preserve">
+    <value>Evidência</value>
+  </data>
+  <data name="Panel_RemoveLinkTip" xml:space="preserve">
+    <value>Remover vínculo</value>
+  </data>
+  <data name="Panel_Created" xml:space="preserve">
+    <value>Criado</value>
+  </data>
+  <data name="Panel_Updated" xml:space="preserve">
+    <value>Atualizado</value>
+  </data>
+  <data name="Panel_Completed" xml:space="preserve">
+    <value>Concluído</value>
+  </data>
+  <data name="Panel_NoChangesTitle" xml:space="preserve">
+    <value>Nenhuma alteração ainda</value>
+  </data>
+  <data name="Panel_NoChangesMessage" xml:space="preserve">
+    <value>As edições deste item de trabalho aparecem aqui.</value>
+  </data>
+  <data name="Panel_CreatedIn" xml:space="preserve">
+    <value>Em {0}</value>
+  </data>
+  <data name="Sheet_NewWorkItem" xml:space="preserve">
+    <value>Novo item de trabalho</value>
+  </data>
+  <data name="Sheet_DescriptionPlaceholder" xml:space="preserve">
+    <value>Adicionar uma descrição…</value>
+  </data>
+  <data name="Sheet_CreateMore" xml:space="preserve">
+    <value>Criar mais</value>
+  </data>
+  <data name="Sheet_NoLabelsInProject" xml:space="preserve">
+    <value>Nenhuma etiqueta neste projeto</value>
+  </data>
+  <data name="Markdown_CopyCodeTip" xml:space="preserve">
+    <value>Copiar código</value>
+  </data>
+  <data name="Markdown_DefaultCodeLang" xml:space="preserve">
+    <value>código</value>
+  </data>
+  <data name="Dialog_ManageProjectsTitle" xml:space="preserve">
+    <value>Gerenciar projetos</value>
+  </data>
+  <data name="Dialog_InSidebar" xml:space="preserve">
+    <value>Na barra lateral</value>
+  </data>
+  <data name="Dialog_NoProjects" xml:space="preserve">
+    <value>Nenhum projeto.</value>
+  </data>
+  <data name="Dialog_MoveUp" xml:space="preserve">
+    <value>Mover para cima</value>
+  </data>
+  <data name="Dialog_MoveDown" xml:space="preserve">
+    <value>Mover para baixo</value>
+  </data>
+  <data name="Dialog_Archived" xml:space="preserve">
+    <value>Arquivados</value>
+  </data>
+  <data name="Dialog_ArchivedProjectsHint" xml:space="preserve">
+    <value>Os projetos arquivados aparecem aqui.</value>
+  </data>
+  <data name="Dialog_DeleteProjectTitle" xml:space="preserve">
+    <value>Excluir “{0}”?</value>
+  </data>
+  <data name="Dialog_DeleteProjectMessage" xml:space="preserve">
+    <value>As colunas, etiquetas, módulos e tarefas do projeto também serão excluídos. Não é possível desfazer esta ação.</value>
+  </data>
+  <data name="Dialog_DeleteProjectConfirm" xml:space="preserve">
+    <value>Excluir projeto</value>
+  </data>
+  <data name="Dialog_ReorderProjectsHint" xml:space="preserve">
+    <value>Use as setas para alterar a ordem dos projetos na barra lateral.</value>
+  </data>
+  <data name="Dialog_ArchivedInTitle" xml:space="preserve">
+    <value>Arquivados em {0}</value>
+  </data>
+  <data name="Dialog_NothingArchivedTitle" xml:space="preserve">
+    <value>Nada arquivado</value>
+  </data>
+  <data name="Dialog_NothingArchivedMessage" xml:space="preserve">
+    <value>Arquive um item de trabalho pelo menu dele. Ele fica aqui até você restaurá-lo.</value>
+  </data>
+  <data name="Dialog_DeleteForGoodTip" xml:space="preserve">
+    <value>Excluir definitivamente…</value>
+  </data>
+  <data name="Dialog_DeleteTaskTitle" xml:space="preserve">
+    <value>Excluir “{0}”?</value>
+  </data>
+  <data name="Dialog_CannotUndo" xml:space="preserve">
+    <value>Não é possível desfazer esta ação.</value>
+  </data>
+  <data name="Dialog_DeleteTaskMessage" xml:space="preserve">
+    <value>Não é possível desfazer esta ação. Desative esta pergunta em Configurações › Geral.</value>
+  </data>
+  <data name="Dialog_DeleteTaskConfirm" xml:space="preserve">
+    <value>Excluir tarefa</value>
+  </data>
+  <data name="Dialog_ArchiveAgentsHint" xml:space="preserve">
+    <value>Os agentes arquivam em vez de excluir, para que nada se perca por acidente.</value>
+  </data>
+  <data name="Dialog_RenameLaneTitle" xml:space="preserve">
+    <value>Renomear coluna</value>
+  </data>
+  <data name="Dialog_DeleteLaneTitle" xml:space="preserve">
+    <value>Excluir a coluna “{0}”?</value>
+  </data>
+  <data name="Dialog_DeleteLaneMessage" xml:space="preserve">
+    <value>As tarefas dela serão movidas para “{0}”.</value>
+  </data>
+  <data name="Dialog_DeleteLaneConfirm" xml:space="preserve">
+    <value>Excluir coluna</value>
+  </data>
+  <data name="Dialog_NewModuleTitle" xml:space="preserve">
+    <value>Novo módulo</value>
+  </data>
+  <data name="Dialog_EditModuleTitle" xml:space="preserve">
+    <value>Editar módulo</value>
+  </data>
+  <data name="Dialog_ModuleNamePlaceholder" xml:space="preserve">
+    <value>Integração inicial</value>
+  </data>
+  <data name="Dialog_ModuleDescPlaceholder" xml:space="preserve">
+    <value>O que este módulo entrega</value>
+  </data>
+  <data name="Dialog_AddLinkTitle" xml:space="preserve">
+    <value>Adicionar vínculo a {0}</value>
+  </data>
+  <data name="Dialog_LinkKindBlocks" xml:space="preserve">
+    <value>Bloqueia (este item bloqueia outro)</value>
+  </data>
+  <data name="Dialog_LinkKindRelates" xml:space="preserve">
+    <value>Relacionado a (outro item de trabalho)</value>
+  </data>
+  <data name="Dialog_LinkKindEvidence" xml:space="preserve">
+    <value>Evidência (URL ou caminho de arquivo)</value>
+  </data>
+  <data name="Dialog_ChooseWorkItem" xml:space="preserve">
+    <value>Escolha um item de trabalho</value>
+  </data>
+  <data name="Dialog_EvidencePlaceholder" xml:space="preserve">
+    <value>https://… ou C:\caminho\do\arquivo</value>
+  </data>
+  <data name="Transfer_ImportQuestionTitle" xml:space="preserve">
+    <value>Importar “{0}”?</value>
+  </data>
+  <data name="Transfer_ImportQuestionBody" xml:space="preserve">
+    <value>Mesclar adiciona os projetos e as tarefas do arquivo e atualiza os que você já tem. Substituir tudo exclui primeiro seus dados atuais.</value>
+  </data>
+  <data name="Transfer_Merge" xml:space="preserve">
+    <value>Mesclar</value>
+  </data>
+  <data name="Transfer_ReplaceAll" xml:space="preserve">
+    <value>Substituir tudo</value>
+  </data>
+  <data name="Transfer_ImportCompleteTitle" xml:space="preserve">
+    <value>Importação concluída</value>
+  </data>
+  <data name="Transfer_ImportCompleteBody" xml:space="preserve">
+    <value>Itens importados: {0} e {1}.</value>
+  </data>
+  <data name="Help_AboutTitle" xml:space="preserve">
+    <value>Sobre o OpenBoard</value>
+  </data>
+  <data name="Help_AboutBody" xml:space="preserve">
+    <value>Versão {0}
+
+Um gerenciador de projetos local. Seus dados ficam em
+{1}</value>
+  </data>
+  <data name="Help_AgentsTitle" xml:space="preserve">
+    <value>Agentes e o comando openboard</value>
+  </data>
+  <data name="Help_AgentsBody" xml:space="preserve">
+    <value>O OpenBoard inclui um comando openboard junto do aplicativo. Os agentes leem e alteram itens de trabalho com ele ou com o servidor MCP dele:
+
+{0}
+
+Ative Configurações › Geral › “Adicionar openboard ao PATH” para usá-lo em qualquer terminal. Cada alteração aparece no aplicativo em até um segundo, e cada edição fica registrada no Histórico do item de trabalho.</value>
+  </data>
+  <data name="Help_ShortcutsTitle" xml:space="preserve">
+    <value>Atalhos de teclado</value>
+  </data>
+  <data name="ProjectSettings_Title" xml:space="preserve">
+    <value>Configurações do projeto</value>
+  </data>
+  <data name="ProjectSettings_KeyTip" xml:space="preserve">
+    <value>De 1 a 5 letras ou dígitos, começando com uma letra</value>
+  </data>
+  <data name="ProjectSettings_DescPlaceholder" xml:space="preserve">
+    <value>Para que serve este projeto</value>
+  </data>
+  <data name="ProjectSettings_NewLabelPlaceholder" xml:space="preserve">
+    <value>Nova etiqueta</value>
+  </data>
+  <data name="ProjectSettings_DeleteLabelTip" xml:space="preserve">
+    <value>Excluir etiqueta</value>
+  </data>
+  <data name="ProjectSettings_SectionIcon" xml:space="preserve">
+    <value>Ícone</value>
+  </data>
+  <data name="ProjectSettings_SectionTheme" xml:space="preserve">
+    <value>Tema</value>
+  </data>
+  <data name="ProjectSettings_SectionLabels" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="ProjectSettings_ThemeHint" xml:space="preserve">
+    <value>Abre ao lado da barra lateral: cores, claro ou escuro, intensidade e granulação, com prévia ao vivo.</value>
+  </data>
+  <data name="ProjectSettings_LabelColorTip" xml:space="preserve">
+    <value>Cor da etiqueta</value>
+  </data>
+  <data name="IconPicker_AccessibleName" xml:space="preserve">
+    <value>Seletor de ícone do projeto</value>
+  </data>
+  <data name="IconPicker_EmojiTab" xml:space="preserve">
+    <value>Emoji</value>
+  </data>
+  <data name="IconPicker_IconTab" xml:space="preserve">
+    <value>Ícone</value>
+  </data>
+  <data name="IconPicker_RemoveTip" xml:space="preserve">
+    <value>Remover o ícone</value>
+  </data>
+  <data name="ThemeEditor_AccessibleName" xml:space="preserve">
+    <value>Tema do projeto</value>
+  </data>
+  <data name="ThemeEditor_FieldAccessible" xml:space="preserve">
+    <value>Campo de cor. Esquerda e direita alteram o matiz. Para cima e para baixo alteram a saturação.</value>
+  </data>
+  <data name="ThemeEditor_RemoveColorTip" xml:space="preserve">
+    <value>Remover a cor selecionada</value>
+  </data>
+  <data name="ThemeEditor_AddColorTip" xml:space="preserve">
+    <value>Adicionar uma cor</value>
+  </data>
+  <data name="ThemeEditor_ModeAutoTip" xml:space="preserve">
+    <value>Seguir o sistema</value>
+  </data>
+  <data name="ThemeEditor_ModeLightTip" xml:space="preserve">
+    <value>Barra lateral clara</value>
+  </data>
+  <data name="ThemeEditor_ModeDarkTip" xml:space="preserve">
+    <value>Barra lateral escura</value>
+  </data>
+  <data name="ThemeEditor_PrevPaletteTip" xml:space="preserve">
+    <value>Paleta anterior</value>
+  </data>
+  <data name="ThemeEditor_NextPaletteTip" xml:space="preserve">
+    <value>Próxima paleta</value>
+  </data>
+  <data name="ThemeEditor_NoColorTip" xml:space="preserve">
+    <value>Sem cor</value>
+  </data>
+  <data name="ThemeEditor_IntensityTip" xml:space="preserve">
+    <value>Intensidade da tonalidade</value>
+  </data>
+  <data name="ThemeEditor_TintOff" xml:space="preserve">
+    <value>Tonalidade · Desativada</value>
+  </data>
+  <data name="ThemeEditor_TintPercent" xml:space="preserve">
+    <value>Tonalidade · {0}%</value>
+  </data>
+  <data name="ThemeEditor_GrainTip" xml:space="preserve">
+    <value>Textura granulada</value>
+  </data>
+  <data name="ThemeEditor_GrainOff" xml:space="preserve">
+    <value>Granulação</value>
+  </data>
+  <data name="ThemeEditor_GrainPercent" xml:space="preserve">
+    <value>Granulação · {0}%</value>
+  </data>
+  <data name="Settings_WindowTitle" xml:space="preserve">
+    <value>Configurações do OpenBoard</value>
+  </data>
+  <data name="Settings_Caption" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="Settings_SearchPlaceholder" xml:space="preserve">
+    <value>Pesquisar configurações</value>
+  </data>
+  <data name="Settings_SearchResults" xml:space="preserve">
+    <value>Resultados da pesquisa</value>
+  </data>
+  <data name="Settings_NoResults" xml:space="preserve">
+    <value>Nenhuma configuração corresponde a “{0}”.</value>
+  </data>
+  <data name="Settings_PaneTitleFormat" xml:space="preserve">
+    <value>Configurações: {0}</value>
+  </data>
+  <data name="Settings_Pixels" xml:space="preserve">
+    <value>{0} px</value>
+  </data>
+  <data name="Settings_Tab_General" xml:space="preserve">
+    <value>Geral</value>
+  </data>
+  <data name="Settings_Tab_Appearance" xml:space="preserve">
+    <value>Aparência</value>
+  </data>
+  <data name="Settings_Tab_Sidebar" xml:space="preserve">
+    <value>Barra lateral</value>
+  </data>
+  <data name="Settings_Tab_Board" xml:space="preserve">
+    <value>Quadro</value>
+  </data>
+  <data name="Settings_Tab_Data" xml:space="preserve">
+    <value>Dados</value>
+  </data>
+  <data name="Settings_Tab_Icon" xml:space="preserve">
+    <value>Ícone</value>
+  </data>
+  <data name="Settings_Tab_Connectors" xml:space="preserve">
+    <value>Conectores</value>
+  </data>
+  <data name="Settings_Section_Agents" xml:space="preserve">
+    <value>Agentes</value>
+  </data>
+  <data name="Settings_Section_PageFrame" xml:space="preserve">
+    <value>Moldura da página</value>
+  </data>
+  <data name="Settings_Section_ShowOnCards" xml:space="preserve">
+    <value>Mostrar nos cartões</value>
+  </data>
+  <data name="Settings_Section_Lanes" xml:space="preserve">
+    <value>Colunas</value>
+  </data>
+  <data name="Settings_Section_Backups" xml:space="preserve">
+    <value>Backups</value>
+  </data>
+  <data name="Settings_Section_MoveData" xml:space="preserve">
+    <value>Mover seus dados</value>
+  </data>
+  <data name="Settings_Section_AppIcon" xml:space="preserve">
+    <value>Ícone do aplicativo</value>
+  </data>
+  <data name="Setting_Language" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="Setting_Language_Desc" xml:space="preserve">
+    <value>Siga o Windows ou escolha um idioma para menus, rótulos e direção do layout.</value>
+  </data>
+  <data name="Setting_Language_System" xml:space="preserve">
+    <value>Padrão do sistema</value>
+  </data>
+  <data name="Setting_LaunchPage" xml:space="preserve">
+    <value>Abrir ao iniciar</value>
+  </data>
+  <data name="Setting_NewTaskPosition" xml:space="preserve">
+    <value>Adicionar novas tarefas no</value>
+  </data>
+  <data name="Setting_ConfirmDeletes" xml:space="preserve">
+    <value>Perguntar antes de excluir tarefas</value>
+  </data>
+  <data name="Setting_CommandPath" xml:space="preserve">
+    <value>Adicionar openboard ao PATH</value>
+  </data>
+  <data name="Setting_CommandPath_Desc" xml:space="preserve">
+    <value>Permite que agentes e terminais executem o comando openboard e o servidor MCP dele (openboard mcp). Pasta: {0}</value>
+  </data>
+  <data name="Setting_CopyMcpCommand" xml:space="preserve">
+    <value>Copiar comando MCP</value>
+  </data>
+  <data name="Setting_CopyMcpCommand_Desc" xml:space="preserve">
+    <value>Copia o comando para conectar o Claude Code ao servidor MCP do OpenBoard no Windows ou pelo WSL.</value>
+  </data>
+  <data name="Setting_Appearance" xml:space="preserve">
+    <value>Tema do aplicativo</value>
+  </data>
+  <data name="Setting_Appearance_Desc" xml:space="preserve">
+    <value>Claro, escuro ou igual ao Windows.</value>
+  </data>
+  <data name="Setting_Accent" xml:space="preserve">
+    <value>Cor de destaque</value>
+  </data>
+  <data name="Setting_Accent_Desc" xml:space="preserve">
+    <value>Escolha uma cor para botões e destaques de seleção. A primeira amostra segue o Windows.</value>
+  </data>
+  <data name="Setting_Density" xml:space="preserve">
+    <value>Densidade dos cartões</value>
+  </data>
+  <data name="Setting_Density_DescProject" xml:space="preserve">
+    <value>Espaçamento nos cartões do quadro de {0}.</value>
+  </data>
+  <data name="Setting_Density_DescDefault" xml:space="preserve">
+    <value>Espaçamento nos cartões do quadro.</value>
+  </data>
+  <data name="Setting_TintedOverlays" xml:space="preserve">
+    <value>Pesquisa e menus com tonalidade</value>
+  </data>
+  <data name="Setting_TintedOverlays_Desc" xml:space="preserve">
+    <value>Aparência experimental para a paleta de pesquisa e os menus.</value>
+  </data>
+  <data name="Setting_PageFrame" xml:space="preserve">
+    <value>Moldura ao redor da página</value>
+  </data>
+  <data name="Setting_PageFrame_Desc" xml:space="preserve">
+    <value>A página fica em um cartão arredondado com o tema do projeto ao redor. Ctrl+Alt+F ativa ou desativa.</value>
+  </data>
+  <data name="Setting_PageFrameWidth" xml:space="preserve">
+    <value>Largura da moldura</value>
+  </data>
+  <data name="Setting_PageCornerRadius" xml:space="preserve">
+    <value>Cantos da página</value>
+  </data>
+  <data name="Setting_PageFrameInFullScreen" xml:space="preserve">
+    <value>Em tela cheia</value>
+  </data>
+  <data name="Setting_SidebarAutoHides" xml:space="preserve">
+    <value>Mostrar a barra lateral oculta ao apontar para a borda esquerda</value>
+  </data>
+  <data name="Setting_ThemeTint" xml:space="preserve">
+    <value>Tema do projeto</value>
+  </data>
+  <data name="Setting_ThemeTint_Desc" xml:space="preserve">
+    <value>Onde as cores do projeto aparecem.</value>
+  </data>
+  <data name="Setting_SwipeBetweenProjects" xml:space="preserve">
+    <value>Alternar projetos com a rolagem</value>
+  </data>
+  <data name="Setting_SwipeBetweenProjects_Desc" xml:space="preserve">
+    <value>Segure Shift ao rolar ou deslize na horizontal sobre a barra lateral em um touchpad de precisão.</value>
+  </data>
+  <data name="Setting_SidebarShowsPlanning" xml:space="preserve">
+    <value>Mostrar módulos e etiquetas</value>
+  </data>
+  <data name="Setting_SidebarFootnote" xml:space="preserve">
+    <value>Cada projeto tem sua própria cor, gradiente, intensidade e granulação nas Configurações do projeto. Fixe tarefas e módulos na página de um projeto pelos menus deles e clique no título de uma seção para recolhê-la. Para alternar, clique no ponto de um projeto na parte inferior da barra lateral, pressione Ctrl+Alt+← ou Ctrl+Alt+→, ou de Alt+1 a Alt+9.</value>
+  </data>
+  <data name="Setting_BoardScopeFootnote" xml:space="preserve">
+    <value>Estas opções do quadro se aplicam a {0}.</value>
+  </data>
+  <data name="Setting_CardStyle" xml:space="preserve">
+    <value>Cartões</value>
+  </data>
+  <data name="Setting_CardStyle_Desc" xml:space="preserve">
+    <value>Os cartões acrílicos deixam o tema do projeto transparecer no quadro.</value>
+  </data>
+  <data name="Setting_ShowTaskId" xml:space="preserve">
+    <value>Tipo e ID</value>
+  </data>
+  <data name="Setting_ShowPriority" xml:space="preserve">
+    <value>Prioridade</value>
+  </data>
+  <data name="Setting_ShowLabels" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="Setting_ShowDueDate" xml:space="preserve">
+    <value>Data de entrega</value>
+  </data>
+  <data name="Setting_ShowModule" xml:space="preserve">
+    <value>Módulo</value>
+  </data>
+  <data name="Setting_ShowBacklogColumn" xml:space="preserve">
+    <value>Mostrar o Backlog como a primeira coluna do Kanban</value>
+  </data>
+  <data name="Setting_DoneDisplay" xml:space="preserve">
+    <value>Colunas concluídas</value>
+  </data>
+  <data name="Setting_DoneDisplay_Desc" xml:space="preserve">
+    <value>Recolha as colunas concluídas em uma faixa compacta ou oculte-as do quadro e da lista.</value>
+  </data>
+  <data name="Setting_DoneWindow" xml:space="preserve">
+    <value>Colunas concluídas mostram</value>
+  </data>
+  <data name="Opt_DoneDisplay_Expanded" xml:space="preserve">
+    <value>Expandidas</value>
+  </data>
+  <data name="Opt_DoneDisplay_Collapsed" xml:space="preserve">
+    <value>Recolhidas</value>
+  </data>
+  <data name="Opt_DoneDisplay_Hidden" xml:space="preserve">
+    <value>Ocultas</value>
+  </data>
+  <data name="Cmd_CollapseDoneLanes" xml:space="preserve">
+    <value>Recolher colunas concluídas</value>
+  </data>
+  <data name="Cmd_ExpandDoneLanes" xml:space="preserve">
+    <value>Expandir colunas concluídas</value>
+  </data>
+  <data name="Cmd_HideDoneLanes" xml:space="preserve">
+    <value>Ocultar colunas concluídas</value>
+  </data>
+  <data name="Cmd_ShowDoneLanes" xml:space="preserve">
+    <value>Mostrar colunas concluídas</value>
+  </data>
+  <data name="Board_CollapseLaneTip" xml:space="preserve">
+    <value>Recolher {0} (Ctrl+Shift+D)</value>
+  </data>
+  <data name="Board_BrowseHiddenDoneTip" xml:space="preserve">
+    <value>Ver itens concluídos ocultos ({0})</value>
+  </data>
+  <data name="Board_HiddenDoneAccessible" xml:space="preserve">
+    <value>Itens concluídos ocultos ({0})</value>
+  </data>
+  <data name="Board_NoMatchingDone" xml:space="preserve">
+    <value>Nenhum item concluído correspondente.</value>
+  </data>
+  <data name="Board_NoCompletedYet" xml:space="preserve">
+    <value>Nenhum item concluído ainda.</value>
+  </data>
+  <data name="Board_Expand" xml:space="preserve">
+    <value>Expandir</value>
+  </data>
+  <data name="Board_CollapseToRail" xml:space="preserve">
+    <value>Recolher em faixa</value>
+  </data>
+  <data name="Board_Hide" xml:space="preserve">
+    <value>Ocultar</value>
+  </data>
+  <data name="Board_DoneCount" xml:space="preserve">
+    <value>Concluídos ({0})</value>
+  </data>
+  <data name="Board_SettledDoneAccessible" xml:space="preserve">
+    <value>Itens concluídos anteriores</value>
+  </data>
+  <data name="Setting_DoneWindow_Desc" xml:space="preserve">
+    <value>As tarefas concluídas mais antigas permanecem nos seus dados e nas exportações; elas só ficam ocultas no quadro.</value>
+  </data>
+  <data name="Setting_DataFile" xml:space="preserve">
+    <value>Arquivo de dados</value>
+  </data>
+  <data name="Setting_ShowInExplorer" xml:space="preserve">
+    <value>Mostrar no Explorador de Arquivos</value>
+  </data>
+  <data name="Setting_AutomaticBackups" xml:space="preserve">
+    <value>Fazer backup automático todos os dias</value>
+  </data>
+  <data name="Setting_AutomaticBackups_Desc" xml:space="preserve">
+    <value>Os backups são exportações JSON guardadas junto dos seus dados. São mantidos os {0} mais recentes.</value>
+  </data>
+  <data name="Setting_LastBackup" xml:space="preserve">
+    <value>Último backup</value>
+  </data>
+  <data name="Setting_Never" xml:space="preserve">
+    <value>Nunca</value>
+  </data>
+  <data name="Setting_ShowBackups" xml:space="preserve">
+    <value>Mostrar backups</value>
+  </data>
+  <data name="Setting_BackUpNow" xml:space="preserve">
+    <value>Fazer backup agora</value>
+  </data>
+  <data name="Setting_Transfer" xml:space="preserve">
+    <value>Importar ou exportar</value>
+  </data>
+  <data name="Setting_Transfer_Desc" xml:space="preserve">
+    <value>Leve seus dados para outro computador ou guarde uma cópia onde quiser. O arquivo é o mesmo JSON que o aplicativo para Mac lê.</value>
+  </data>
+  <data name="Setting_AppIconLook" xml:space="preserve">
+    <value>Visual</value>
+  </data>
+  <data name="Setting_AppIconLook_Desc" xml:space="preserve">
+    <value>Um bloco branco ou preto. Ele mantém o visual nos modos claro e escuro.</value>
+  </data>
+  <data name="Setting_AppIcon" xml:space="preserve">
+    <value>Ícone do aplicativo</value>
+  </data>
+  <data name="Setting_AppIconFootnote" xml:space="preserve">
+    <value>A barra de título e o Alt+Tab são atualizados imediatamente. O Windows pode demorar mais para mostrar o novo ícone no Iniciar e na barra de tarefas.</value>
+  </data>
+  <data name="Opt_Appearance_System" xml:space="preserve">
+    <value>Usar configuração do sistema</value>
+  </data>
+  <data name="Opt_Appearance_Light" xml:space="preserve">
+    <value>Claro</value>
+  </data>
+  <data name="Opt_Appearance_Dark" xml:space="preserve">
+    <value>Escuro</value>
+  </data>
+  <data name="Opt_Accent_System" xml:space="preserve">
+    <value>Cor de destaque do Windows</value>
+  </data>
+  <data name="Opt_Density_Comfortable" xml:space="preserve">
+    <value>Confortável</value>
+  </data>
+  <data name="Opt_Density_Compact" xml:space="preserve">
+    <value>Compacta</value>
+  </data>
+  <data name="Opt_DoneWindow_Week" xml:space="preserve">
+    <value>Últimos 7 dias</value>
+  </data>
+  <data name="Opt_DoneWindow_Month" xml:space="preserve">
+    <value>Últimos 30 dias</value>
+  </data>
+  <data name="Opt_DoneWindow_All" xml:space="preserve">
+    <value>Todas as tarefas</value>
+  </data>
+  <data name="Opt_Swimlane_None" xml:space="preserve">
+    <value>Nenhuma</value>
+  </data>
+  <data name="Opt_Swimlane_Module" xml:space="preserve">
+    <value>Módulo</value>
+  </data>
+  <data name="Opt_Swimlane_Priority" xml:space="preserve">
+    <value>Prioridade</value>
+  </data>
+  <data name="Opt_Swimlane_Label" xml:space="preserve">
+    <value>Etiqueta</value>
+  </data>
+  <data name="Opt_Launch_Home" xml:space="preserve">
+    <value>Início</value>
+  </data>
+  <data name="Opt_Launch_LastProject" xml:space="preserve">
+    <value>Último projeto visualizado</value>
+  </data>
+  <data name="Opt_Layout_Kanban" xml:space="preserve">
+    <value>Kanban</value>
+  </data>
+  <data name="Opt_Layout_List" xml:space="preserve">
+    <value>Lista</value>
+  </data>
+  <data name="Opt_CardStyle_Solid" xml:space="preserve">
+    <value>Sólido</value>
+  </data>
+  <data name="Opt_CardStyle_Glass" xml:space="preserve">
+    <value>Acrílico</value>
+  </data>
+  <data name="Opt_FullScreen_Keep" xml:space="preserve">
+    <value>Manter moldura</value>
+  </data>
+  <data name="Opt_FullScreen_Hide" xml:space="preserve">
+    <value>Ocultar moldura</value>
+  </data>
+  <data name="Opt_NewTaskPos_Top" xml:space="preserve">
+    <value>Topo da coluna</value>
+  </data>
+  <data name="Opt_NewTaskPos_Bottom" xml:space="preserve">
+    <value>Fim da coluna</value>
+  </data>
+  <data name="Opt_ThemeTint_Window" xml:space="preserve">
+    <value>Barra lateral e janela</value>
+  </data>
+  <data name="Opt_ThemeTint_Sidebar" xml:space="preserve">
+    <value>Somente barra lateral</value>
+  </data>
+  <data name="Opt_ThemeTint_Off" xml:space="preserve">
+    <value>Desativado</value>
+  </data>
+  <data name="Opt_IconStyle_Columns" xml:space="preserve">
+    <value>Colunas</value>
+  </data>
+  <data name="Opt_IconStyle_Roadmap" xml:space="preserve">
+    <value>Roteiro</value>
+  </data>
+  <data name="Opt_IconStyle_Checkmark" xml:space="preserve">
+    <value>Marca de seleção</value>
+  </data>
+  <data name="Opt_IconStyle_Stack" xml:space="preserve">
+    <value>Pilha</value>
+  </data>
+  <data name="Opt_IconStyle_Cycle" xml:space="preserve">
+    <value>Ciclo</value>
+  </data>
+  <data name="Opt_IconStyle_Forward" xml:space="preserve">
+    <value>Avançar</value>
+  </data>
+  <data name="Opt_IconStyle_Modules" xml:space="preserve">
+    <value>Módulos</value>
+  </data>
+  <data name="Opt_IconStyle_Progress" xml:space="preserve">
+    <value>Progresso</value>
+  </data>
+  <data name="Opt_IconStyle_Checklist" xml:space="preserve">
+    <value>Lista de verificação</value>
+  </data>
+  <data name="Opt_IconStyle_Focus" xml:space="preserve">
+    <value>Foco</value>
+  </data>
+  <data name="Board_AccessibleName" xml:space="preserve">
+    <value>Quadro Kanban</value>
+    <comment>Screen reader name of the board.</comment>
+  </data>
+  <data name="Board_NewTaskTip" xml:space="preserve">
+    <value>Nova tarefa · Shift+clique para detalhes</value>
+    <comment>Tooltip on a lane's add button.</comment>
+  </data>
+  <data name="Board_NewTaskWithDetails" xml:space="preserve">
+    <value>Nova tarefa com detalhes…</value>
+    <comment>Lane menu item; opens the full sheet.</comment>
+  </data>
+  <data name="Board_ShowMore" xml:space="preserve">
+    <value>Mostrar mais (restantes: {0})</value>
+    <comment>{0}: number of cards not shown.</comment>
+  </data>
+  <data name="Board_ExpandLaneTip" xml:space="preserve">
+    <value>Expandir {0} ({1})</value>
+    <comment>{0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Board_ExpandDoneLaneTip" xml:space="preserve">
+    <value>Expandir {0} ({1}) — solte tarefas aqui para marcá-las como concluídas</value>
+    <comment>{0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Board_ExpandDoneCellTip" xml:space="preserve">
+    <value>Expandir {0} ({1} em {2}) — solte tarefas aqui para marcá-las como concluídas</value>
+    <comment>{0}: lane name, {1}: number of tasks, {2}: swimlane name.</comment>
+  </data>
+  <data name="Board_CollapsedLaneName" xml:space="preserve">
+    <value>{0} (recolhida, {1})</value>
+    <comment>Screen reader name of a collapsed lane. {0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Cmd_AttachFile" xml:space="preserve">
+    <value>Anexar arquivo…</value>
+    <comment>Task menu item.</comment>
+  </data>
+  <data name="Cmd_AttachImage" xml:space="preserve">
+    <value>Anexar imagem local…</value>
+    <comment>Task menu item.</comment>
+  </data>
+  <data name="Cmd_GitRepository" xml:space="preserve">
+    <value>Repositório Git…</value>
+    <comment>Project menu item.</comment>
+  </data>
+  <data name="Count_AttachedFile_Zero" xml:space="preserve">
+    <value>Nenhum arquivo anexado</value>
+    <comment>Plural form for 0.</comment>
+  </data>
+  <data name="Count_AttachedFile_One" xml:space="preserve">
+    <value>{0} arquivo anexado</value>
+    <comment>Plural form for 1.</comment>
+  </data>
+  <data name="Count_AttachedFile_Two" xml:space="preserve">
+    <value>{0} arquivos anexados</value>
+    <comment>Plural form for 2.</comment>
+  </data>
+  <data name="Count_AttachedFile_Few" xml:space="preserve">
+    <value>{0} arquivos anexados</value>
+    <comment>Plural form for 3 to 10 in Arabic.</comment>
+  </data>
+  <data name="Count_AttachedFile_Many" xml:space="preserve">
+    <value>{0} arquivos anexados</value>
+    <comment>Plural form for 11 to 99 in Arabic.</comment>
+  </data>
+  <data name="Count_AttachedFile_Other" xml:space="preserve">
+    <value>{0} arquivos anexados</value>
+    <comment>Plural form for other counts.</comment>
+  </data>
+  <data name="Transfer_MissingAttachments" xml:space="preserve">
+    <value>Não foi possível encontrar {0}.</value>
+    <comment>After an import. {0}: a count, like "3 attached files".</comment>
+  </data>
+  <data name="Dialog_DeleteModuleTitle" xml:space="preserve">
+    <value>Excluir “{0}”?</value>
+    <comment>{0}: module name.</comment>
+  </data>
+  <data name="Dialog_DeleteModuleBody" xml:space="preserve">
+    <value>As tarefas permanecerão no projeto sem este módulo. Não é possível desfazer esta ação.</value>
+    <comment>Body of the module delete confirmation.</comment>
+  </data>
+  <data name="Dialog_DeleteModuleButton" xml:space="preserve">
+    <value>Excluir módulo</value>
+    <comment>Button in the module delete confirmation.</comment>
+  </data>
+  <data name="Dialog_UnsavedTitle" xml:space="preserve">
+    <value>Alterações não salvas</value>
+    <comment>Title when closing a sheet with edits.</comment>
+  </data>
+  <data name="Dialog_UnsavedBody" xml:space="preserve">
+    <value>Salvar as alterações antes de fechar?</value>
+    <comment>Body when closing a sheet with edits.</comment>
+  </data>
+  <data name="Dialog_Discard" xml:space="preserve">
+    <value>Descartar</value>
+    <comment>Button that drops unsaved edits.</comment>
+  </data>
+  <data name="Git_WorkingTree" xml:space="preserve">
+    <value>Árvore de trabalho local</value>
+    <comment>Header of the repository path field.</comment>
+  </data>
+  <data name="Git_RepositoryTitle" xml:space="preserve">
+    <value>Repositório Git de {0}</value>
+    <comment>{0}: project name.</comment>
+  </data>
+  <data name="Git_RepositoryHint" xml:space="preserve">
+    <value>Deixe em branco para desvincular. Este caminho fica somente neste computador.</value>
+    <comment>Under the repository path field.</comment>
+  </data>
+  <data name="Git_LinkCommit" xml:space="preserve">
+    <value>Vincular commit…</value>
+    <comment>Button when a task has no commit.</comment>
+  </data>
+  <data name="Git_ChangeCommit" xml:space="preserve">
+    <value>Alterar…</value>
+    <comment>Button when a task has a commit.</comment>
+  </data>
+  <data name="Git_Commit" xml:space="preserve">
+    <value>Commit do Git</value>
+    <comment>Heading in the task panel.</comment>
+  </data>
+  <data name="Git_CopyCommit" xml:space="preserve">
+    <value>Copiar ID completo do commit</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Git_CommitId" xml:space="preserve">
+    <value>ID do commit</value>
+    <comment>Header of the commit field.</comment>
+  </data>
+  <data name="Git_CommitPlaceholder" xml:space="preserve">
+    <value>Hash curto ou completo</value>
+    <comment>Placeholder of the commit field.</comment>
+  </data>
+  <data name="Git_LinkCommitTitle" xml:space="preserve">
+    <value>Vincular commit do Git</value>
+    <comment>Dialog title.</comment>
+  </data>
+  <data name="Git_LinkCommitHint" xml:space="preserve">
+    <value>Escolha a árvore de trabalho local no menu Repositório Git do projeto.</value>
+    <comment>Under the commit field.</comment>
+  </data>
+  <data name="Git_Unlink" xml:space="preserve">
+    <value>Desvincular</value>
+    <comment>Button that removes a task's commit.</comment>
+  </data>
+  <data name="Git_EnterCommit" xml:space="preserve">
+    <value>Informe um ID de commit.</value>
+    <comment>Error under the commit field.</comment>
+  </data>
+  <data name="Git_OpenOnGitHub" xml:space="preserve">
+    <value>Abrir no GitHub</value>
+    <comment>Button in the commit details.</comment>
+  </data>
+  <data name="IconPicker_SearchIcons" xml:space="preserve">
+    <value>Pesquisar ícones</value>
+    <comment>Placeholder.</comment>
+  </data>
+  <data name="IconPicker_NoMatches" xml:space="preserve">
+    <value>Nenhum ícone correspondente</value>
+    <comment>Shown when a search finds nothing.</comment>
+  </data>
+  <data name="Sidebar_HideTip" xml:space="preserve">
+    <value>Ocultar barra lateral (Ctrl+S)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Sidebar_ShowTip" xml:space="preserve">
+    <value>Mostrar barra lateral (Ctrl+S)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Sidebar_Untitled" xml:space="preserve">
+    <value>Sem título</value>
+    <comment>A project with no name yet.</comment>
+  </data>
+  <data name="Notes_BoldTip" xml:space="preserve">
+    <value>Negrito (Ctrl+B)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_ItalicTip" xml:space="preserve">
+    <value>Itálico (Ctrl+I)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Size" xml:space="preserve">
+    <value>Tamanho</value>
+    <comment>Toolbar button that sets the text size.</comment>
+  </data>
+  <data name="Notes_SizeTip" xml:space="preserve">
+    <value>Tamanho do texto</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Body" xml:space="preserve">
+    <value>Corpo</value>
+    <comment>Text size choice.</comment>
+  </data>
+  <data name="Notes_Heading" xml:space="preserve">
+    <value>Título {0}</value>
+    <comment>Text size choice. {0}: 1 to 3.</comment>
+  </data>
+  <data name="Notes_BulletedList" xml:space="preserve">
+    <value>Lista com marcadores</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_NumberedList" xml:space="preserve">
+    <value>Lista numerada</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Link" xml:space="preserve">
+    <value>Link</value>
+    <comment>Toolbar button.</comment>
+  </data>
+  <data name="Notes_LinkTip" xml:space="preserve">
+    <value>Adicionar link (Ctrl+Shift+K)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Image" xml:space="preserve">
+    <value>Imagem</value>
+    <comment>Toolbar button, and the caption of an image without one.</comment>
+  </data>
+  <data name="Notes_ImageTip" xml:space="preserve">
+    <value>Adicionar imagem</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_ImageNeedsTask" xml:space="preserve">
+    <value>Crie o item de trabalho antes de adicionar uma imagem.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Notes_ImageUnreadable" xml:space="preserve">
+    <value>Não foi possível ler a imagem selecionada.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Overview_Open" xml:space="preserve">
+    <value>Em aberto</value>
+    <comment>Count tile: open tasks.</comment>
+  </data>
+  <data name="Project_DoneHidden" xml:space="preserve">
+    <value>Concluídos ocultos ({0}) · Mostrar</value>
+    <comment>{0}: number of done tasks not listed.</comment>
+  </data>
+  <data name="Project_ShowDoneLanes" xml:space="preserve">
+    <value>Mostrar colunas concluídas</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Recovery_Title" xml:space="preserve">
+    <value>Não foi possível abrir seus dados</value>
+    <comment>Heading when the store won't open.</comment>
+  </data>
+  <data name="Recovery_TitleAgain" xml:space="preserve">
+    <value>Ainda não foi possível abrir seus dados</value>
+    <comment>Heading after a retry failed.</comment>
+  </data>
+  <data name="Recovery_OpenFolder" xml:space="preserve">
+    <value>Abrir pasta</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_BrowseCopies" xml:space="preserve">
+    <value>Ver cópias salvas</value>
+    <comment>Under Backups.</comment>
+  </data>
+  <data name="Recovery_NoBackups" xml:space="preserve">
+    <value>Pasta de backups indisponível</value>
+    <comment>Under Backups.</comment>
+  </data>
+  <data name="Recovery_ViewBackups" xml:space="preserve">
+    <value>Ver backups</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_Details" xml:space="preserve">
+    <value>Detalhes técnicos</value>
+    <comment>Expander header.</comment>
+  </data>
+  <data name="Recovery_Retry" xml:space="preserve">
+    <value>Tentar novamente</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_HintNotDatabase" xml:space="preserve">
+    <value>O OpenBoard não consegue ler este arquivo como um banco de dados. Verifique se é o arquivo certo ou procure um backup recente.</value>
+    <comment>What to do about a damaged file.</comment>
+  </data>
+  <data name="Recovery_HintLocked" xml:space="preserve">
+    <value>Outro programa está usando o arquivo de dados. Feche-o e tente novamente.</value>
+    <comment>What to do about a locked file.</comment>
+  </data>
+  <data name="Recovery_HintAccess" xml:space="preserve">
+    <value>Verifique se o arquivo de dados está disponível e se você tem permissão para abri-lo e tente novamente.</value>
+    <comment>What to do about any other failure.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments" xml:space="preserve">
+    <value>Incluir anexos nos backups</value>
+    <comment>Setting title.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments_Desc" xml:space="preserve">
+    <value>Também guarda uma cópia de cada arquivo anexado.</value>
+    <comment>Setting description.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments_Tip" xml:space="preserve">
+    <value>Assim, importar um backup traz de volta os arquivos que você excluiu. A cópia de um arquivo excluído é mantida até que o último backup que a inclui seja removido.</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Backup_Failed" xml:space="preserve">
+    <value>Falha no backup: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Backup_AttachmentsFailed" xml:space="preserve">
+    <value>Alguns anexos não foram incluídos no backup: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Error_NotFound" xml:space="preserve">
+    <value>Esse item não existe mais.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_Attachments" xml:space="preserve">
+    <value>Anexos</value>
+    <comment>Heading in the task panel.</comment>
+  </data>
+  <data name="Panel_AttachImageTip" xml:space="preserve">
+    <value>Anexar imagem local (Ctrl+Shift+G)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachFileTip" xml:space="preserve">
+    <value>Anexar arquivo… (Ctrl+Shift+A)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachmentsEmpty" xml:space="preserve">
+    <value>Solte arquivos aqui ou clique em + para anexar</value>
+    <comment>Shown when a task has no attachments.</comment>
+  </data>
+  <data name="Panel_AttachDrop" xml:space="preserve">
+    <value>Anexar</value>
+    <comment>Shown beside the pointer while dragging files.</comment>
+  </data>
+  <data name="Panel_MissingFile" xml:space="preserve">
+    <value>Arquivo ausente</value>
+    <comment>State of an attachment whose file is gone.</comment>
+  </data>
+  <data name="Panel_MissingFileName" xml:space="preserve">
+    <value>{0} — Arquivo ausente</value>
+    <comment>{0}: file name.</comment>
+  </data>
+  <data name="Panel_MissingFileSize" xml:space="preserve">
+    <value>Arquivo ausente · {0}</value>
+    <comment>{0}: file size.</comment>
+  </data>
+  <data name="Panel_FileIsMissing" xml:space="preserve">
+    <value>O arquivo está ausente</value>
+    <comment>Tooltip on a disabled button.</comment>
+  </data>
+  <data name="Panel_OpenFile" xml:space="preserve">
+    <value>Abrir</value>
+    <comment>Tooltip: opens an attachment.</comment>
+  </data>
+  <data name="Panel_RevealFile" xml:space="preserve">
+    <value>Mostrar no Explorador</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_RemoveAttachment" xml:space="preserve">
+    <value>Remover anexo</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachImageFailed" xml:space="preserve">
+    <value>Não foi possível anexar a imagem: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_FilesUnreadable" xml:space="preserve">
+    <value>Não foi possível ler os arquivos selecionados.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachFilesFailed" xml:space="preserve">
+    <value>Não foi possível anexar os arquivos: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_AttachDroppedFailed" xml:space="preserve">
+    <value>Não foi possível anexar os arquivos soltos: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_OnlyFiles" xml:space="preserve">
+    <value>Somente arquivos comuns podem ser anexados.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachmentMissing" xml:space="preserve">
+    <value>Este arquivo anexado está ausente.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachmentNotOpened" xml:space="preserve">
+    <value>Não foi possível abrir este anexo.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_OpenAttachmentFailed" xml:space="preserve">
+    <value>Não foi possível abrir o anexo: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_RevealAttachmentFailed" xml:space="preserve">
+    <value>Não foi possível mostrar o anexo: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_BringBack" xml:space="preserve">
+    <value>Trazer este item de trabalho de volta</value>
+    <comment>Tooltip on a History entry of a deleted item.</comment>
+  </data>
+  <data name="Panel_RevertChange" xml:space="preserve">
+    <value>Reverter a alteração</value>
+    <comment>Tooltip on a History entry.</comment>
+  </data>
+  <data name="Search_SectionLabels" xml:space="preserve">
+    <value>Etiquetas</value>
+    <comment>Heading of labels in the search results.</comment>
+  </data>
+</root>

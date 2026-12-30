@@ -85,7 +85,7 @@ public static class Parts
                 },
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            return badge.Tip("Urgent");
+            return badge.Tip(Priority.Urgent.Title());
         }
         var bars = new StackPanel { Orientation = Orientation.Horizontal, Spacing = size * 0.12, VerticalAlignment = VerticalAlignment.Center, Height = size };
         var filled = priority.Bars();
@@ -104,7 +104,7 @@ public static class Parts
         }
         if (priority == Priority.None)
         {
-            return new TextBlock { Text = "···", Foreground = Ui.TextTertiary, FontSize = size * 0.9, VerticalAlignment = VerticalAlignment.Center }.Tip("No priority");
+            return new TextBlock { Text = "···", Foreground = Ui.TextTertiary, FontSize = size * 0.9, VerticalAlignment = VerticalAlignment.Center }.Tip(Priority.None.Title());
         }
         return bars.Tip(priority.Title());
     }
@@ -130,7 +130,7 @@ public static class Parts
     {
         var overdue = !isDone && Day.IsOverdue(dueDate);
         var brush = overdue ? Ui.Critical : dueDate == Day.Today && !isDone ? Ui.Caution : Ui.TextSecondary;
-        return Chip(Ui.Icon("", 11, brush), Day.Label(dueDate), brush, overdue ? "Overdue" : "Due date");
+        return Chip(Ui.Icon("", 11, brush), Day.Label(dueDate), brush, L10n.Get(overdue ? "Home_Overdue" : "Parts_DueDate"));
     }
 
     public static Border LabelChip(TaskLabel label) => Chip(Ui.Dot(Ui.Token(label.Color), 7), label.Name);
@@ -140,12 +140,12 @@ public static class Parts
     {
         var blocked = task.AgentSession == AgentSession.Blocked;
         var brush = blocked ? Ui.Caution : Ui.TextSecondary;
-        return Chip(Ui.Icon(blocked ? "\uE7BA" : "\uE945", 11, brush), task.Agent, brush, $"Held by {task.Agent} · {task.AgentSession.Title()}");
+        return Chip(Ui.Icon(blocked ? "\uE7BA" : "\uE945", 11, brush), task.Agent, brush, L10n.Format("Parts_HeldByAgent", task.Agent, task.AgentSession.Title()));
     }
 
-    public static Border ModuleChip(Module module) => Chip(Ui.Icon("", 11, Ui.TextSecondary), module.Name, tip: "Module");
+    public static Border ModuleChip(Module module) => Chip(Ui.Icon("", 11, Ui.TextSecondary), module.Name, tip: L10n.Get("Parts_Module"));
 
-    public static Border BlockedChip() => Chip(Ui.Icon("", 11, Ui.Critical), "Blocked", Ui.Critical, "Blocked by an unfinished work item");
+    public static Border BlockedChip() => Chip(Ui.Icon("", 11, Ui.Critical), L10n.Get("Parts_Blocked"), Ui.Critical, L10n.Get("Parts_BlockedTip"));
 
     public static FrameworkElement ProgressBar(double fraction, Brush tint, double height = 4)
     {
@@ -164,20 +164,20 @@ public static class Parts
     {
         var model = shell.Model;
         return Ui.Menu(
-            Ui.Item("Change Icon…", () => model.ChangeIcon(project), "", "project-menu-icon"),
-            Ui.Item("Rename", () => model.BeginRename(project), "", "project-menu-rename"),
-            Ui.Item("Edit Theme…", () => model.EditTheme(project), "", "project-menu-theme"),
-            Ui.Item("Project Settings…", () => model.ProjectBeingEdited = project, "", "project-menu-settings"),
-            Ui.Item("Git Repository…", () => _ = GitDialogs.Repository(shell, project), "", "project-menu-repository"),
+            Ui.Item(L10n.Get("Cmd_ChangeIcon"), () => model.ChangeIcon(project), "", "project-menu-icon"),
+            Ui.Item(L10n.Get("Common_Rename"), () => model.BeginRename(project), "", "project-menu-rename"),
+            Ui.Item(L10n.Get("Cmd_EditTheme"), () => model.EditTheme(project), "", "project-menu-theme"),
+            Ui.Item(L10n.Get("Cmd_ProjectSettings"), () => model.ProjectBeingEdited = project, "", "project-menu-settings"),
+            Ui.Item(L10n.Get("Cmd_GitRepository"), () => _ = GitDialogs.Repository(shell, project), "", "project-menu-repository"),
             Ui.Separator(),
-            Ui.Item("New Module…", () => model.NewModule(project), "", "project-menu-module"),
+            Ui.Item(L10n.Get("Cmd_NewModule"), () => model.NewModule(project), "", "project-menu-module"),
             Ui.Separator(),
-            Ui.Item("Export Project…", () => _ = DataTransfer.ExportProject(shell, project), "", "project-menu-export"),
-            Ui.Item("Archived Work Items…", () => model.ArchiveProjectId = project.Id, "", "project-menu-archived"),
-            Ui.Item("Manage Projects…", () => model.IsManagingProjects = true, "", "project-menu-manage"),
+            Ui.Item(L10n.Get("Cmd_ExportProject"), () => _ = DataTransfer.ExportProject(shell, project), "", "project-menu-export"),
+            Ui.Item(L10n.Get("Cmd_ArchivedWorkItems"), () => model.ArchiveProjectId = project.Id, "", "project-menu-archived"),
+            Ui.Item(L10n.Get("Cmd_ManageProjects"), () => model.IsManagingProjects = true, "", "project-menu-manage"),
             Ui.Separator(),
-            Ui.Item("Archive", () => model.ArchiveProject(project), "", "project-menu-archive"),
-            Ui.Item("Delete…", () => model.ProjectPendingDeletion = project, "", "project-menu-delete"));
+            Ui.Item(L10n.Get("Cmd_ArchiveProject"), () => model.ArchiveProject(project), "", "project-menu-archive"),
+            Ui.Item(L10n.Get("Cmd_DeleteProject"), () => model.ProjectPendingDeletion = project, "", "project-menu-delete"));
     }
 
     public static MenuFlyout TaskMenu(MainWindow shell, TaskItem task) =>
@@ -187,25 +187,25 @@ public static class Parts
     {
         var model = shell.Model;
         var lanes = model.LanesFor(task.ProjectId);
-        var status = Ui.Submenu("Status", "", lanes.Select(lane =>
+        var status = Ui.Submenu(L10n.Get("Parts_Status"), "", lanes.Select(lane =>
             (MenuFlyoutItemBase)Ui.Radio(lane.Name, $"lane-{task.Id}", lane.Id == task.LaneId, () => model.MoveTask(task.Id, lane, 0))).ToArray());
-        var priority = Ui.Submenu("Priority", "", Names.Priorities.Select(value =>
+        var priority = Ui.Submenu(L10n.Get("Parts_Priority"), "", Names.Priorities.Select(value =>
             (MenuFlyoutItemBase)Ui.Radio(value.Title(), $"priority-{task.Id}", value == task.Priority, () => model.SetPriority(value, task))).ToArray());
-        var kind = Ui.Submenu("Type", "", Names.Kinds.Select(value =>
+        var kind = Ui.Submenu(L10n.Get("Parts_Type"), "", Names.Kinds.Select(value =>
             (MenuFlyoutItemBase)Ui.Radio(value.Title(), $"kind-{task.Id}", value == task.Kind, () => model.Save(task with { Kind = value }, task))).ToArray());
         var labels = model.LabelsFor(task.ProjectId);
-        var labelMenu = labels.Count == 0 ? null : Ui.Submenu("Labels", "", labels.Select(label =>
+        var labelMenu = labels.Count == 0 ? null : Ui.Submenu(L10n.Get("Parts_Labels"), "", labels.Select(label =>
             (MenuFlyoutItemBase)Ui.Toggle(label.Name, task.LabelIds.Contains(label.Id), _ => model.ToggleLabel(label, task))).ToArray());
         var pinned = model.IsPinned(PinKind.Task, task.Id, task.ProjectId);
         return Ui.Menu(
-            Ui.Item("Open…", () => model.OpenInSheet(task), "", "task-menu-open"),
-            Ui.Item("Add Link…", () => model.TaskAddingLink = task, "", "task-menu-add-link"),
-            Ui.Item("Rename", () =>
+            Ui.Item(L10n.Get("Common_OpenEllipsis"), () => model.OpenInSheet(task), "", "task-menu-open"),
+            Ui.Item(L10n.Get("Cmd_AddLink"), () => model.TaskAddingLink = task, "", "task-menu-add-link"),
+            Ui.Item(L10n.Get("Common_Rename"), () =>
             {
                 model.SelectedTaskId = task.Id;
                 model.RenamingTaskId = task.Id;
             }, "", "task-menu-rename"),
-            Ui.Item("Copy ID", () =>
+            Ui.Item(L10n.Get("Parts_CopyId"), () =>
             {
                 var package = new DataPackage();
                 package.SetText(model.Identifier(task));
@@ -214,13 +214,13 @@ public static class Parts
             Ui.Separator(),
             status, priority, kind, labelMenu,
             Ui.Separator(),
-            Ui.Item(pinned ? "Unpin from Sidebar" : "Pin to Sidebar", () =>
+            Ui.Item(L10n.Get(pinned ? "Parts_UnpinFromSidebar" : "Parts_PinToSidebar"), () =>
             {
                 if (pinned) model.Unpin(PinKind.Task, task.Id); else model.PinItem(PinKind.Task, task.Id);
             }, pinned ? "" : "", "task-menu-pin"),
-            task.AgentSession.Holds() ? Ui.Item($"Release from {task.Agent}", () => model.ReleaseTask(task), "\uE945", "task-menu-release") : null,
-            Ui.Item("Archive", () => model.ArchiveTask(task), "", "task-menu-archive"),
-            Ui.Item("Delete Task…", () => model.RequestDelete(task), "", "task-menu-delete"));
+            task.AgentSession.Holds() ? Ui.Item(L10n.Format("Parts_ReleaseFrom", task.Agent), () => model.ReleaseTask(task), "\uE945", "task-menu-release") : null,
+            Ui.Item(L10n.Get("Parts_Archive"), () => model.ArchiveTask(task), "", "task-menu-archive"),
+            Ui.Item(L10n.Get("Cmd_DeleteTask"), () => model.RequestDelete(task), "", "task-menu-delete"));
     }
 
     public static MenuFlyout ModuleMenu(MainWindow shell, Module module) =>
@@ -231,18 +231,36 @@ public static class Parts
         var model = shell.Model;
         var pinned = model.IsPinned(PinKind.Module, module.Id, module.ProjectId);
         return Ui.Menu(
-            Ui.Item("View on Board", () =>
+            Ui.Item(L10n.Get("Project_ViewOnBoard"), () =>
             {
                 model.Destination = Destination.Project(module.ProjectId);
                 model.ShowWorkItems(module: module);
             }, ""),
-            Ui.Item("Edit…", () => model.ModuleBeingEdited = module, ""),
-            Ui.Item(pinned ? "Unpin from Sidebar" : "Pin to Sidebar", () =>
+            Ui.Item(L10n.Get("Common_EditEllipsis"), () => model.ModuleBeingEdited = module, ""),
+            Ui.Item(L10n.Get(pinned ? "Parts_UnpinFromSidebar" : "Parts_PinToSidebar"), () =>
             {
                 if (pinned) model.Unpin(PinKind.Module, module.Id); else model.PinItem(PinKind.Module, module.Id);
             }, pinned ? "" : ""),
             Ui.Separator(),
-            Ui.Item("Delete…", () => model.ModulePendingDeletion = module, ""));
+            Ui.Item("Archive Module", () => model.SetModuleArchived(module, true), id: "module-archive"),
+            Ui.Item(L10n.Get("Common_DeleteEllipsis"), () => model.ModulePendingDeletion = module, ""));
+    }
+
+    public static MenuFlyout LabelMenu(MainWindow shell, TaskLabel label) =>
+        Ui.LazyMenu(() => BuildLabelMenu(shell, label));
+
+    private static MenuFlyout BuildLabelMenu(MainWindow shell, TaskLabel label)
+    {
+        var model = shell.Model;
+        return Ui.Menu(
+            Ui.Item("View on Board", () =>
+            {
+                model.Destination = Destination.Project(label.ProjectId);
+                model.ShowWorkItems(label: label);
+            }, "", "label-menu-view"),
+            Ui.Item("Edit Labels…", () => model.ProjectBeingEdited = model.ProjectWithId(label.ProjectId), "", "label-menu-edit"),
+            Ui.Separator(),
+            Ui.Item("Delete Label…", () => model.LabelPendingDeletion = label, "", "label-menu-delete"));
     }
 
     public static (int Done, int Total, double Fraction, string Percent) Progress(IEnumerable<TaskItem> tasks)
@@ -250,6 +268,6 @@ public static class Parts
         var list = tasks.ToList();
         var done = list.Count(task => task.Status == TaskStatus.Done);
         var fraction = list.Count == 0 ? 0 : done / (double)list.Count;
-        return (done, list.Count, fraction, $"{Math.Round(fraction * 100)}%");
+        return (done, list.Count, fraction, L10n.Percent(fraction));
     }
 }

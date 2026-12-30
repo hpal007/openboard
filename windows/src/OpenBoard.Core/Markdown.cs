@@ -353,8 +353,11 @@ public static class MarkdownStyler
     public static string ToggleCheck(string text, int lineStart, int checkIndex)
     {
         var at = lineStart + checkIndex;
-        if (at < 0 || at >= text.Length) return text;
-        var replacement = text[at] == ' ' ? 'x' : ' ';
+        if (at < 1 || at + 1 >= text.Length) return text;
+        if (text[at - 1] != '[' || text[at + 1] != ']') return text;
+        var current = text[at];
+        if (current is not (' ' or 'x' or 'X')) return text;
+        var replacement = current == ' ' ? 'x' : ' ';
         return string.Concat(text.AsSpan(0, at), replacement.ToString(), text.AsSpan(at + 1));
     }
 

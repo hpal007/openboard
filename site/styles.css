@@ -231,7 +231,7 @@ h2 .serif { font-size: 1.07em; }
 /* And the rest */
 .rest { max-width: 1152px; margin: 0 auto; padding: 104px 20px 40px; }
 .rest-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px 32px; margin-top: 44px; }
-.rest-grid > div { display: grid; grid-template-columns: 36px 1fr; column-gap: 14px; }
+.rest-grid > div { display: grid; grid-template-columns: 36px 1fr; align-content: start; column-gap: 14px; }
 .rest-grid svg { grid-row: span 2; width: 36px; height: 36px; padding: 8px; border-radius: 10px; background: #fff; color: var(--blue); box-shadow: 0 1px 0 rgba(17, 22, 51, 0.15); }
 .rest-grid b { color: var(--ink); font-size: 15px; font-weight: 600; }
 .rest-grid span { color: var(--muted); font-size: 14px; line-height: 1.5; }

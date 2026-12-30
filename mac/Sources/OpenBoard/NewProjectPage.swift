@@ -52,7 +52,8 @@ struct NewProjectPage: View {
                         HStack(spacing: 6) {
                             Text("Key")
                                 .foregroundStyle(.secondary)
-                                .frame(width: 28, alignment: .leading)
+                                .fixedSize()
+                                .frame(minWidth: 28, alignment: .leading)
                             TextField(model.draftKey.isEmpty ? "KEY" : model.draftKey, text: keyField)
                                 .glassField()
                                 .onSubmit(create)

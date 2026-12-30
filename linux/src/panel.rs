@@ -3,10 +3,11 @@
 use std::path::{Path, PathBuf};
 
 use gtk::prelude::*;
-use gtk::{gdk, gio};
+use gtk::{gdk, gio, glib};
 use gtk4 as gtk;
 use openboard_core::{AgentSession, Attachment, Lane, Module, OutsideLink, TaskItem, TaskLabel};
 
+use crate::l10n::{Lang, lang, tr};
 use crate::ui::{self, Glyph, Rgb};
 use crate::{A, dialogs};
 
@@ -56,14 +57,14 @@ fn fill_agent(app: &A, slot: &gtk::Box, task: &TaskItem) {
         session if session.holds() => "spark",
         _ => "clock",
     };
-    slot.append(&prop(icon, "Agent", &agent_value(app, task)));
+    slot.append(&prop(icon, tr!("Agent"), &agent_value(app, task)));
 }
 
 fn format_size(bytes: i64) -> String {
     let bytes = bytes.max(0) as u64;
     const KB: f64 = 1024.0;
     const MB: f64 = 1024.0 * 1024.0;
-    if bytes < 1024 {
+    let text = if bytes < 1024 {
         format!("{bytes} B")
     } else if (bytes as f64) < MB {
         let kb = bytes as f64 / KB;
@@ -71,6 +72,12 @@ fn format_size(bytes: i64) -> String {
     } else {
         let mb = bytes as f64 / MB;
         if mb < 10.0 { format!("{mb:.1} MB") } else { format!("{mb:.0} MB") }
+    };
+    match lang() {
+        Lang::French | Lang::German | Lang::Portuguese | Lang::Spanish | Lang::Ukrainian | Lang::Vietnamese => {
+            text.replace('.', ",")
+        }
+        _ => text,
     }
 }
 
@@ -95,7 +102,7 @@ fn attach_files(app: &A, task_id: &str, files: &[gio::File]) {
     let mut errors = Vec::new();
     for file in files {
         let Some(path) = file.path() else {
-            errors.push(format!("Couldn't attach {}: only local files are supported.", file.uri()));
+            errors.push(tr!("Couldn't attach {0}: only local files are supported.", file.uri()));
             continue;
         };
         let path_str = path.to_string_lossy().into_owned();
@@ -116,13 +123,13 @@ fn attach_files(app: &A, task_id: &str, files: &[gio::File]) {
 }
 
 fn pick_attachments(app: &A, task_id: &str) {
-    let dialog = gtk::FileDialog::builder().title("Add attachments").build();
+    let dialog = gtk::FileDialog::builder().title(tr!("Add attachments")).build();
     let (a, tid) = (app.clone(), task_id.to_string());
     dialog.open_multiple(Some(&app.win), gio::Cancellable::NONE, move |result| {
         let list = match result {
             Ok(list) => list,
             Err(error) if matches!(error.kind::<gtk::DialogError>(), Some(gtk::DialogError::Dismissed)) => return,
-            Err(error) => return a.error(&format!("Couldn't open file picker: {error}")),
+            Err(error) => return a.error(&tr!("Couldn't open file picker: {0}", error)),
         };
         let files: Vec<gio::File> =
             (0..list.n_items()).filter_map(|index| list.item(index)?.downcast::<gio::File>().ok()).collect();
@@ -132,19 +139,19 @@ fn pick_attachments(app: &A, task_id: &str) {
 
 fn open_file(app: &A, path: &Path, filename: &str) {
     if !path.is_file() {
-        app.error(&format!("{filename} is missing on disk."));
+        app.error(&tr!("{0} is missing on disk.", filename));
         app.refresh();
         return;
     }
     let uri = gio::File::for_path(path).uri();
     if let Err(error) = gio::AppInfo::launch_default_for_uri(&uri, gio::AppLaunchContext::NONE) {
-        app.error(&format!("Couldn't open {filename}: {error}"));
+        app.error(&tr!("Couldn't open {0}: {1}", filename, error));
     }
 }
 
 fn reveal_file(app: &A, path: &Path, filename: &str) {
     if !path.is_file() {
-        app.error(&format!("{filename} is missing on disk."));
+        app.error(&tr!("{0} is missing on disk.", filename));
         app.refresh();
         return;
     }
@@ -158,7 +165,7 @@ fn reveal_file(app: &A, path: &Path, filename: &str) {
             {
                 return;
             }
-            app.error(&format!("Couldn't reveal {name}: {err}"));
+            app.error(&tr!("Couldn't reveal {0}: {1}", name, err));
         };
         let conn = match bus {
             Ok(conn) => conn,
@@ -247,9 +254,9 @@ fn attachment_widget(app: &A, row: &AttachmentRow) -> gtk::Box {
         ui::lbl(&size, "dim small")
     } else {
         match &row.path {
-            Ok(_) => ui::lbl(&format!("Missing file · {size}"), "small missing-text"),
+            Ok(_) => ui::lbl(&tr!("Missing file · {0}", size), "small missing-text"),
             Err(error) => {
-                let lbl = ui::lbl(&format!("Missing file · {error}"), "small missing-text");
+                let lbl = ui::lbl(&tr!("Missing file · {0}", error), "small missing-text");
                 lbl.set_tooltip_text(Some(error));
                 lbl
             }
@@ -261,9 +268,9 @@ fn attachment_widget(app: &A, row: &AttachmentRow) -> gtk::Box {
     let actions = ui::hbox(2);
     actions.set_valign(gtk::Align::Center);
     let (open_tip, reveal_tip) = if row.exists {
-        ("Open file", "Reveal in file manager")
+        (tr!("Open file"), tr!("Reveal in file manager"))
     } else {
-        ("File is missing on disk", "File is missing on disk")
+        (tr!("File is missing on disk"), tr!("File is missing on disk"))
     };
     let open_path = row.path.clone().ok();
     let (a, filename) = (app.clone(), row.attachment.filename.clone());
@@ -287,14 +294,14 @@ fn attachment_widget(app: &A, row: &AttachmentRow) -> gtk::Box {
 
     let (a, att_id, filename, exists) =
         (app.clone(), row.attachment.id.clone(), row.attachment.filename.clone(), row.exists);
-    let remove_btn = ui::button(&ui::icon("trash"), "bare", "Remove attachment", move || {
+    let remove_btn = ui::button(&ui::icon("trash"), "bare", tr!("Remove attachment"), move || {
         let detail = if exists {
-            "This removes the attachment from this work item and deletes OpenBoard's local copy."
+            tr!("This removes the attachment from this work item and deletes OpenBoard's local copy.")
         } else {
-            "The file is already missing on disk. This removes its record from this work item."
+            tr!("The file is already missing on disk. This removes its record from this work item.")
         };
         let (a2, id2) = (a.clone(), att_id.clone());
-        dialogs::confirm(&a, &format!("Remove “{filename}”?"), detail, "Remove", move || {
+        dialogs::confirm(&a, &tr!("Remove “{0}”?", filename), detail, tr!("Remove"), move || {
             a2.act(a2.store.remove_attachment(id2.clone()));
         });
     });
@@ -308,7 +315,7 @@ fn fill_attachments(app: &A, slot: &gtk::Box, task_id: &str, items: &Result<Vec<
     ui::clear(slot);
     let head = ui::hbox(6);
     head.append(&ui::glyph(Glyph::Icon("paperclip"), 14));
-    head.append(&ui::lbl("Attachments", "strong small"));
+    head.append(&ui::lbl(tr!("Attachments"), "strong small"));
     if let Ok(rows) = items
         && !rows.is_empty()
     {
@@ -316,18 +323,18 @@ fn fill_attachments(app: &A, slot: &gtk::Box, task_id: &str, items: &Result<Vec<
     }
     head.append(&ui::spacer());
     let (a, tid) = (app.clone(), task_id.to_string());
-    let add_label = gtk::Label::new(Some("Add"));
+    let add_label = gtk::Label::new(Some(tr!("Add")));
     add_label.add_css_class("ob-small");
-    let add = ui::button(&add_label, "pill", "Add attachments", move || pick_attachments(&a, &tid));
+    let add = ui::button(&add_label, "pill", tr!("Add attachments"), move || pick_attachments(&a, &tid));
     head.append(&add);
     slot.append(&head);
 
     match items {
         Err(error) => {
-            slot.append(&ui::wrapped(&format!("Couldn't load attachments: {error}"), "small missing-text", 42));
+            slot.append(&ui::wrapped(&tr!("Couldn't load attachments: {0}", error), "small missing-text", 42));
         }
         Ok(rows) if rows.is_empty() => {
-            slot.append(&ui::lbl("Drop files here or click Add.", "dim small"));
+            slot.append(&ui::lbl(tr!("Drop files here or click Add."), "dim small"));
         }
         Ok(rows) => {
             let list = ui::vbox(4);
@@ -386,16 +393,17 @@ fn prop(icon: &'static str, title: &str, value: &impl IsA<gtk::Widget>) -> gtk::
 fn agent_value(app: &A, task: &TaskItem) -> gtk::Box {
     let row = ui::hbox(8);
     let state = match task.agent_session {
-        AgentSession::Working => " · Working",
-        AgentSession::Blocked => " · Blocked",
-        AgentSession::Idle => " · Idle",
+        AgentSession::Working => tr!("Working"),
+        AgentSession::Blocked => tr!("Blocked"),
+        AgentSession::Idle => tr!("Idle"),
         AgentSession::None => "",
     };
-    row.append(&ui::lbl(&format!("{}{state}", task.agent), "dim"));
+    let holder = if state.is_empty() { task.agent.clone() } else { format!("{} · {state}", task.agent) };
+    row.append(&ui::lbl(&holder, "dim"));
     if task.agent_session.holds() {
         let (a, id, agent) = (app.clone(), task.id.clone(), task.agent.clone());
-        let tip = format!("Hand it back from {} so another agent can claim it", task.agent);
-        row.append(&ui::button(&gtk::Label::new(Some("Release")), "pill", &tip, move || {
+        let tip = tr!("Hand it back from {0} so another agent can claim it", task.agent);
+        row.append(&ui::button(&gtk::Label::new(Some(tr!("Release"))), "pill", &tip, move || {
             a.act(a.store.release_task(id.clone(), Some(agent.clone()), None));
         }));
     }
@@ -411,12 +419,108 @@ fn dropdown(options: &[&str], selected: usize, f: impl Fn(usize) + 'static) -> g
     menu
 }
 
+/// How History names a field. One we don't know shows as it is stored, with a capital.
+fn history_field(field: &str) -> String {
+    let known = match field {
+        "created" => tr!("Created"),
+        "title" => tr!("Title"),
+        "notes" => tr!("Notes"),
+        "status" => tr!("Status"),
+        "type" => tr!("Type"),
+        "priority" => tr!("Priority"),
+        "due date" => tr!("Due date"),
+        "module" => tr!("Module"),
+        "cycle" => tr!("Cycle"),
+        "labels" => tr!("Labels"),
+        "links" => tr!("Links"),
+        "attachments" => tr!("Attachments"),
+        "outside link" => tr!("Outside link"),
+        "commit ID" => tr!("Commit ID"),
+        "commit date" => tr!("Commit date"),
+        "agent" => tr!("Agent"),
+        "archived" => tr!("Archived" as "item"),
+        "restored" => tr!("Restored"),
+        "deleted" => tr!("Deleted"),
+        "number" => tr!("Number"),
+        _ => {
+            let mut shown = field.to_string();
+            if let Some(first) = shown.get_mut(..1) {
+                first.make_ascii_uppercase();
+            }
+            return shown;
+        }
+    };
+    known.to_string()
+}
+
+/// How History shows a value: only the app's own words are translated, never what someone typed.
+fn history_value(field: &str, value: &str) -> String {
+    let known = match (field, value) {
+        ("type", "Task") => tr!("Task"),
+        ("type", "Feature") => tr!("Feature"),
+        ("type", "Improvement") => tr!("Improvement"),
+        ("type", "Bug") => tr!("Bug"),
+        ("priority", "Urgent") => tr!("Urgent"),
+        ("priority", "High") => tr!("High"),
+        ("priority", "Medium") => tr!("Medium"),
+        ("priority", "Low") => tr!("Low"),
+        ("priority", "No priority") => tr!("No priority"),
+        ("agent", _) => return history_agent(value),
+        ("links", _) => return history_link(value),
+        _ => value,
+    };
+    known.to_string()
+}
+
+/// Who held the item, stored like `claude · Working`.
+fn history_agent(value: &str) -> String {
+    let Some((agent, state)) = value.rsplit_once(" · ") else { return value.to_string() };
+    let state = match state {
+        "Working" => tr!("Working"),
+        "Blocked" => tr!("Blocked"),
+        "Idle" => tr!("Idle"),
+        other => other,
+    };
+    format!("{agent} · {state}")
+}
+
+/// A link, stored like `blocks WEB-2`.
+fn history_link(value: &str) -> String {
+    let Some((relation, target)) = value.split_once(' ') else { return value.to_string() };
+    let relation = match relation {
+        "blocks" => tr!("blocks"),
+        "relates" => tr!("relates"),
+        "evidence" => tr!("evidence"),
+        other => other,
+    };
+    format!("{relation} {target}")
+}
+
+/// A button under the due date calendar.
+#[derive(Clone, Copy)]
+enum DueAction {
+    Clear,
+    Today,
+    Apply,
+}
+
+impl DueAction {
+    /// The due date the button sets; `picked` is the calendar's day.
+    fn date(self, picked: &glib::DateTime) -> Option<String> {
+        match self {
+            DueAction::Clear => None,
+            DueAction::Today => Some(ui::today()),
+            DueAction::Apply => Some(picked.format("%Y-%m-%d").unwrap().to_string()),
+        }
+    }
+}
+
 fn history_source(actor: &str, outcome: &str) -> String {
     let result = match outcome {
-        "applied" => "synced",
-        "older" => "not applied (a newer edit won)",
-        "refused" => "refused",
-        "renumbered" => "renumbered",
+        "applied" => tr!("synced"),
+        "older" => tr!("not applied (a newer edit won)"),
+        "refused" => tr!("refused"),
+        "renumbered" => tr!("renumbered"),
         _ => "",
     };
     [actor.trim(), result].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join(" · ")
@@ -436,7 +540,7 @@ fn web_url(url: &str) -> bool {
     if url.chars().any(|c| c.is_control() || c.is_whitespace()) {
         return false;
     }
-    gtk::glib::Uri::parse(url, gtk::glib::UriFlags::NONE).is_ok_and(|uri| {
+    glib::Uri::parse(url, glib::UriFlags::NONE).is_ok_and(|uri| {
         matches!(uri.scheme().as_str(), "http" | "https") && uri.host().is_some_and(|host| !host.is_empty())
     })
 }
@@ -461,12 +565,12 @@ fn fill_links(slot: &gtk::Box, links: &[OutsideLink]) {
         row.append(&label);
         let clipboard = slot.clipboard();
         let id = link.outside_id.clone();
-        row.append(&ui::text_button("Copy ID", "bare", move || clipboard.set_text(&id)));
+        row.append(&ui::text_button(tr!("Copy ID"), "bare", move || clipboard.set_text(&id)));
         if web_url(&link.url) {
             let clipboard = slot.clipboard();
             let url = link.url.clone();
-            row.append(&ui::text_button("Copy URL", "bare", move || clipboard.set_text(&url)));
-            let open = gtk::LinkButton::with_label(&link.url, "Open");
+            row.append(&ui::text_button(tr!("Copy URL"), "bare", move || clipboard.set_text(&url)));
+            let open = gtk::LinkButton::with_label(&link.url, tr!("Open"));
             open.set_tooltip_text(Some(&link.url));
             row.append(&open);
         }
@@ -572,7 +676,7 @@ pub fn build(app: &A) {
     body.set_margin_end(16);
 
     let tabs = ui::hbox(6);
-    for (history, name) in [(false, "Details"), (true, "History")] {
+    for (history, name) in [(false, tr!("Details")), (true, tr!("History"))] {
         let a = app.clone();
         let class = if what.history == history { "pill on" } else { "pill" };
         let tab = ui::text_button(name, class, move || {
@@ -583,11 +687,14 @@ pub fn build(app: &A) {
         tabs.append(&tab);
     }
     let a = app.clone();
-    tabs.append(&ui::button(&gtk::Label::new(Some("Links")), "pill", "Work item links (Ctrl L)", move || {
-        crate::dialogs::links::show(&a)
-    }));
+    tabs.append(&ui::button(
+        &gtk::Label::new(Some(tr!("Links"))),
+        "pill",
+        tr!("Work item links (Ctrl L)"),
+        move || crate::dialogs::links::show(&a),
+    ));
     let a = app.clone();
-    tabs.append(&ui::button(&ui::icon("close"), "bare", "Close (Esc)", move || a.select(None)));
+    tabs.append(&ui::button(&ui::icon("close"), "bare", tr!("Close (Esc)"), move || a.select(None)));
     body.append(&tabs);
 
     let crumb = ui::hbox(6);
@@ -598,7 +705,7 @@ pub fn build(app: &A) {
     crumb.append(&ui::glyph(Glyph::Icon("chevron"), 10));
     let number = crate::pages::task_id(&what.key, &task);
     let clipboard = app.win.clipboard();
-    crumb.append(&ui::button(&ui::lbl(&number, "small strong"), "bare", "Copy task ID", move || {
+    crumb.append(&ui::button(&ui::lbl(&number, "small strong"), "bare", tr!("Copy task ID"), move || {
         clipboard.set_text(&number);
     }));
     body.append(&crumb);
@@ -635,15 +742,13 @@ pub fn build(app: &A) {
         let list = ui::vbox(10);
         for change in app.store.task_history(id.clone()).unwrap_or_default() {
             let entry = ui::vbox(2);
-            let mut field = change.field.clone();
-            if let Some(first) = field.get_mut(..1) {
-                first.make_ascii_uppercase();
-            }
-            entry.append(&ui::lbl(&field, "strong"));
-            let text = match (change.old_value.is_empty(), change.new_value.is_empty()) {
-                (true, _) => change.new_value.clone(),
-                (false, true) => format!("{} removed", change.old_value),
-                (false, false) => format!("{} → {}", change.old_value, change.new_value),
+            entry.append(&ui::lbl(&history_field(&change.field), "strong"));
+            let old = history_value(&change.field, &change.old_value);
+            let new = history_value(&change.field, &change.new_value);
+            let text = match (old.is_empty(), new.is_empty()) {
+                (true, _) => new,
+                (false, true) => tr!("{0} removed", old),
+                (false, false) => format!("{old} → {new}"),
             };
             if !text.is_empty() {
                 entry.append(&ui::wrapped(&text, "", 44));
@@ -664,7 +769,7 @@ pub fn build(app: &A) {
         let (a, tid, lanes) = (app.clone(), id.clone(), what.lanes.clone());
         body.append(&prop(
             "half",
-            "Status",
+            tr!("Status"),
             &dropdown(&lane_names, lane_at, move |index| {
                 let Some(lane) = lanes.get(index) else { return };
                 let end = a.st.borrow().tasks.iter().filter(|t| t.lane_id == lane.id).count() as u32;
@@ -677,7 +782,7 @@ pub fn build(app: &A) {
         let kind_at = ui::KINDS.iter().position(|k| *k == task.kind).unwrap_or(0);
         body.append(&prop(
             "grid",
-            "Type",
+            tr!("Type"),
             &dropdown(&kinds, kind_at, move |i| a.edit_task(&tid, |t| t.kind = ui::KINDS[i.min(3)])),
         ));
 
@@ -686,7 +791,7 @@ pub fn build(app: &A) {
         let prio_at = ui::PRIOS.iter().position(|p| *p == task.priority).unwrap_or(0);
         body.append(&prop(
             "alert",
-            "Priority",
+            tr!("Priority"),
             &dropdown(&prios, prio_at, move |i| a.edit_task(&tid, |t| t.priority = ui::PRIOS[i.min(4)])),
         ));
 
@@ -699,7 +804,7 @@ pub fn build(app: &A) {
         labels.append(&ui::flow(shown, 200));
         let choices = ui::vbox(4);
         if what.labels.is_empty() {
-            choices.append(&ui::lbl("No labels yet. Add them on the Labels page.", "dim"));
+            choices.append(&ui::lbl(tr!("No labels yet. Add them on the Labels page."), "dim"));
         }
         let mut checks = Vec::new();
         for label in &what.labels {
@@ -728,11 +833,11 @@ pub fn build(app: &A) {
         add.set_valign(gtk::Align::Center);
         add.set_popover(Some(&pop));
         labels.append(&add);
-        body.append(&prop("tag", "Labels", &labels));
+        body.append(&prop("tag", tr!("Labels"), &labels));
 
         let due = gtk::Entry::new();
         due.set_text(task.due_date.as_deref().unwrap_or(""));
-        due.set_placeholder_text(Some("YYYY-MM-DD"));
+        due.set_placeholder_text(Some(tr!("YYYY-MM-DD")));
         due.set_max_width_chars(14);
         due.set_width_chars(14);
         due.set_valign(gtk::Align::Center);
@@ -764,14 +869,12 @@ pub fn build(app: &A) {
             }
         });
         let actions = ui::hbox(6);
-        for label in ["Clear", "Today", "Apply"] {
+        for (label, action) in
+            [(tr!("Clear"), DueAction::Clear), (tr!("Today"), DueAction::Today), (tr!("Apply"), DueAction::Apply)]
+        {
             let (a, tid, grid, popup) = (app.clone(), id.clone(), calendar.clone(), pop.downgrade());
             actions.append(&ui::text_button(label, "pill", move || {
-                let date = match label {
-                    "Clear" => None,
-                    "Today" => Some(ui::today()),
-                    _ => Some(grid.date().format("%Y-%m-%d").unwrap().to_string()),
-                };
+                let date = action.date(&grid.date());
                 if let Some(pop) = popup.upgrade() {
                     pop.popdown();
                 }
@@ -779,19 +882,19 @@ pub fn build(app: &A) {
             }));
         }
         picker.append(&actions);
-        let button = gtk::MenuButton::builder().tooltip_text("Choose due date").popover(&pop).build();
+        let button = gtk::MenuButton::builder().tooltip_text(tr!("Choose due date")).popover(&pop).build();
         button.set_child(Some(&ui::icon("calendar")));
         date_row.append(&button);
-        body.append(&prop("calendar", "Due date", &date_row));
+        body.append(&prop("calendar", tr!("Due date"), &date_row));
 
-        let mut module_names = vec!["None"];
+        let mut module_names = vec![tr!("None")];
         module_names.extend(what.modules.iter().map(|m| m.name.as_str()));
         let module_at =
             what.modules.iter().position(|m| Some(&m.id) == task.module_id.as_ref()).map(|i| i + 1).unwrap_or(0);
         let (a, tid, modules) = (app.clone(), id.clone(), what.modules.clone());
         body.append(&prop(
             "cube",
-            "Module",
+            tr!("Module"),
             &dropdown(&module_names, module_at, move |i| {
                 let module = i.checked_sub(1).and_then(|i| modules.get(i)).map(|m| m.id.clone());
                 a.edit_task(&tid, |t| t.module_id = module);
@@ -806,7 +909,7 @@ pub fn build(app: &A) {
         fill_attachments(app, &attachments_slot, &id, &attachments);
         body.append(&attachments_slot);
 
-        let notes_title = ui::lbl("Notes", "strong small");
+        let notes_title = ui::lbl(tr!("Notes"), "strong small");
         notes_title.set_margin_top(8);
         let heading = ui::hbox(6);
         heading.append(&notes_title);
@@ -829,7 +932,7 @@ pub fn build(app: &A) {
             .child(&notes_view)
             .build();
         body.append(&scroller);
-        body.append(&ui::lbl(&format!("Created  {}", ui::stamp(task.created_at)), "dim small"));
+        body.append(&ui::lbl(&tr!("Created  {0}", ui::stamp(task.created_at)), "dim small"));
     }
 
     app.panel.append(&body);
@@ -848,7 +951,63 @@ pub fn build(app: &A) {
 
 #[cfg(test)]
 mod tests {
-    use super::format_size;
+    use super::*;
+    use crate::l10n::tests::shown_in;
+
+    #[test]
+    fn due_actions_clear_set_today_or_take_the_calendar_day() {
+        let picked = ui::parse_day("2026-12-28").unwrap();
+        assert_eq!(DueAction::Clear.date(&picked), None);
+        assert_eq!(DueAction::Today.date(&picked), Some(ui::today()));
+        assert_eq!(DueAction::Apply.date(&picked).as_deref(), Some("2026-12-28"));
+    }
+
+    #[test]
+    fn history_names_known_fields_and_keeps_unknown_ones() {
+        let english = ["Created", "Deleted", "Number", "Due date", "Commit ID", "Outside link", "Estimate", ""];
+        let fields = ["created", "deleted", "number", "due date", "commit ID", "outside link", "estimate", ""];
+        assert_eq!(fields.map(history_field), english);
+        for (field, value) in [("agent", "claude · Working"), ("links", "blocks WEB-2"), ("links", "evidence a b")] {
+            assert_eq!(history_value(field, value), value);
+        }
+        shown_in(Lang::Portuguese, || {
+            let portuguese =
+                ["Criado", "Excluído", "Número", "Data de entrega", "ID do commit", "Vínculo externo", "Estimate", ""];
+            assert_eq!(fields.map(history_field), portuguese);
+            assert_eq!(history_value("priority", "High"), "Alta");
+            assert_eq!(history_value("type", "Bug"), "Bug");
+            assert_eq!(history_value("type", "Task"), "Tarefa");
+            assert_eq!(history_value("agent", "a · b · Working"), "a · b · Trabalhando");
+            assert_eq!(history_value("agent", "claude · Blocked"), "claude · Bloqueado");
+            assert_eq!(history_value("agent", "claude · Idle"), "claude · Ocioso");
+            assert_eq!(history_value("agent", "Working"), "Working");
+            assert_eq!(history_value("links", "blocks WEB-2"), "bloqueia WEB-2");
+            assert_eq!(history_value("links", "relates WEB-2"), "relacionado a WEB-2");
+            assert_eq!(history_value("links", "evidence blocks · Idle"), "evidência blocks · Idle");
+            assert_eq!(history_value("links", "blocks"), "blocks");
+            // The same words typed by the user, and values we don't know, stay as they are.
+            assert_eq!(history_value("title", "High"), "High");
+            assert_eq!(history_value("priority", "Someday"), "Someday");
+        });
+        shown_in(Lang::Vietnamese, || {
+            let vietnamese = ["Đã tạo", "Đã xóa", "Số", "Hạn chót", "ID commit", "Liên kết bên ngoài", "Estimate", ""];
+            assert_eq!(fields.map(history_field), vietnamese);
+            assert_eq!(history_value("priority", "High"), "Cao");
+            assert_eq!(history_value("type", "Bug"), "Lỗi");
+            assert_eq!(history_value("type", "Task"), "Công việc");
+            assert_eq!(history_value("agent", "a · b · Working"), "a · b · Đang làm việc");
+            assert_eq!(history_value("agent", "claude · Blocked"), "claude · Bị chặn");
+            assert_eq!(history_value("agent", "claude · Idle"), "claude · Không hoạt động");
+            assert_eq!(history_value("agent", "Working"), "Working");
+            assert_eq!(history_value("links", "blocks WEB-2"), "chặn WEB-2");
+            assert_eq!(history_value("links", "relates WEB-2"), "liên quan đến WEB-2");
+            assert_eq!(history_value("links", "evidence blocks · Idle"), "bằng chứng blocks · Idle");
+            assert_eq!(history_value("links", "blocks"), "blocks");
+            // The same words typed by the user, and values we don't know, stay as they are.
+            assert_eq!(history_value("title", "High"), "High");
+            assert_eq!(history_value("priority", "Someday"), "Someday");
+        });
+    }
 
     #[test]
     fn formats_attachment_sizes() {
@@ -861,5 +1020,6 @@ mod tests {
         assert_eq!(format_size(10 * 1024), "10 KB");
         assert_eq!(format_size(1024 * 1024), "1.0 MB");
         assert_eq!(format_size(100 * 1024 * 1024), "100 MB");
+        assert_eq!(shown_in(Lang::Portuguese, || [1536, 10 * 1024].map(format_size)), ["1,5 KB", "10 KB"]);
     }
 }

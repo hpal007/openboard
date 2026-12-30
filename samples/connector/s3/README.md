@@ -5,8 +5,8 @@ Cloudflare R2, Backblaze B2, MinIO, AWS S3, Wasabi, and others. There is no serv
 Everything is encrypted with your passphrase before it leaves the device, so the provider sees
 only ciphertext and object names.
 
-It's a sample for people writing connectors: one Python file with no packages (Python 3.9 or
-newer). It uses secrets, Validate, the change feed with a saved place, `apply`, device ids,
+It's one Python file with no packages (Python 3.9 or newer), so it's also a good one to read when
+you write your own. It uses secrets, Validate, the change feed with a saved place, `apply`, device ids,
 and encryption on the device.
 
 ## What it does

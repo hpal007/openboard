@@ -14,23 +14,24 @@ public static class ProjectSettingsDialog
         var draft = project with { };
         var dialog = new ContentDialog
         {
-            Title = "Project Settings",
-            PrimaryButtonText = "Save",
-            CloseButtonText = "Cancel",
+            Title = L10n.Get("ProjectSettings_Title"),
+            PrimaryButtonText = L10n.Get("Common_Save"),
+            CloseButtonText = L10n.Get("Common_Cancel"),
             DefaultButton = ContentDialogButton.Primary,
         }.Id("project-settings");
         dialog.Resources["ContentDialogMaxWidth"] = 640.0;
         dialog.Resources["ContentDialogMaxHeight"] = 900.0;
 
         var tile = new ContentControl { Content = Parts.ProjectIcon(draft, 40) };
-        var name = new TextBox { Text = draft.Name, PlaceholderText = "Name", FontSize = 18, FontWeight = FontWeights.SemiBold }.Id("project-settings-name");
-        var keyHint = Ui.Caption($"Tasks show as {draft.Key.ToUpperInvariant()}-12");
-        var key = new TextBox { Header = "Key", Text = draft.Key, MaxLength = 5, CharacterCasing = CharacterCasing.Upper }
-            .Tip("1 to 5 letters or digits, starting with a letter").Id("project-settings-key");
+        var name = new TextBox { Text = draft.Name, PlaceholderText = L10n.Get("Common_Name"), FontSize = 18, FontWeight = FontWeights.SemiBold }.Id("project-settings-name");
+        var keyHint = Ui.Caption(L10n.Format("NewProject_KeyHint", L10n.Ltr($"{draft.Key.ToUpperInvariant()}-12")));
+        var keyLabel = Ui.Text(L10n.Get("NewProject_KeyHeader"), 14);
+        var key = new TextBox { Text = draft.Key, MaxLength = 5, CharacterCasing = CharacterCasing.Upper, FlowDirection = FlowDirection.LeftToRight }
+            .Tip(L10n.Get("ProjectSettings_KeyTip")).Id("project-settings-key");
         var notes = new TextBox
         {
-            Header = "Description",
-            PlaceholderText = "What this project is for",
+            Header = L10n.Get("Common_Description"),
+            PlaceholderText = L10n.Get("ProjectSettings_DescPlaceholder"),
             Text = draft.Notes,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
@@ -41,7 +42,7 @@ public static class ProjectSettingsDialog
         key.TextChanged += (_, _) =>
         {
             draft.Key = key.Text;
-            keyHint.Text = $"Tasks show as {draft.Key.ToUpperInvariant()}-12";
+            keyHint.Text = L10n.Format("NewProject_KeyHint", L10n.Ltr($"{draft.Key.ToUpperInvariant()}-12"));
         };
         notes.TextChanged += (_, _) => draft.Notes = notes.Text;
 
@@ -57,7 +58,7 @@ public static class ProjectSettingsDialog
         var deleted = new List<string>();
         var newColor = "blue";
 
-        var newName = new TextBox { PlaceholderText = "New label" }.Id("project-settings-new-label");
+        var newName = new TextBox { PlaceholderText = L10n.Get("ProjectSettings_NewLabelPlaceholder") }.Id("project-settings-new-label");
         var error = Ui.Text("", wrap: true);
         bool SaveSettings()
         {
@@ -78,7 +79,7 @@ public static class ProjectSettingsDialog
             }
         }
 
-        var theme = Ui.Button("Edit Theme…", () =>
+        var theme = Ui.Button(L10n.Get("Cmd_EditTheme"), () =>
         {
             if (!SaveSettings()) return;
             dialog.Hide();
@@ -86,7 +87,7 @@ public static class ProjectSettingsDialog
             model.EditTheme(draft);
         }, glyph: "").Id("project-settings-theme");
         var newDot = ColorButton(() => newColor, color => newColor = color);
-        Button add = new Button { Content = "Add" }.Id("project-settings-add-label");
+        Button add = new Button { Content = L10n.Get("Common_Add") }.Id("project-settings-add-label");
         void AddLabel()
         {
             if (newName.Text.Trim().Length == 0) return;
@@ -119,7 +120,7 @@ public static class ProjectSettingsDialog
                     if (CompositionGuard.ShouldSuppressKey(isNameComposing(), e.Key is VirtualKey.Enter or VirtualKey.Escape)) e.Handled = true;
                 };
                 var dot = ColorButton(() => label.Color, color => label.Color = color);
-                var delete = Ui.IconButton("", "Delete label", () =>
+                var delete = Ui.IconButton("", L10n.Get("ProjectSettings_DeleteLabelTip"), () =>
                 {
                     pending.RemoveAt(pending.FindIndex(item => ReferenceEquals(item, label)));
                     if (label.Id.Length > 0) deleted.Add(label.Id);
@@ -133,11 +134,12 @@ public static class ProjectSettingsDialog
 
         var content = Ui.Column(16,
             Ui.Columns("auto,*", tile.Margin(0, 0, 12, 0), Ui.Column(4, name, keyHint)),
-            key,
+            Ui.Column(4, keyLabel, key),
             notes,
-            Section("Icon", icons),
-            Section("Theme", Ui.Column(6, theme, Ui.Caption("Opens beside the sidebar: colors, light or dark, intensity, and grain, shown live."))),
-            Section("Labels", labels), error);
+            Section(L10n.Get("ProjectSettings_SectionIcon"), icons),
+            Section(L10n.Get("ProjectSettings_SectionTheme"), Ui.Column(6, theme, Ui.Caption(L10n.Get("ProjectSettings_ThemeHint")))),
+            Section(L10n.Get("ProjectSettings_SectionLabels"), labels),
+            Section(L10n.Get("Settings_Tab_Connectors"), new ConnectorPanel(model.Store, shell, project.Id)), error);
         content.Width = 520;
         dialog.Content = new ScrollViewer { Content = content, MaxHeight = 620, Padding = new Thickness(0, 0, 12, 0) };
         dialog.PrimaryButtonClick += (_, e) =>
@@ -157,7 +159,7 @@ public static class ProjectSettingsDialog
             Content = Ui.Dot(Ui.Token(color()), 14),
             Padding = new Thickness(8),
             MinWidth = 0,
-        }.Tip("Label color");
+        }.Tip(L10n.Get("ProjectSettings_LabelColorTip"));
         button.Click += (_, _) =>
         {
             var flyout = new Flyout();

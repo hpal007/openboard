@@ -15,6 +15,11 @@ extension FocusedValues {
 struct AppCommands: Commands {
     let model: AppModel?
     @FocusedValue(\.moduleArchiveTarget) private var focusedModule
+    // Settings, not the model: read here so the menu follows them.
+    @AppStorage(SettingKey.workLayout, store: Launch.defaults) private var layout: WorkLayout = .kanban
+    @AppStorage(SettingKey.showBacklogColumn, store: Launch.defaults) private var showsBacklog = true
+    @AppStorage(SettingKey.foldedLanes, store: Launch.defaults) private var folded = FoldedLanes()
+
     // SwiftUI re-reads these when AppKit updates the menus, which it does before matching a key
     // press, so they are current whenever a shortcut fires.
 
@@ -148,17 +153,20 @@ struct AppCommands: Commands {
             Button(model?.isSidebarVisible == false ? "Show Sidebar" : "Hide Sidebar") { model?.toggleSidebar() }
                 .keyboardShortcut("s", modifiers: .command)
                 .disabled(model == nil)
-            let backlogIsFolded = model.flatMap { model in model.backlogLane.map(model.isFolded) } ?? false
+            // Only for lanes the board shows: in List view or without the Backlog column nothing would fold.
+            let foldable = model?.foldableLanes(layout: layout, showsBacklog: showsBacklog) ?? []
+            let backlog = foldable.first { $0.status == .backlog }
+            let backlogIsFolded = backlog.map(folded.contains) ?? false
             Button(backlogIsFolded ? "Unfold Backlog" : "Fold Backlog") {
-                if let model, let lane = model.backlogLane { model.setFolded(!model.isFolded(lane), lanes: [lane]) }
+                if let model, let backlog { model.setFolded(!backlogIsFolded, lanes: [backlog]) }
             }
             .keyboardShortcut("b", modifiers: [.command, .option])
-            .disabled(!hasProject || model?.backlogLane == nil)
+            .disabled(backlog == nil)
             Button("Unfold All Lanes") {
-                if let model { model.setFolded(false, lanes: model.lanes) }
+                model?.setFolded(false, lanes: foldable)
             }
             .keyboardShortcut("b", modifiers: [.command, .option, .shift])
-            .disabled(!hasProject)
+            .disabled(!foldable.contains(where: folded.contains))
             Menu("Project Overview") {
                 ForEach(Array(OverviewStyle.allCases.enumerated()), id: \.element) { index, style in
                     Button {
@@ -224,7 +232,7 @@ struct AppCommands: Commands {
             Button("Open…") { if let model, let selectedTask { model.openInSheet(selectedTask) } }
                 .keyboardShortcut("o")
                 .disabled(selectedTask == nil)
-            Button("Rename") { if let model, let selectedTask { model.renamingTaskID = selectedTask.id } }
+            Button("Rename") { if let model, let selectedTask { model.beginRename(selectedTask) } }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(selectedTask == nil)
             Button("Add Link…") { if let model, let selectedTask { model.taskAddingLink = selectedTask } }

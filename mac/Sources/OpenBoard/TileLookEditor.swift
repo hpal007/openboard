@@ -32,7 +32,7 @@ struct TileLookEditor: View {
     @ViewState private var kind: TaskKind = .bug
 
     /// What is under each choice has a fixed height: a popover that grows or shrinks jumps to another place.
-    private static let artHeight: CGFloat = 128
+    private static let artHeight: CGFloat = 176
     private static let colorHeight: CGFloat = 190
 
     var body: some View {
@@ -43,13 +43,13 @@ struct TileLookEditor: View {
                 ForEach(TaskKind.all, id: \.self) { typeButton($0, look: look, tones: tones) }
             }
             if TilePictures.isAvailable {
-                choice("On the tiles", stored.$art, TileArtStyle.allCases) { $0.title }
+                choice(String(localized: "On the tiles"), stored.$art, TileArtStyle.allCases) { $0.title }
                 Group {
-                    if look.art == .pictures { pictureGrid } else { hint("Each type has its own shape, turned a little differently from one item to the next.") }
+                    if look.art == .pictures { pictureGrid } else { hint(String(localized: "Each type has its own shape, turned a little differently from one item to the next.")) }
                 }
                 .frame(height: Self.artHeight, alignment: .top)
             }
-            choice("Color by", stored.$coloring, TileColoring.allCases) { $0.title }
+            choice(String(localized: "Color by"), stored.$coloring, TileColoring.allCases) { $0.title }
             Group {
                 switch look.coloring {
                 case .type:
@@ -57,19 +57,19 @@ struct TileLookEditor: View {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
                             ForEach(TileColors.sets, id: \.name) { set in colorSet(set.name, set.colors) }
                         }
-                        ColorBars(title: "Color of \(kind.title.lowercased())s", color: Binding(get: { stored.colors[kind] }, set: { stored.colors[kind] = $0 }))
+                        ColorBars(title: String(localized: "Color of \(kind.title.insideSentence)s"), color: Binding(get: { stored.colors[kind] }, set: { stored.colors[kind] = $0 }))
                     }
                 case .single:
                     VStack(alignment: .leading, spacing: 12) {
-                        ColorBars(title: "Color of every tile", color: Binding(
+                        ColorBars(title: String(localized: "Color of every tile"), color: Binding(
                             get: { HSB(hex: stored.single) ?? HSB(Palette.color(project.color)) },
                             set: { stored.single = $0.hex }
                         ))
                         Button("Use Each Project's Own Color") { stored.single = "" }.controlSize(.small).disabled(stored.single.isEmpty)
                     }
                 case .module:
-                    hint(modules.isEmpty ? "This project has no modules, so its tiles keep the colors of their type."
-                         : "Every module has a shade near the project's color.")
+                    hint(modules.isEmpty ? String(localized: "This project has no modules, so its tiles keep the colors of their type.")
+                         : String(localized: "Every module has a shade near the project's color."))
                 }
             }
             .frame(height: Self.colorHeight, alignment: .top)
@@ -88,7 +88,7 @@ struct TileLookEditor: View {
             kind = item
         } label: {
             VStack(spacing: 6) {
-                TileSwatch(kind: item, status: .done, tone: tones.sample(item), look: look, side: 66)
+                TileSwatch(kind: item, status: .done, tone: tones.sample(item), look: look, side: 66, marksDone: false)
                     .padding(3)
                     .overlay {
                         if kind == item { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.primary, lineWidth: 1.8) }
@@ -99,40 +99,61 @@ struct TileLookEditor: View {
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
-        .help("Change how \(item.title.lowercased())s look")
-        .accessibilityLabel("Change how \(item.title.lowercased())s look")
+        .help("Change how \(item.title.insideSentence)s look")
+        .accessibilityLabel("Change how \(item.title.insideSentence)s look")
         .accessibilityAddTraits(kind == item ? .isSelected : [])
     }
 
-    /// Every picture, with the ones of the chosen type marked.
+    /// Whether the chosen type shows one picture or takes turns, then every picture to click. Taking turns, the
+    /// chosen ones carry their place in the order.
     private var pictureGrid: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text("Pictures of \(kind.title.lowercased())s. Choose one, or several that take turns.").font(.system(size: 12)).foregroundStyle(.secondary)
+        let chosen = stored.pictures[kind], takesTurns = stored.pictures.takesTurns(kind)
+        let name = kind.title.insideSentence
+        return VStack(alignment: .leading, spacing: 10) {
+            choice(String(localized: "\(kind.title)s show"), Binding(get: { takesTurns ? PictureCount.turns : .one },
+                                                 set: { stored.pictures.setTakesTurns($0 == .turns, for: kind) }),
+                   PictureCount.allCases) { $0.title }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 10), spacing: 2) {
-                ForEach(TilePictures.all, id: \.self) { name in
-                    let isChosen = stored.pictures[kind].contains(name)
+                ForEach(TilePictures.all, id: \.self) { picture in
+                    let place = chosen.firstIndex(of: picture)
                     Button {
-                        stored.pictures.toggle(name, for: kind)
+                        stored.pictures.choose(picture, for: kind)
                     } label: {
-                        (TilePictures.picture(name)?.color ?? Image(systemName: "questionmark"))
+                        (TilePictures.picture(picture)?.color ?? Image(systemName: "questionmark"))
                             .resizable().scaledToFit()
                             .frame(width: 23, height: 23)
                             .padding(4)
                             .background {
-                                if isChosen {
+                                if place != nil {
                                     RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.tint.opacity(0.28))
                                         .strokeBorder(.tint, lineWidth: 1.5)
                                 }
                             }
+                            .overlay(alignment: .topTrailing) {
+                                if takesTurns, let place {
+                                    Text("\(place + 1)")
+                                        .font(.system(size: 9, weight: .bold).monospacedDigit())
+                                        .foregroundStyle(.white)
+                                        .frame(width: 14, height: 14)
+                                        .background(Circle().fill(.tint))
+                                        .offset(x: 2, y: -3)
+                                }
+                            }
                             .contentShape(Rectangle())
                     }
+                    // Over the next picture's background, so its number shows.
+                    .zIndex(place == nil ? 0 : 1)
                     .buttonStyle(.plain)
                     .focusEffectDisabled()
-                    .help(TilePictures.title(name))
-                    .accessibilityLabel("\(TilePictures.title(name)) picture")
-                    .accessibilityAddTraits(isChosen ? .isSelected : [])
+                    .help(TilePictures.title(picture))
+                    .accessibilityLabel("\(TilePictures.title(picture)) picture")
+                    .accessibilityValue(takesTurns ? place.map { String(localized: "number \($0 + 1)") } ?? "" : "")
+                    .accessibilityAddTraits(place != nil ? .isSelected : [])
                 }
             }
+            hint(takesTurns
+                 ? String(localized: "Click to add or take away. \(kind.title)s take turns in the order they were made: 1, 2, and so on, then 1 again.")
+                 : String(localized: "Click a picture, and every \(name) shows it."))
         }
     }
 
@@ -144,12 +165,9 @@ struct TileLookEditor: View {
         HStack {
             Text(title).font(.system(size: 13)).lineLimit(1).fixedSize()
             Spacer(minLength: 12)
-            Picker(title, selection: value) {
-                ForEach(options) { Text(name($0)).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
+            GlassTabs(selection: value, options: options.map { ($0, name($0)) })
+                .frame(width: CGFloat(options.count) * 84)
+                .accessibilityLabel(title)
         }
     }
 
@@ -179,6 +197,7 @@ struct TileLookEditor: View {
 
 /// Any color with two bars: the hue, then its shade from pale to deep.
 private struct ColorBars: View {
+    @Environment(\.layoutDirection) private var direction
     let title: String
     @Binding var color: HSB
 
@@ -198,11 +217,11 @@ private struct ColorBars: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             Text(title).font(.system(size: 12)).foregroundStyle(.secondary)
-            bar("Hue", value: color.hue, knob: HSB(hue: color.hue, saturation: 0.85, brightness: 0.96).color,
+            bar(String(localized: "Hue"), value: color.hue, knob: HSB(hue: color.hue, saturation: 0.85, brightness: 0.96).color,
                 colors: stride(from: 0, through: 1, by: 0.125).map { HSB(hue: $0, saturation: 0.8, brightness: 0.95).color }) {
                 color = HSB(hue: min($0, 0.999), saturation: color.saturation, brightness: color.brightness)
             }
-            bar("Shade", value: Self.position(color), knob: color.color,
+            bar(String(localized: "Shade"), value: Self.position(color), knob: color.color,
                 colors: stride(from: 0, through: 1, by: 0.25).map { Self.shade(color.hue, $0).color }) { color = Self.shade(color.hue, $0) }
         }
     }
@@ -218,7 +237,7 @@ private struct ColorBars: View {
             }
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0).onChanged { change(((($0.location.x - size / 2) / room)).clamped(to: 0...1)) })
+            .gesture(DragGesture(minimumDistance: 0).onChanged { change(((direction.fromLeading($0.location.x, width: geometry.size.width) - size / 2) / room).clamped(to: 0...1)) })
         }
         .frame(height: 22)
         .accessibilityElement()
@@ -232,4 +251,11 @@ private struct ColorBars: View {
             }
         }
     }
+}
+
+/// Whether a type's tiles all show one picture or take turns with several.
+private enum PictureCount: CaseIterable, Identifiable {
+    case one, turns
+    var id: Self { self }
+    var title: String { self == .one ? String(localized: "One Picture") : String(localized: "Take Turns") }
 }

@@ -9,6 +9,8 @@
 <key>OAIconStyle</key><string>__ICON__</string>
 <key>OAIconLook</key><string>__ICON_LOOK__</string>
 <key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>ar</string><string>de</string><string>es</string><string>fr</string><string>ja</string><string>ko</string><string>pt-BR</string><string>uk</string><string>vi</string><string>zh-Hans</string></array>
 <key>CFBundleShortVersionString</key><string>__VERSION__</string>
 <key>CFBundleVersion</key><string>__BUILD__</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>

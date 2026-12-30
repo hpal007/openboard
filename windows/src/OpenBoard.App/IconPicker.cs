@@ -12,8 +12,8 @@ public static class IconPicker
         var iconTiles = new Dictionary<string, FrameworkElement>(StringComparer.OrdinalIgnoreCase);
 
         var tabs = new SelectorBar();
-        var emojiTab = new SelectorBarItem { Text = "Emoji" }.Id("icon-tab-emoji");
-        var iconTab = new SelectorBarItem { Text = "Icon" }.Id("icon-tab-icon");
+        var emojiTab = new SelectorBarItem { Text = L10n.Get("IconPicker_EmojiTab") }.Id("icon-tab-emoji");
+        var iconTab = new SelectorBarItem { Text = L10n.Get("IconPicker_IconTab") }.Id("icon-tab-icon");
         tabs.Items.Add(emojiTab);
         tabs.Items.Add(iconTab);
 
@@ -21,7 +21,7 @@ public static class IconPicker
         emojiGrid.Id("icon-emoji-grid");
         var iconGrid = Grid(emoji: false);
         iconGrid.Id("icon-symbol-grid");
-        var search = new TextBox { PlaceholderText = "Search" }.Id("icon-search");
+        var search = new TextBox { PlaceholderText = L10n.Get("Common_Search") }.Id("icon-search");
         var categories = new Grid();
         var emojiPane = new Grid { RowSpacing = 6 };
         emojiPane.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -34,8 +34,8 @@ public static class IconPicker
         emojiPane.Children.Add(categories);
 
         emojiGrid.ItemsSource = EmojiCatalog.All.ToList();
-        var symbolSearch = new TextBox { PlaceholderText = "Search icons" }.Id("icon-symbol-search");
-        var empty = Ui.Caption("No matching icons");
+        var symbolSearch = new TextBox { PlaceholderText = L10n.Get("IconPicker_SearchIcons") }.Id("icon-symbol-search");
+        var empty = Ui.Caption(L10n.Get("IconPicker_NoMatches"));
         var symbols = Ui.Rows("auto,*", symbolSearch, new Grid { Children = { iconGrid, empty } });
         symbols.RowSpacing = 6;
         void FilterSymbols()
@@ -102,7 +102,7 @@ public static class IconPicker
             categories.Children.Add(button);
         }
 
-        var clear = Ui.IconButton("", "Remove the icon", () => Pick(""), 12).Id("icon-clear");
+        var clear = Ui.IconButton("", L10n.Get("IconPicker_RemoveTip"), () => Pick(""), 12).Id("icon-clear");
         var body = new Grid { Height = compact ? 280 : 330 };
         body.Children.Add(emojiPane);
         body.Children.Add(symbols);
@@ -120,7 +120,7 @@ public static class IconPicker
         var root = Ui.Column(8, Ui.Columns("*,auto", tabs, clear), body);
         root.Width = compact ? 300 : 316;
         root.Padding = compact ? new Thickness(0) : new Thickness(12);
-        root.Id("icon-picker", "Project icon picker");
+        root.Id("icon-picker", L10n.Get("IconPicker_AccessibleName"));
         return root;
     }
 

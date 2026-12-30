@@ -360,15 +360,45 @@ pub fn format_time(millis: i64) -> String {
 }
 
 /// The `openboard` command a connector calls back: this executable when it is the command, or the
-/// command beside the app (`Contents/Helpers/openboard`) when the app itself is running.
+/// command beside the app when the app itself is running.
 pub fn helper_path() -> PathBuf {
-    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("openboard"));
-    let name = if cfg!(windows) { "openboard.exe" } else { "openboard" };
+    helper_for(&std::env::current_exe().unwrap_or_else(|_| PathBuf::from("openboard")), cfg!(windows))
+}
+
+/// On Windows the command is in `bin` beside the app; on a Mac it's in the bundle's `Helpers`.
+fn helper_for(exe: &Path, windows: bool) -> PathBuf {
+    let name = if windows { "openboard.exe" } else { "openboard" };
     if exe.file_name().is_some_and(|file| file == name) {
-        return exe;
+        return exe.to_path_buf();
     }
-    let beside_app = exe.parent().and_then(Path::parent).map(|contents| contents.join("Helpers").join(name));
-    beside_app.filter(|path| path.exists()).unwrap_or(exe)
+    let beside_app = if windows {
+        exe.parent().map(|folder| folder.join("bin").join(name))
+    } else {
+        exe.parent().and_then(Path::parent).map(|contents| contents.join("Helpers").join(name))
+    };
+    beside_app.filter(|path| path.is_file()).unwrap_or_else(|| exe.to_path_buf())
+}
+
+#[cfg(test)]
+mod helper_tests {
+    use super::*;
+
+    #[test]
+    fn a_connector_calls_the_command_beside_the_app() {
+        let root = std::env::temp_dir().join(format!("openboard-helper-{}", uuid::Uuid::new_v4()));
+        for (windows, app, command) in [
+            (true, "OpenBoard.exe", "bin/openboard.exe"),
+            (false, "Contents/MacOS/OpenBoard", "Contents/Helpers/openboard"),
+        ] {
+            let (app, command) = (root.join(app), root.join(command));
+            assert_eq!(helper_for(&app, windows), app, "without the command, the app itself");
+            std::fs::create_dir_all(command.parent().unwrap()).unwrap();
+            std::fs::write(&command, "").unwrap();
+            assert_eq!(helper_for(&app, windows), command);
+            assert_eq!(helper_for(&command, windows), command, "the command runs itself");
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }
 
 #[cfg(all(test, unix))]

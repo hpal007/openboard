@@ -9,7 +9,7 @@ import SwiftUI
 enum TileArtStyle: String, CaseIterable, Identifiable {
     case pictures, shapes
     var id: Self { self }
-    var title: String { self == .pictures ? "Pictures" : "Shapes" }
+    var title: String { self == .pictures ? String(localized: "Pictures") : String(localized: "Shapes") }
 }
 
 enum TileColoring: String, CaseIterable, Identifiable {
@@ -18,9 +18,9 @@ enum TileColoring: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .type: "Type"
-        case .module: "Module"
-        case .single: "One Color"
+        case .type: String(localized: "Type")
+        case .module: String(localized: "Module")
+        case .single: String(localized: "One Color")
         }
     }
 }
@@ -31,12 +31,12 @@ struct TileColors: RawRepresentable, Equatable {
 
     /// Ready-made sets: task, feature, improvement, bug. Bugs stay on the red side in all of them.
     static let sets: [(name: String, colors: TileColors)] = [
-        ("Clear", TileColors(hexes: ["#3B82F6", "#9D5CF0", "#26AE60", "#EF4444"])),
-        ("Bauhaus", TileColors(hexes: ["#2459A9", "#E0A100", "#2F8F83", "#D7372A"])),
-        ("Candy", TileColors(hexes: ["#38A9E8", "#C65BD8", "#22B8A6", "#F0527E"])),
-        ("Forest", TileColors(hexes: ["#4E7FA6", "#C98A1B", "#4B8F5B", "#B8463C"])),
-        ("Sunset", TileColors(hexes: ["#6A63E8", "#F08A24", "#1FA5A0", "#E0325C"])),
-        ("Soft", TileColors(hexes: ["#7C93B8", "#9C86B8", "#7FA58A", "#C27B77"])),
+        (String(localized: "Clear (colors)", defaultValue: "Clear"), TileColors(hexes: ["#3B82F6", "#9D5CF0", "#26AE60", "#EF4444"])),
+        (String(localized: "Bauhaus"), TileColors(hexes: ["#2459A9", "#E0A100", "#2F8F83", "#D7372A"])),
+        (String(localized: "Candy"), TileColors(hexes: ["#38A9E8", "#C65BD8", "#22B8A6", "#F0527E"])),
+        (String(localized: "Forest"), TileColors(hexes: ["#4E7FA6", "#C98A1B", "#4B8F5B", "#B8463C"])),
+        (String(localized: "Sunset"), TileColors(hexes: ["#6A63E8", "#F08A24", "#1FA5A0", "#E0325C"])),
+        (String(localized: "Soft"), TileColors(hexes: ["#7C93B8", "#9C86B8", "#7FA58A", "#C27B77"])),
     ]
     static var standard: TileColors { sets[0].colors }
 
@@ -65,11 +65,15 @@ struct TileLook: Equatable {
     /// The one color for all; the project's own when it is `nil`.
     var single: HSB?
 
-    /// The picture of an item: its number picks one of its kind's, and it keeps it. `nil` with shapes.
-    func picture(_ kind: TaskKind, number: Int) -> TilePictures.Picture? {
+    /// The picture of an item: its turn among its kind's items picks one of its kind's. `nil` with shapes.
+    func picture(_ kind: TaskKind, turn: Int) -> TilePictures.Picture? {
+        pictureName(kind, turn: turn).flatMap(TilePictures.picture)
+    }
+
+    func pictureName(_ kind: TaskKind, turn: Int) -> String? {
         guard art == .pictures else { return nil }
         let names = pictures[kind]
-        return TilePictures.picture(names[abs(number) % names.count])
+        return names[abs(turn) % names.count]
     }
 }
 
@@ -137,36 +141,132 @@ struct TileTones {
 /// Which pictures each kind of work gets, saved as names in the order of `TaskKind.all`. With more than one, the
 /// items of a kind take turns, so a row of bugs isn't the same picture over and over.
 struct TilePictureChoice: RawRepresentable, Equatable {
-    private var names: [[String]]
+    /// Per kind, in the order of `TaskKind.all`: the picture of One Picture, the ones of Take Turns, and which
+    /// of the two shows. Each keeps its pictures while the other one is chosen.
+    private var ones: [String]
+    private var lists: [[String]]
+    private var turns: [Bool]
 
-    static let standard = TilePictureChoice(names: [
+    static let standard = TilePictureChoice(lists: [
         ["memo", "clipboard", "pushpin"],
         ["rocket", "light_bulb", "wrapped_gift"],
         ["hammer_and_wrench", "gear", "magic_wand"],
         ["beetle", "honeybee", "bug"],
     ])
 
-    private init(names: [[String]]) { self.names = names }
-
-    init?(rawValue: String) {
-        let known = Set(TilePictures.all)
-        let parts = rawValue.split(separator: ",", omittingEmptySubsequences: false).map { $0.split(separator: "+").map(String.init).filter(known.contains) }
-        guard parts.count == TaskKind.all.count, parts.allSatisfy({ !$0.isEmpty }) else { return nil }
-        names = parts
+    private init(lists: [[String]]) {
+        ones = lists.map { $0[0] }
+        self.lists = lists
+        turns = lists.map { _ in true }
     }
 
-    var rawValue: String { names.map { $0.joined(separator: "+") }.joined(separator: ",") }
-
-    subscript(kind: TaskKind) -> [String] { names[TaskKind.all.firstIndex(of: kind) ?? 0] }
-
-    /// Adds a picture to a kind or takes it away. The last one stays.
-    mutating func toggle(_ name: String, for kind: TaskKind) {
-        let index = TaskKind.all.firstIndex(of: kind) ?? 0
-        if let place = names[index].firstIndex(of: name) {
-            if names[index].count > 1 { names[index].remove(at: place) }
-        } else {
-            names[index].append(name)
+    /// Saved per kind as `1|one|list` or `n|one|list`, the list joined with `+`. Saved before there was a choice
+    /// it is only the list: several pictures took turns, one was the one. A kind whose pictures are all unknown
+    /// gets the standard ones.
+    init?(rawValue: String) {
+        let parts = rawValue.split(separator: ",", omittingEmptySubsequences: false)
+        guard parts.count == TaskKind.all.count else { return nil }
+        let known = Set(TilePictures.all)
+        func pictures(_ text: Substring) -> [String] { text.split(separator: "+").map(String.init).filter(known.contains) }
+        self = .standard
+        for (index, part) in parts.enumerated() {
+            let fields = part.split(separator: "|", omittingEmptySubsequences: false)
+            if fields.count == 3 {
+                let list = pictures(fields[2]), one = pictures(fields[1]).first ?? list.first
+                guard let one, !list.isEmpty || fields[0] == "1" else { continue }
+                ones[index] = one
+                lists[index] = list.isEmpty ? [one] : list
+                turns[index] = fields[0] == "n"
+            } else {
+                let list = pictures(part)
+                guard let first = list.first else { continue }
+                ones[index] = first
+                lists[index] = list
+                turns[index] = list.count > 1
+            }
         }
+    }
+
+    var rawValue: String {
+        TaskKind.all.indices.map { "\(turns[$0] ? "n" : "1")|\(ones[$0])|\(lists[$0].joined(separator: "+"))" }.joined(separator: ",")
+    }
+
+    /// The pictures a kind's items show: the one, or the ones they take turns with, in order.
+    subscript(kind: TaskKind) -> [String] {
+        let index = Self.index(kind)
+        return turns[index] ? lists[index] : [ones[index]]
+    }
+
+    func takesTurns(_ kind: TaskKind) -> Bool { turns[Self.index(kind)] }
+
+    mutating func setTakesTurns(_ takesTurns: Bool, for kind: TaskKind) { turns[Self.index(kind)] = takesTurns }
+
+    /// A click on a picture: with One Picture it becomes the one; taking turns it joins them at the end, or
+    /// leaves. Taking away the last one goes back to One Picture, with that one.
+    mutating func choose(_ name: String, for kind: TaskKind) {
+        let index = Self.index(kind)
+        guard turns[index] else {
+            ones[index] = name
+            return
+        }
+        if let place = lists[index].firstIndex(of: name) {
+            if lists[index].count > 1 {
+                lists[index].remove(at: place)
+            } else {
+                turns[index] = false
+                ones[index] = name
+            }
+        } else {
+            lists[index].append(name)
+        }
+    }
+
+    private static func index(_ kind: TaskKind) -> Int { TaskKind.all.firstIndex(of: kind) ?? 0 }
+}
+
+/// Which turn each item has among the items of its kind, in the order they were made, so pictures that take
+/// turns go round evenly. Archived items count too: archiving one doesn't move the pictures of the ones after
+/// it. Deleting one, or changing an item's type, does.
+struct TileTurns {
+    private var turns: [String: Int] = [:]
+
+    init(_ tasks: [TaskItem]) {
+        for (_, items) in Dictionary(grouping: tasks, by: \.kind) {
+            for (turn, task) in items.sorted(by: { $0.number < $1.number }).enumerated() { turns[task.id] = turn }
+        }
+    }
+
+    func turn(of task: TaskItem) -> Int { turns[task.id] ?? Int(task.number) }
+}
+
+extension AppModel {
+    /// The turns of a project's tiles, archived items included. Archiving, restoring, adding, or changing an
+    /// item's type changes the items on the page, so only then are the archived ones read again.
+    func tileTurns(for project: Project) -> TileTurns {
+        // Deleting an archived item, or an import, leaves the items on the page as they were: this redraws it.
+        _ = storeRevision
+        let live = tasks.filter { $0.projectId == project.id }
+        var hasher = Hasher()
+        hasher.combine(project.id)
+        for task in live {
+            hasher.combine(task.id)
+            hasher.combine(task.kind)
+        }
+        let key = hasher.finalize()
+        if let cache = tileTurnsCache, cache.key == key { return cache.turns }
+        let archived: [TaskItem]
+        do {
+            archived = try store.archivedTasks(projectId: project.id)
+        } catch {
+            // Shown like any store call's failure (`attempt`), once the page has been drawn, and not kept, so the
+            // next drawing reads the archive again.
+            let message = error.userMessage
+            DispatchQueue.main.async { self.errorMessage = message }
+            return TileTurns(live)
+        }
+        let turns = TileTurns(live + archived)
+        tileTurnsCache = (key, turns)
+        return turns
     }
 }
 
@@ -188,7 +288,39 @@ enum TilePictures {
 
     static func title(_ name: String) -> String {
         let words = name.replacingOccurrences(of: "_", with: " ")
-        return words.prefix(1).uppercased() + words.dropFirst()
+        return switch name {
+        case "memo": String(localized: "Memo")
+        case "clipboard": String(localized: "Clipboard")
+        case "pushpin": String(localized: "Pushpin")
+        case "paperclip": String(localized: "Paperclip")
+        case "open_book": String(localized: "Open book")
+        case "books": String(localized: "Books")
+        case "package": String(localized: "Package")
+        case "bookmark": String(localized: "Bookmark")
+        case "artist_palette": String(localized: "Artist palette")
+        case "alarm_clock": String(localized: "Alarm clock")
+        case "rocket": String(localized: "Rocket")
+        case "light_bulb": String(localized: "Light bulb")
+        case "wrapped_gift": String(localized: "Wrapped gift")
+        case "glowing_star": String(localized: "Glowing star")
+        case "sparkles": String(localized: "Sparkles")
+        case "gem_stone": String(localized: "Gem stone")
+        case "fire": String(localized: "Fire")
+        case "seedling": String(localized: "Seedling")
+        case "puzzle_piece": String(localized: "Puzzle piece")
+        case "robot": String(localized: "Robot")
+        case "hammer_and_wrench": String(localized: "Hammer and wrench")
+        case "gear": String(localized: "Gear")
+        case "magic_wand": String(localized: "Magic wand")
+        case "wrench": String(localized: "Wrench")
+        case "chart_increasing": String(localized: "Chart increasing")
+        case "high_voltage": String(localized: "High voltage")
+        case "beetle": String(localized: "Beetle")
+        case "honeybee": String(localized: "Honeybee")
+        case "bug": String(localized: "Bug")
+        case "lady_beetle": String(localized: "Lady beetle")
+        default: words.prefix(1).uppercased() + words.dropFirst()
+        }
     }
 
     private static func url(_ name: String) -> URL? {
@@ -256,14 +388,14 @@ enum TileArt {
         }
     }
 
-    /// Draws the tile of `task` in `rect`. The item's number turns its shape or picks its picture, so neighbors
-    /// differ but a tile never changes.
-    static func draw(_ task: TaskItem, tone: TileTones.Tone, look: TileLook, in rect: CGRect, context: GraphicsContext, dimmed: Bool = false) {
+    /// Draws the tile of `task` in `rect`. The item's number turns its shape, so neighbors differ but a tile never
+    /// changes; its `turn` among its kind picks its picture.
+    static func draw(_ task: TaskItem, turn: Int, tone: TileTones.Tone, look: TileLook, in rect: CGRect, context: GraphicsContext, dimmed: Bool = false) {
         var context = context
         if dimmed { context.opacity = 0.2 }
         let side = rect.width
         let isLate = task.status != .done && (task.dueDate.map(Day.isOverdue) ?? false)
-        draw(task.kind, task.status, number: Int(task.number), tone: tone, look: look, in: rect, context: context)
+        draw(task.kind, task.status, number: Int(task.number), turn: turn, tone: tone, look: look, in: rect, context: context)
         let background = Color(nsColor: .windowBackgroundColor)
         if isLate {
             // A mark of its own: a red frame would hide on a red bug.
@@ -285,16 +417,18 @@ enum TileArt {
     }
 
     /// The tile without what marks a single item: late, or with an agent.
-    static func draw(_ kind: TaskKind, _ status: TaskStatus, number: Int, tone: TileTones.Tone, look: TileLook, in rect: CGRect, context: GraphicsContext) {
+    static func draw(_ kind: TaskKind, _ status: TaskStatus, number: Int, turn: Int, tone: TileTones.Tone, look: TileLook, in rect: CGRect,
+                     context: GraphicsContext, marksDone: Bool = true) {
         let frame = Path(roundedRect: rect, cornerRadius: min(12, rect.width * 0.16), style: .continuous)
-        if let picture = look.picture(kind, number: number) {
-            drawPicture(picture, status, tone: tone, frame: frame, in: rect, context: context)
+        if let picture = look.picture(kind, turn: turn) {
+            drawPicture(picture, status, tone: tone, frame: frame, in: rect, context: context, marksDone: marksDone)
         } else {
             drawShape(kind, status, number: number, tone: tone, frame: frame, in: rect, context: context)
         }
     }
 
-    private static func drawPicture(_ picture: TilePictures.Picture, _ status: TaskStatus, tone: TileTones.Tone, frame: Path, in rect: CGRect, context: GraphicsContext) {
+    private static func drawPicture(_ picture: TilePictures.Picture, _ status: TaskStatus, tone: TileTones.Tone, frame: Path, in rect: CGRect,
+                                    context: GraphicsContext, marksDone: Bool) {
         var context = context
         let side = rect.width, color = tone.color
         switch status {
@@ -322,7 +456,7 @@ enum TileArt {
         }
         let inset = side * 0.19
         context.draw(status == .backlog ? picture.gray : picture.color, in: rect.insetBy(dx: inset, dy: inset))
-        if status == .done, side >= 30 {
+        if status == .done, marksDone, side >= 30 {
             let size = max(12, min(20, side * 0.22))
             let badge = CGRect(x: rect.maxX - size - side * 0.06, y: rect.maxY - size - side * 0.06, width: size, height: size)
             context.fill(Path(ellipseIn: badge), with: .color(.white))
@@ -370,10 +504,13 @@ struct TileSwatch: View {
     let tone: TileTones.Tone
     let look: TileLook
     var side: CGFloat = 18
+    /// The ✓ of a finished item; off where the tile only shows the look.
+    var marksDone = true
 
     var body: some View {
         Canvas { context, size in
-            TileArt.draw(kind, status, number: 0, tone: tone, look: look, in: CGRect(origin: .zero, size: size), context: context)
+            TileArt.draw(kind, status, number: 0, turn: 0, tone: tone, look: look, in: CGRect(origin: .zero, size: size), context: context,
+                         marksDone: marksDone)
         }
         .frame(width: side, height: side)
         .accessibilityHidden(true)

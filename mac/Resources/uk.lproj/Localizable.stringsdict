@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld bugs</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld баг</string>
+			<key>few</key>
+			<string>%lld баги</string>
+			<key>many</key>
+			<string>%lld багів</string>
+			<key>other</key>
+			<string>%lld бага</string>
+		</dict>
+	</dict>
+	<key>%lld features</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld функція</string>
+			<key>few</key>
+			<string>%lld функції</string>
+			<key>many</key>
+			<string>%lld функцій</string>
+			<key>other</key>
+			<string>%lld функції</string>
+		</dict>
+	</dict>
+	<key>%lld improvements</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld покращення</string>
+			<key>few</key>
+			<string>%lld покращення</string>
+			<key>many</key>
+			<string>%lld покращень</string>
+			<key>other</key>
+			<string>%lld покращення</string>
+		</dict>
+	</dict>
+	<key>%lld items</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld елемент</string>
+			<key>few</key>
+			<string>%lld елементи</string>
+			<key>many</key>
+			<string>%lld елементів</string>
+			<key>other</key>
+			<string>%lld елемента</string>
+		</dict>
+	</dict>
+	<key>%lld labels</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld тег</string>
+			<key>few</key>
+			<string>%lld теги</string>
+			<key>many</key>
+			<string>%lld тегів</string>
+			<key>other</key>
+			<string>%lld тега</string>
+		</dict>
+	</dict>
+	<key>%lld open work items</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld відкритий робочий елемент</string>
+			<key>few</key>
+			<string>%lld відкриті робочі елементи</string>
+			<key>many</key>
+			<string>%lld відкритих робочих елементів</string>
+			<key>other</key>
+			<string>%lld відкритого робочого елемента</string>
+		</dict>
+	</dict>
+	<key>%lld percent</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld відсоток</string>
+			<key>few</key>
+			<string>%lld відсотки</string>
+			<key>many</key>
+			<string>%lld відсотків</string>
+			<key>other</key>
+			<string>%lld відсотка</string>
+		</dict>
+	</dict>
+	<key>%lld percent done</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Виконано %lld відсоток</string>
+			<key>few</key>
+			<string>Виконано %lld відсотки</string>
+			<key>many</key>
+			<string>Виконано %lld відсотків</string>
+			<key>other</key>
+			<string>Виконано %lld відсотка</string>
+		</dict>
+	</dict>
+	<key>%lld tasks</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld завдання</string>
+			<key>few</key>
+			<string>%lld завдання</string>
+			<key>many</key>
+			<string>%lld завдань</string>
+			<key>other</key>
+			<string>%lld завдання</string>
+		</dict>
+	</dict>
+	<key>Show %lld earlier days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Показати %lld попередній день</string>
+			<key>few</key>
+			<string>Показати %lld попередні дні</string>
+			<key>many</key>
+			<string>Показати %lld попередніх днів</string>
+			<key>other</key>
+			<string>Показати %lld попереднього дня</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

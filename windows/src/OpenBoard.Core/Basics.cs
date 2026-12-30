@@ -23,14 +23,33 @@ public static class Day
 
     public static string Label(string day)
     {
-        if (day == Today) return "Today";
-        if (day == DaysFromToday(1)) return "Tomorrow";
-        if (day == DaysFromToday(-1)) return "Yesterday";
+        if (day == Today) return L10n.Get("Day_Today");
+        if (day == DaysFromToday(1)) return L10n.Get("Day_Tomorrow");
+        if (day == DaysFromToday(-1)) return L10n.Get("Day_Yesterday");
         if (Date(day) is not { } date) return day;
-        var culture = CultureInfo.CurrentCulture;
-        return date.Year == Now().Year
-            ? date.ToString("MMM d", culture)
-            : date.ToString("MMM d, yyyy", culture);
+        return ShortDate(date);
+    }
+
+    public static string ShortDate(DateTime date, bool includeYearIfDifferent = true)
+    {
+        var culture = L10n.FormatCulture;
+        var dayFirst = L10n.DayComesFirst(culture);
+        var withYear = !includeYearIfDifferent || date.Year != Now().Year;
+        var pattern = (culture.TwoLetterISOLanguageName, dayFirst, withYear) switch
+        {
+            // These languages write a date in one order, whatever the region's is.
+            ("de", _, false) => "d. MMM",
+            ("de", _, true) => "d. MMM yyyy",
+            ("ko", _, false) => "M월 d일",
+            ("ko", _, true) => "yyyy년 M월 d일",
+            ("ja" or "zh", _, false) => "M月d日",
+            ("ja" or "zh", _, true) => "yyyy年M月d日",
+            (_, true, false) => "d MMM",
+            (_, true, true) => "d MMM yyyy",
+            (_, false, false) => "MMM d",
+            (_, false, true) => "MMM d, yyyy",
+        };
+        return date.ToString(pattern, culture);
     }
 
     public static bool IsOverdue(string day) => string.CompareOrdinal(day, Today) < 0;
@@ -42,30 +61,39 @@ public static class Day
     public static string Timestamp(long millis)
     {
         var date = FromMillis(millis);
-        return $"{date.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}, {date.ToString("t", CultureInfo.CurrentCulture)}";
+        var culture = L10n.FormatCulture;
+        return $"{ShortDate(date, includeYearIfDifferent: false)}, {date.ToString("t", culture)}";
     }
 
     public static string Relative(long millis)
     {
         var seconds = (Now() - FromMillis(millis)).TotalSeconds;
-        if (seconds < 60) return "now";
-        if (seconds < 3600) return Counted((int)(seconds / 60), "minute") + " ago";
-        if (seconds < 86400) return Counted((int)(seconds / 3600), "hour") + " ago";
+        if (seconds < 60) return L10n.Get("Day_Relative_Now");
+        if (seconds < 3600) return L10n.Plural("TimeAgo_Minute", (int)(seconds / 60));
+        if (seconds < 86400) return L10n.Plural("TimeAgo_Hour", (int)(seconds / 3600));
         var days = (int)(seconds / 86400);
-        if (days == 1) return "yesterday";
-        if (days < 7) return Counted(days, "day") + " ago";
-        if (days < 30) return days / 7 == 1 ? "last week" : Counted(days / 7, "week") + " ago";
-        if (days < 365) return days / 30 == 1 ? "last month" : Counted(days / 30, "month") + " ago";
-        return days / 365 == 1 ? "last year" : Counted(days / 365, "year") + " ago";
+        if (days == 1) return L10n.Get("Day_Relative_Yesterday");
+        if (days < 7) return L10n.Plural("TimeAgo_Day", days);
+        if (days < 30) return days / 7 == 1 ? L10n.Get("Day_Relative_LastWeek") : L10n.Plural("TimeAgo_Week", days / 7);
+        if (days < 365) return days / 30 == 1 ? L10n.Get("Day_Relative_LastMonth") : L10n.Plural("TimeAgo_Month", days / 30);
+        return days / 365 == 1 ? L10n.Get("Day_Relative_LastYear") : L10n.Plural("TimeAgo_Year", days / 365);
     }
 
-    public static string Counted(long count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
+    public static string Counted(long count, string noun) => noun switch
+    {
+        "project" => L10n.Plural("Count_Project", count),
+        "task" => L10n.Plural("Count_Task", count),
+        "item" => L10n.Plural("Count_Item", count),
+        "label" => L10n.Plural("Count_Label", count),
+        "attached file" => L10n.Plural("Count_AttachedFile", count),
+        _ => $"{count} {noun}{(count == 1 ? "" : "s")}",
+    };
 
     public static string Greeting(DateTime now) => now.Hour switch
     {
-        >= 5 and < 12 => "Good morning",
-        >= 12 and < 18 => "Good afternoon",
-        _ => "Good evening",
+        >= 5 and < 12 => L10n.Get("Day_Greeting_Morning"),
+        >= 12 and < 18 => L10n.Get("Day_Greeting_Afternoon"),
+        _ => L10n.Get("Day_Greeting_Evening"),
     };
 }
 
@@ -77,37 +105,115 @@ public static class Names
 
     public static string Title(this TaskStatus status) => status switch
     {
-        TaskStatus.Backlog => "Backlog",
-        TaskStatus.Todo => "To Do",
-        TaskStatus.Doing => "In Progress",
-        _ => "Done",
+        TaskStatus.Backlog => L10n.Get("Status_Backlog"),
+        TaskStatus.Todo => L10n.Get("Status_Todo"),
+        TaskStatus.Doing => L10n.Get("Status_Doing"),
+        _ => L10n.Get("Status_Done"),
     };
 
     public static string Title(this TaskKind kind) => kind switch
     {
-        TaskKind.Feature => "Feature",
-        TaskKind.Improvement => "Improvement",
-        TaskKind.Bug => "Bug",
-        _ => "Task",
+        TaskKind.Feature => L10n.Get("Kind_Feature"),
+        TaskKind.Improvement => L10n.Get("Kind_Improvement"),
+        TaskKind.Bug => L10n.Get("Kind_Bug"),
+        _ => L10n.Get("Kind_Task"),
     };
 
     public static bool Holds(this AgentSession session) => session is AgentSession.Working or AgentSession.Blocked;
 
     public static string Title(this AgentSession session) => session switch
     {
-        AgentSession.Working => "Working",
-        AgentSession.Blocked => "Blocked",
-        AgentSession.Idle => "Idle",
-        _ => "None",
+        AgentSession.Working => L10n.Get("AgentSession_Working"),
+        AgentSession.Blocked => L10n.Get("AgentSession_Blocked"),
+        AgentSession.Idle => L10n.Get("AgentSession_Idle"),
+        _ => L10n.Get("AgentSession_None"),
     };
 
     public static string Title(this Priority priority) => priority switch
     {
-        Priority.Urgent => "Urgent",
-        Priority.High => "High",
-        Priority.Medium => "Medium",
-        Priority.Low => "Low",
-        _ => "No priority",
+        Priority.Urgent => L10n.Get("Priority_Urgent"),
+        Priority.High => L10n.Get("Priority_High"),
+        Priority.Medium => L10n.Get("Priority_Medium"),
+        Priority.Low => L10n.Get("Priority_Low"),
+        _ => L10n.Get("Priority_None"),
+    };
+
+    public static string HistoryTitle(string field) => field switch
+    {
+        "created" => L10n.Get("History_Field_Created"),
+        "title" => L10n.Get("History_Field_Title"),
+        "notes" => L10n.Get("History_Field_Notes"),
+        "status" => L10n.Get("History_Field_Status"),
+        "type" => L10n.Get("History_Field_Type"),
+        "priority" => L10n.Get("History_Field_Priority"),
+        "due date" => L10n.Get("History_Field_DueDate"),
+        "module" => L10n.Get("History_Field_Module"),
+        "labels" => L10n.Get("History_Field_Labels"),
+        "archived" => L10n.Get("History_Field_Archived"),
+        "restored" => L10n.Get("History_Field_Restored"),
+        "deleted" => L10n.Get("History_Field_Deleted"),
+        "agent" or "agent_session" or "agent session" => L10n.Get("History_Field_Agent"),
+        _ => field.Length == 0 ? field : char.ToUpper(field[0], L10n.Culture) + field[1..],
+    };
+
+    /// Formats a stored history value for display in the active language without altering raw stored data.
+    public static string HistoryValue(string field, string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return L10n.Get("Common_None");
+        var trimmed = raw.Trim();
+        return field switch
+        {
+            "priority" => trimmed.ToLowerInvariant() switch
+            {
+                "none" or "no priority" => Priority.None.Title(),
+                "low" => Priority.Low.Title(),
+                "medium" => Priority.Medium.Title(),
+                "high" => Priority.High.Title(),
+                "urgent" => Priority.Urgent.Title(),
+                _ => raw,
+            },
+            "type" => trimmed.ToLowerInvariant() switch
+            {
+                "task" => TaskKind.Task.Title(),
+                "bug" => TaskKind.Bug.Title(),
+                "feature" => TaskKind.Feature.Title(),
+                "improvement" => TaskKind.Improvement.Title(),
+                _ => raw,
+            },
+            "due date" or "due_date" => Day.Date(trimmed) is { } parsed ? Day.ShortDate(parsed, includeYearIfDifferent: false) : raw,
+            "agent" => FormatAgentHistory(trimmed),
+            "agent_session" or "agent session" => LocalizeAgentState(trimmed),
+            _ => raw,
+        };
+    }
+
+    private static string FormatAgentHistory(string raw)
+    {
+        var sep = raw.IndexOf(" · ", StringComparison.Ordinal);
+        if (sep > 0)
+        {
+            var name = raw[..sep].Trim();
+            var state = raw[(sep + 3)..].Trim();
+            return $"{L10n.Ltr(name)} · {LocalizeAgentState(state)}";
+        }
+        var open = raw.IndexOf('(');
+        var close = raw.EndsWith(')') ? raw.Length - 1 : -1;
+        if (open > 0 && close > open)
+        {
+            var name = raw[..open].Trim();
+            var state = raw[(open + 1)..close].Trim();
+            return $"{L10n.Ltr(name)} · {LocalizeAgentState(state)}";
+        }
+        return L10n.Ltr(raw);
+    }
+
+    private static string LocalizeAgentState(string state) => state.ToLowerInvariant() switch
+    {
+        "working" => AgentSession.Working.Title(),
+        "blocked" => AgentSession.Blocked.Title(),
+        "idle" => AgentSession.Idle.Title(),
+        "none" => AgentSession.None.Title(),
+        _ => state,
     };
 
     public static string Glyph(this TaskStatus status) => status switch
@@ -199,7 +305,20 @@ public static class Palette
         _ => "#7A7574",
     };
 
-    public static string Title(string token) => token.Length == 0 ? token : char.ToUpperInvariant(token[0]) + token[1..];
+    public static string Title(string token) => token switch
+    {
+        "indigo" => L10n.Get("Color_Indigo"),
+        "blue" => L10n.Get("Color_Blue"),
+        "teal" => L10n.Get("Color_Teal"),
+        "green" => L10n.Get("Color_Green"),
+        "yellow" => L10n.Get("Color_Yellow"),
+        "orange" => L10n.Get("Color_Orange"),
+        "red" => L10n.Get("Color_Red"),
+        "pink" => L10n.Get("Color_Pink"),
+        "purple" => L10n.Get("Color_Purple"),
+        "gray" => L10n.Get("Color_Gray"),
+        _ => token.Length == 0 ? token : char.ToUpper(token[0], L10n.Culture) + token[1..],
+    };
 }
 
 public readonly record struct Hsb(double Hue, double Saturation, double Brightness)

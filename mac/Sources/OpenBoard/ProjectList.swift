@@ -28,7 +28,7 @@ struct ProjectList: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
                 PlainTextField(
-                    placeholder: "Find a project", text: $filter, focusesOnAppear: true,
+                    placeholder: String(localized: "Find a project"), text: $filter, focusesOnAppear: true,
                     onSubmit: openHighlighted, onMove: move, onCancel: close
                 )
             }
@@ -138,8 +138,10 @@ struct ProjectList: View {
 
 extension AppModel {
     /// Opens the list of all projects beside the bottom bar, showing the sidebar first if it is hidden.
+    /// The list opens above the sidebar's bar. A peeking sidebar stays as it is: shown beside the page instead,
+    /// it would swap for the other copy and take the list's anchor with it.
     func showProjectList() {
-        isSidebarVisible = true
+        if !isSidebarPeeking { isSidebarVisible = true }
         isShowingProjectList = true
     }
 }

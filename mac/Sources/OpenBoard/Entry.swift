@@ -15,6 +15,7 @@ enum Entry {
         // change to save that state). Saved state from a run without a restorable window reopens
         // nothing, so the app would start with no window. `MainWindowSetup` saves the frame instead.
         UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true])
+        AppLanguage.mirrorIfNeeded()
         OpenBoardApp.main()
     }
 }

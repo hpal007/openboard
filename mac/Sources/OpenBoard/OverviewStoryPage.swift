@@ -23,17 +23,17 @@ struct ProjectStory {
         let days = finished.keys.sorted()
         earlier = max(0, days.count - pastDays)
         var steps = days.suffix(pastDays).map { key in
-            Step(id: "done-\(key)", moment: .done, title: key.isEmpty ? "Done" : key == day ? "Done today" : Self.name(of: key, from: day), tasks: finished[key] ?? [])
+            Step(id: "done-\(key)", moment: .done, title: key.isEmpty ? String(localized: "Done") : key == day ? String(localized: "Done today") : Self.name(of: key, from: day), tasks: finished[key] ?? [])
         }
-        if !report.late.isEmpty { steps.append(Step(id: "late", moment: .late, title: "Late", tasks: report.late.sorted { ($0.dueDate ?? "") < ($1.dueDate ?? "") })) }
+        if !report.late.isEmpty { steps.append(Step(id: "late", moment: .late, title: String(localized: "Late"), tasks: report.late.sorted { ($0.dueDate ?? "") < ($1.dueDate ?? "") })) }
         let late = Set(report.late.map(\.id))
         let now = open.filter { !late.contains($0.id) && ($0.dueDate == day || $0.status == .doing) }
-        steps.append(Step(id: "today", moment: .today, title: "Today", tasks: now))
+        steps.append(Step(id: "today", moment: .today, title: String(localized: "Today"), tasks: now))
         let placed = late.union(now.map(\.id))
         let coming = Dictionary(grouping: open.filter { !placed.contains($0.id) && $0.dueDate != nil }) { $0.dueDate ?? "" }
         steps += coming.keys.sorted().map { Step(id: $0, moment: .coming, title: Self.name(of: $0, from: day), tasks: coming[$0] ?? []) }
         let someday = open.filter { !placed.contains($0.id) && $0.dueDate == nil }
-        if !someday.isEmpty { steps.append(Step(id: "someday", moment: .someday, title: "Some day", tasks: someday)) }
+        if !someday.isEmpty { steps.append(Step(id: "someday", moment: .someday, title: String(localized: "Some day"), tasks: someday)) }
         self.steps = steps
     }
 
@@ -71,7 +71,7 @@ struct OverviewStoryPage: View {
                 layout {
                     VStack(alignment: .leading, spacing: 0) {
                         if story.earlier > 0 {
-                            Button("Show \(story.earlier) earlier \(story.earlier == 1 ? "day" : "days")") {
+                            Button(story.earlier == 1 ? String(localized: "Show 1 earlier day") : String(localized: "Show \(story.earlier) earlier days")) {
                                 withAnimation(.snappy(duration: 0.25)) { showsEarlier = true }
                             }
                             .buttonStyle(.plain).font(.system(size: 13)).foregroundStyle(.secondary).padding(.leading, 128).padding(.bottom, 16)
@@ -170,7 +170,7 @@ private struct StoryStep: View {
     }
 
     private func item(_ task: TaskItem, isToday: Bool, isDone: Bool) -> some View {
-        let notes = [HomeAgenda.agentNote(task), step.moment == .late ? HomeAgenda.dueNote(task).map { "due \($0.replacingOccurrences(of: "since ", with: ""))" } : nil,
+        let notes = [HomeAgenda.agentNote(task), step.moment == .late ? HomeAgenda.dueNote(task) : nil,
                      model.module(of: task)?.name].compactMap(\.self).joined(separator: ", ")
         return HStack(spacing: 11) {
             if isDone {

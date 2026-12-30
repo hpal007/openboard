@@ -46,7 +46,7 @@ public static class Backups
             }
             catch (CoreException error)
             {
-                onError?.Invoke($"Backup failed: {error.UserMessage}");
+                onError?.Invoke(L10n.Format("Backup_Failed", error.UserMessage));
                 return false;
             }
             finally
@@ -79,7 +79,7 @@ public static class Backups
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            onError?.Invoke($"Backup failed: {error.Message}");
+            onError?.Invoke(L10n.Format("Backup_Failed", error.Message));
             return false;
         }
         try
@@ -88,7 +88,7 @@ public static class Backups
         }
         catch (CoreException error)
         {
-            onError?.Invoke($"Some attachments weren’t backed up: {error.UserMessage}");
+            onError?.Invoke(L10n.Format("Backup_AttachmentsFailed", error.UserMessage));
         }
         return true;
     }

@@ -33,7 +33,7 @@ private struct ProjectConnectorGroup: View {
             )) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(connector.name)
-                    Text(isOn ? connector.summary : "Off for this project")
+                    Text(isOn ? connector.summary : String(localized: "Off for this project"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

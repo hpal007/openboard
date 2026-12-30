@@ -103,7 +103,8 @@ struct OverviewMapPage: View {
     }
 
     private func short(_ report: ProjectReport) -> String {
-        "\(report.count(.done)) of \(report.tasks.count) done" + (report.late.isEmpty ? "" : ", \(report.late.count) late")
+        let done = String(localized: "\(report.count(.done)) of \(report.tasks.count) done")
+        return report.late.isEmpty ? done : done + ", " + String(localized: "\(report.late.count) late")
     }
 
     private func row(_ row: MapRow, report: ProjectReport, tones: TileTones) -> some View {
@@ -150,7 +151,7 @@ struct OverviewMapPage: View {
     private func name(of row: MapRow) -> String {
         switch row {
         case .module(let id): model.modules.first { $0.id == id }?.name ?? ""
-        case .noModule: "No module"
+        case .noModule: String(localized: "No module")
         case .kind(let kind): kind.title
         }
     }

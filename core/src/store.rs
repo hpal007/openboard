@@ -10,16 +10,16 @@ use crate::db;
 use crate::error::CoreError;
 use crate::model::{
     AgentSession, Attachment, Cycle, ItemLink, Lane, LinkKind, Module, NewProject, OutsideLink, PROJECT_COLORS, Pin,
-    PinKind, Priority, Project, SwimlaneMove, TaskChange, TaskItem, TaskKind, TaskLabel, TaskStatus, normalize_agent,
-    normalize_claim_key, normalized_key, normalized_theme_colors, required_text, suggested_key, validate_cycle_dates,
-    validate_date,
+    PinKind, Priority, Project, SwimlaneMove, TaskChange, TaskItem, TaskKind, TaskLabel, TaskStatus, TimeEntry,
+    normalize_agent, normalize_claim_key, normalized_key, normalized_theme_colors, required_text, suggested_key,
+    validate_cycle_dates, validate_date,
 };
 use crate::search::{SearchIndex, SearchResults};
 use crate::transfer::{self, BundleSummary, ImportMode, ImportSummary};
 
 pub const IN_MEMORY: &str = ":memory:";
 
-#[derive(uniffi::Object)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Object))]
 pub struct ProjectStore {
     connection: Mutex<Connection>,
     search_index: Mutex<SearchIndex>,
@@ -27,9 +27,16 @@ pub struct ProjectStore {
     attachments_dir: Option<PathBuf>,
 }
 
-#[uniffi::export]
+impl Drop for ProjectStore {
+    fn drop(&mut self) {
+        let connection = self.connection.lock().unwrap_or_else(|e| e.into_inner());
+        crate::feed::clear_session(&connection);
+    }
+}
+
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 impl ProjectStore {
-    #[uniffi::constructor]
+    #[cfg_attr(feature = "uniffi", uniffi::constructor)]
     pub fn open(path: String) -> Result<Arc<Self>, CoreError> {
         let mut connection = if path == IN_MEMORY {
             Connection::open_in_memory()?
@@ -384,6 +391,16 @@ impl ProjectStore {
 
     /// Adds a task to the top or the bottom of `lane_id` and gives it the project's next number.
     pub fn create_task(&self, lane_id: String, title: String, at_top: bool) -> Result<TaskItem, CoreError> {
+        self.create_task_with_parent(lane_id, title, at_top, None)
+    }
+
+    pub fn create_task_with_parent(
+        &self,
+        lane_id: String,
+        title: String,
+        at_top: bool,
+        parent_id: Option<String>,
+    ) -> Result<TaskItem, CoreError> {
         let title = required_text(&title, "Task title")?;
         let mut connection = self.connection();
         let transaction = db::write(&mut connection)?;
@@ -412,14 +429,18 @@ impl ProjectStore {
             agent: String::new(),
             agent_session: AgentSession::None,
             agent_claim: String::new(),
+            parent_id,
         }
         .with_status(lane.status);
+        if let Some(parent) = &task.parent_id {
+            validate_parent(&transaction, &task.id, &task.project_id, parent)?;
+        }
         if at_top {
             order.insert(0, task.id.clone());
         } else {
             order.push(task.id.clone());
         }
-        db::upsert_task(&transaction, &task)?;
+        db::insert_task(&transaction, &task)?;
         db::set_task_order(&transaction, &order)?;
         record(&transaction, &task.id, "created", "", &lane.name, &self.current_actor())?;
         let created = db::task(&transaction, &task.id)?;
@@ -427,7 +448,7 @@ impl ProjectStore {
         Ok(created)
     }
 
-    /// Saves title, notes, type, priority, due date, commit metadata, cycle, and module. Lanes change through `move_task`,
+    /// Saves title, notes, type, priority, due date, commit metadata, cycle, module, and parent. Lanes change through `move_task`,
     /// labels through `set_task_labels`.
     pub fn update_task(&self, task: TaskItem) -> Result<TaskItem, CoreError> {
         self.update_task_fields(task, true)
@@ -457,6 +478,7 @@ impl ProjectStore {
             commit_date,
             cycle_id: if edited.cycle_id != base.cycle_id { edited.cycle_id } else { saved.cycle_id.clone() },
             module_id: if edited.module_id != base.module_id { edited.module_id } else { saved.module_id.clone() },
+            parent_id: if edited.parent_id != base.parent_id { edited.parent_id } else { saved.parent_id.clone() },
             ..saved.clone()
         };
         let written = write_task_edit(&transaction, &saved, patch, true, &self.current_actor())?;
@@ -663,9 +685,16 @@ impl ProjectStore {
     }
 
     pub fn delete_task(&self, id: String) -> Result<(), CoreError> {
+        let actor = self.current_actor();
         let keys = {
             let mut connection = self.connection();
             let transaction = db::write(&mut connection)?;
+            // Its children stay, without a parent; written as an edit so other devices and History hear of it.
+            for child in db::children_of(&transaction, &id)? {
+                let cleared = TaskItem { parent_id: None, ..child.clone() };
+                db::upsert_task(&transaction, &cleared)?;
+                record_edits(&transaction, &child, &cleared, &actor)?;
+            }
             let keys = db::attachment_keys_for_task(&transaction, &id)?;
             let deleted = db::delete_row(&transaction, "task", &id)?;
             if deleted == 0 {
@@ -1240,6 +1269,11 @@ impl ProjectStore {
         })
     }
 
+    /// Direct non-archived child tasks of `task_id`, in board order.
+    pub fn subtasks(&self, task_id: String) -> Result<Vec<TaskItem>, CoreError> {
+        db::subtasks_of(&self.connection(), &task_id)
+    }
+
     /// Changes whenever another connection (the `openboard` command, an agent) commits to the store,
     /// so the app knows to reload. Its own writes don't change it.
     pub fn data_version(&self) -> Result<i64, CoreError> {
@@ -1353,6 +1387,82 @@ impl ProjectStore {
 
     pub fn import_external(&self, project_id: String, content: String) -> Result<i64, CoreError> {
         crate::external_import::import_external(self, &project_id, &content)
+    }
+
+    /// Starts a timer on a task. Only one runs at a time: another one stops first and keeps its time.
+    pub fn start_timer(&self, task_id: String, note: String) -> Result<TimeEntry, CoreError> {
+        let mut connection = self.connection();
+        let transaction = db::write(&mut connection)?;
+        let task = db::task(&transaction, &task_id)?;
+        if is_finished(&task) {
+            return Err(CoreError::invalid(format!(
+                "{} is done or archived. Move it to an open lane first, or log the time.",
+                task_name(&transaction, &task)
+            )));
+        }
+        db::stop_timer(&transaction, None)?;
+        let entry = TimeEntry {
+            id: db::new_id(),
+            task_id,
+            started_at: db::now_millis(),
+            ended_at: None,
+            seconds: 0,
+            note: note.trim().to_string(),
+        };
+        db::upsert_time_entry(&transaction, &entry)?;
+        transaction.commit()?;
+        Ok(entry)
+    }
+
+    /// Stops the timer running on a task; `None` when none is.
+    pub fn stop_timer(&self, task_id: String) -> Result<Option<TimeEntry>, CoreError> {
+        let mut connection = self.connection();
+        let transaction = db::write(&mut connection)?;
+        db::task(&transaction, &task_id)?;
+        let stopped = db::stop_timer(&transaction, Some(&task_id))?;
+        transaction.commit()?;
+        Ok(stopped)
+    }
+
+    pub fn log_time(&self, task_id: String, seconds: i64, note: String) -> Result<TimeEntry, CoreError> {
+        if seconds <= 0 {
+            return Err(CoreError::invalid("Logged duration must be greater than zero."));
+        }
+        let millis = seconds.checked_mul(1000).ok_or_else(|| CoreError::invalid("Duration is too large."))?;
+        let mut connection = self.connection();
+        let transaction = db::write(&mut connection)?;
+        db::task(&transaction, &task_id)?;
+        let now = db::now_millis();
+        let entry = TimeEntry {
+            id: db::new_id(),
+            task_id,
+            started_at: now.saturating_sub(millis),
+            ended_at: Some(now),
+            seconds,
+            note: note.trim().to_string(),
+        };
+        db::upsert_time_entry(&transaction, &entry)?;
+        transaction.commit()?;
+        Ok(entry)
+    }
+
+    /// A task's time entries, newest first. The one without an end is the running timer.
+    pub fn time_entries(&self, task_id: String) -> Result<Vec<TimeEntry>, CoreError> {
+        db::time_entries(&self.connection(), Some(&task_id))
+    }
+
+    /// Deletes a time entry, or drops the running timer without logging it.
+    pub fn delete_time_entry(&self, id: String) -> Result<(), CoreError> {
+        let mut connection = self.connection();
+        let transaction = db::write(&mut connection)?;
+        if db::time_entry(&transaction, &id)?.ended_at.is_some() {
+            db::delete_row(&transaction, "time", &id)?;
+        } else {
+            // The feed never heard of a running one.
+            transaction.execute("DELETE FROM task_time_entry WHERE id = ?1", [&id])?;
+        }
+        transaction.commit()?;
+        Ok(())
     }
 }
 
@@ -1646,6 +1756,12 @@ fn write_task_edit(
     {
         return Err(CoreError::invalid("A task can only join a module of its own project."));
     }
+    // Checked only when it changes, so an old one never stands in the way of another edit.
+    if let Some(parent_id) = &task.parent_id
+        && task.parent_id != saved.parent_id
+    {
+        validate_parent(connection, &saved.id, &saved.project_id, parent_id)?;
+    }
     let edited = TaskItem {
         title,
         notes: task.notes,
@@ -1656,9 +1772,10 @@ fn write_task_edit(
         commit_date,
         cycle_id: task.cycle_id,
         module_id: task.module_id,
+        parent_id: task.parent_id,
         ..saved.clone()
     };
-    db::upsert_task(connection, &edited)?;
+    db::update_task_known(connection, saved, &edited)?;
     record_edits(connection, saved, &edited, actor)?;
     Ok(edited)
 }
@@ -1709,6 +1826,49 @@ fn record_edits(connection: &Connection, saved: &TaskItem, edited: &TaskItem, ac
         let (from, to) =
             ((&*name(&saved.cycle_id), json!(saved.cycle_id)), (&*name(&edited.cycle_id), json!(edited.cycle_id)));
         record_raw(connection, id, "cycle", from, to, actor)?;
+    }
+    if saved.parent_id != edited.parent_id {
+        let key = |pid: &Option<String>| {
+            pid.as_deref()
+                .and_then(|pid| db::task(connection, pid).ok())
+                .map(|t| {
+                    db::project(connection, &t.project_id).map(|p| format!("{}-{}", p.key, t.number)).unwrap_or(t.title)
+                })
+                .unwrap_or_default()
+        };
+        let (from, to) =
+            ((&*key(&saved.parent_id), json!(saved.parent_id)), (&*key(&edited.parent_id), json!(edited.parent_id)));
+        record_raw(connection, id, "parent", from, to, actor)?;
+    }
+    Ok(())
+}
+
+const MAX_PARENT_DEPTH: usize = 64;
+
+pub(crate) fn validate_parent(
+    connection: &Connection,
+    task_id: &str,
+    project_id: &str,
+    parent_id: &str,
+) -> Result<(), CoreError> {
+    if parent_id == task_id {
+        return Err(CoreError::invalid("A work item cannot be its own parent."));
+    }
+    let parent = db::task(connection, parent_id)?;
+    if parent.project_id != project_id {
+        return Err(CoreError::invalid("A parent work item must be in the same project."));
+    }
+    let mut depth = 1usize;
+    let mut current = parent.parent_id;
+    while let Some(ancestor_id) = current {
+        if ancestor_id == task_id {
+            return Err(CoreError::invalid("That parent would create a cycle."));
+        }
+        depth += 1;
+        if depth > MAX_PARENT_DEPTH {
+            return Err(CoreError::invalid(format!("Parent nesting cannot exceed {MAX_PARENT_DEPTH} levels.")));
+        }
+        current = db::task(connection, &ancestor_id)?.parent_id;
     }
     Ok(())
 }
@@ -1781,11 +1941,19 @@ fn check_holder(
     Ok(())
 }
 
-/// A done or archived task has no one working on it: its claim ends, and the agent stays as the one
-/// who had it. Every path that finishes or archives a task calls this. Returns whether it ended one.
+fn is_finished(task: &TaskItem) -> bool {
+    task.status == TaskStatus::Done || task.archived_at.is_some()
+}
+
+/// A done or archived task has no one working on it: its timer stops, its claim ends, and the agent
+/// stays as the one who had it. Every path that finishes or archives a task calls this. Returns
+/// whether it ended a claim.
 pub(crate) fn end_claim_if_finished(connection: &Connection, task: &TaskItem, actor: &str) -> Result<bool, CoreError> {
-    let finished = task.status == TaskStatus::Done || task.archived_at.is_some();
-    if !finished || task.agent_session == AgentSession::None {
+    if !is_finished(task) {
+        return Ok(false);
+    }
+    db::stop_timer(connection, Some(&task.id))?;
+    if task.agent_session == AgentSession::None {
         return Ok(false);
     }
     set_agent(connection, task, &task.agent, AgentSession::None, "", actor)?;
@@ -3644,6 +3812,38 @@ mod tests {
     }
 
     #[test]
+    fn one_timer_runs_at_a_time_and_stops_with_its_task() {
+        let store = store();
+        let project = store.create_project("Website".into()).unwrap();
+        let todo = lane(&store, &project, TaskStatus::Todo).id;
+        let done = lane(&store, &project, TaskStatus::Done);
+        let make = |title: &str| store.create_task(todo.clone(), title.into(), false).unwrap().id;
+        let (one, two, three) = (make("One"), make("Two"), make("Three"));
+        let running = |id: &str| store.time_entries(id.into()).unwrap().iter().any(|entry| entry.ended_at.is_none());
+
+        store.start_timer(one.clone(), String::new()).unwrap();
+        let feed = store.latest_change().unwrap();
+        store.start_timer(two.clone(), String::new()).unwrap();
+        assert!(!running(&one) && running(&two));
+        assert!(store.time_entries(one.clone()).unwrap()[0].seconds >= 1);
+        assert_eq!(store.latest_change().unwrap(), feed + 1, "the one that stopped, and not the one that runs");
+
+        store.move_task(two.clone(), done.id.clone(), 0).unwrap();
+        assert!(!running(&two));
+        assert!(store.start_timer(two, String::new()).is_err(), "it's done");
+        store.start_timer(three.clone(), String::new()).unwrap();
+        store.archive_task(three.clone()).unwrap();
+        assert!(!running(&three));
+
+        // Dropping a running timer logs nothing.
+        store.start_timer(one.clone(), String::new()).unwrap();
+        let feed = store.latest_change().unwrap();
+        store.delete_time_entry(store.time_entries(one.clone()).unwrap()[0].id.clone()).unwrap();
+        assert_eq!((store.time_entries(one).unwrap().len(), store.latest_change().unwrap()), (1, feed));
+        assert!(store.delete_time_entry("missing".into()).is_err());
+    }
+
+    #[test]
     fn attachments_copy_remove_cascade_and_survive_archive_and_discard() {
         let root = std::env::temp_dir().join(format!("openboard-attach-store-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
@@ -3746,5 +3946,61 @@ mod tests {
 
         drop(store);
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn parent_child_tasks_validate_cycles_project_and_export() {
+        let store = store();
+        let web = store.create_project("Website".into()).unwrap();
+        let book = store.create_project("Book".into()).unwrap();
+        let todo = lane(&store, &web, TaskStatus::Todo);
+        let other_todo = lane(&store, &book, TaskStatus::Todo);
+
+        let parent = store.create_task(todo.id.clone(), "Parent".into(), false).unwrap();
+        let child = store.create_task(todo.id.clone(), "Child".into(), false).unwrap();
+        let foreign = store.create_task(other_todo.id.clone(), "Foreign".into(), false).unwrap();
+
+        // A refused parent must not leave a standalone task behind.
+        assert!(
+            store.create_task_with_parent(todo.id.clone(), "Rejected".into(), false, Some(foreign.id.clone())).is_err()
+        );
+        assert_eq!(store.tasks(web.id.clone()).unwrap().len(), 2);
+
+        // Self-parent and cross-project parent are refused.
+        assert!(matches!(
+            store.update_task(TaskItem { parent_id: Some(parent.id.clone()), ..parent.clone() }),
+            Err(CoreError::InvalidInput { .. })
+        ));
+        assert!(matches!(
+            store.update_task(TaskItem { parent_id: Some(foreign.id.clone()), ..child.clone() }),
+            Err(CoreError::InvalidInput { .. })
+        ));
+
+        // Setting valid parent works and shows in subtasks + history.
+        let child = store.update_task(TaskItem { parent_id: Some(parent.id.clone()), ..child }).unwrap();
+        assert_eq!(child.parent_id.as_deref(), Some(parent.id.as_str()));
+        assert_eq!(store.subtasks(parent.id.clone()).unwrap().len(), 1);
+        assert!(store.task_history(child.id.clone()).unwrap().iter().any(|h| h.field == "parent"));
+
+        // Creating a cycle (parent -> child) is refused.
+        assert!(matches!(
+            store.update_task(TaskItem { parent_id: Some(child.id.clone()), ..parent.clone() }),
+            Err(CoreError::InvalidInput { .. })
+        ));
+
+        // Parent/child survives export and import.
+        let copy = ProjectStore::open(IN_MEMORY.into()).unwrap();
+        copy.import_json(store.export_json().unwrap(), ImportMode::Replace).unwrap();
+        assert_eq!(copy.subtasks(parent.id.clone()).unwrap().len(), 1);
+
+        // Deleting a parent clears its child's parent_id and records that edit in the child's History.
+        store.delete_task(parent.id.clone()).unwrap();
+        let updated_child = store.task(child.id.clone()).unwrap().unwrap();
+        assert_eq!(updated_child.parent_id, None);
+        let history = store.task_history(child.id.clone()).unwrap();
+        assert!(
+            history.iter().any(|h| h.field == "parent" && !h.old_value.is_empty() && h.new_value.is_empty()),
+            "expected parent-clear history entry, got: {history:?}"
+        );
     }
 }

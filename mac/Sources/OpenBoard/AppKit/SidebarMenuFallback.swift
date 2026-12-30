@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Makes a right-click (or Control-click) in the sidebar always open a menu. SwiftUI's context menus
 /// show first, as usual; when a click brings none up (they could stop answering after a while), this
-/// shows the current project's menu itself, as an AppKit menu with the same items.
+/// shows the current project's menu without Archive or Delete.
 struct SidebarMenuFallback: NSViewRepresentable {
     let menu: () -> NSMenu?
 
@@ -50,7 +50,15 @@ struct SidebarMenuFallback: NSViewRepresentable {
                     guard let self, !self.menuOpened, self.window != nil, let menu = self.makeMenu?() else { return }
                     NSMenu.popUpContextMenu(menu, with: event, for: self)
                 }
-                return event
+                // SwiftUI can skip the row menu on Control-click. Send it through
+                // the same hit testing as a right-click so the row's own menu takes priority.
+                guard event.type == .leftMouseDown else { return event }
+                return NSEvent.mouseEvent(
+                    with: .rightMouseDown, location: event.locationInWindow,
+                    modifierFlags: event.modifierFlags.subtracting(.control), timestamp: event.timestamp,
+                    windowNumber: event.windowNumber, context: nil, eventNumber: event.eventNumber,
+                    clickCount: event.clickCount, pressure: event.pressure
+                ) ?? event
             }
         }
 
@@ -85,7 +93,8 @@ extension AppModel {
     func sidebarFallbackMenu() -> NSMenu? {
         guard projectDraft == nil, let project = spaceProject else { return nil }
         let menu = NSMenu()
-        for item in ProjectMenu.items(model: self, project: project) + [nil, .init(title: "New Project…") { self.beginNewProject() }] {
+        let items = ProjectMenu.items(model: self, project: project, forFallback: true)
+        for item in items + [nil, .init(title: String(localized: "New Project…")) { self.beginNewProject() }] {
             menu.addItem(item.map { MenuAction.item($0.title, $0.action) } ?? .separator())
         }
         return menu

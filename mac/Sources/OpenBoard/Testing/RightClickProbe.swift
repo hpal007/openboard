@@ -72,15 +72,31 @@ enum RightClickProbe {
         }
     }
 
+    /// Click the rendered row even when pins or section heights change.
+    static var labelFrames: [String: CGRect] = [:]
+
+    static func checkLabelMenu(_ window: NSWindow, labelID: String) async {
+        guard let frame = labelFrames[labelID], let content = window.contentView else {
+            SnapshotRunner.check(false, "LABELMENU missing label row")
+            return
+        }
+        let point = NSPoint(x: frame.midX, y: content.bounds.height - frame.midY)
+        for control in [false, true] {
+            let titles = await rightClick(window, at: point, control: control)
+            let click = control ? "Control-click" : "right-click"
+            SnapshotRunner.check(titles == ["Delete Label…"], "LABELMENU \(click) -> \(titles ?? [])")
+        }
+    }
+
     /// Sends a right click through the event queue, like a real one, so event monitors see it too.
-    /// Returns the first item of the menu that opened, and closes it.
-    static func rightClick(_ window: NSWindow, at point: NSPoint) async -> String? {
+    /// Returns the titles of the menu that opened, and closes it.
+    static func rightClick(_ window: NSWindow, at point: NSPoint, control: Bool = false) async -> [String]? {
         let opened = OpenedMenu()
         let observer = NotificationCenter.default.addObserver(
             forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
         ) { note in
             guard let menu = note.object as? NSMenu else { return }
-            opened.first = menu.items.first(where: { !$0.isSeparatorItem })?.title ?? "(empty)"
+            opened.titles = menu.items.filter { !$0.isSeparatorItem }.map(\.title)
             // The menu runs its own event loop; a timer in its run loop mode closes it.
             nonisolated(unsafe) let tracking = menu
             let timer = Timer(timeInterval: 0.05, repeats: false) { _ in tracking.cancelTrackingWithoutAnimation() }
@@ -88,16 +104,17 @@ enum RightClickProbe {
             RunLoop.current.add(timer, forMode: .eventTracking)
         }
         defer { NotificationCenter.default.removeObserver(observer) }
-        for type in [NSEvent.EventType.rightMouseDown, .rightMouseUp] {
+        let types: [NSEvent.EventType] = control ? [.leftMouseDown, .leftMouseUp] : [.rightMouseDown, .rightMouseUp]
+        for type in types {
             guard let event = NSEvent.mouseEvent(
-                with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                with: type, location: point, modifierFlags: control ? [.control] : [], timestamp: ProcessInfo.processInfo.systemUptime,
                 windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
             ) else { continue }
             NSApp.postEvent(event, atStart: false)
         }
         // Menus come up as the queue reaches the click, or a moment later (`SidebarMenuFallback`).
-        for _ in 0..<8 where opened.first == nil { await StressRunner.pause(50) }
-        return opened.first
+        for _ in 0..<8 where opened.titles == nil { await StressRunner.pause(50) }
+        return opened.titles
     }
 }
 
@@ -129,8 +146,8 @@ private enum Swipe {
     }
 }
 
-/// The first item of a context menu that opened, written from the menu's notification.
+/// The titles of a context menu that opened, written from the menu's notification.
 private nonisolated final class OpenedMenu: @unchecked Sendable {
-    var first: String?
+    var titles: [String]?
 }
 #endif

@@ -14,10 +14,10 @@ enum ProjectTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .overview: "Overview"
-        case .workItems: "Board"
-        case .modules: "Modules"
-        case .labels: "Labels"
+        case .overview: String(localized: "Overview")
+        case .workItems: String(localized: "Board")
+        case .modules: String(localized: "Modules")
+        case .labels: String(localized: "Labels")
         }
     }
 }
@@ -74,6 +74,20 @@ extension TaskDraft {
     }
 }
 
+/// What a new work item starts with where filters are on, so it doesn't drop out of view: what a new item
+/// has anyway when that passes, else the first that does, in the menus' order.
+extension TaskKind {
+    static func passing(_ filter: Set<TaskKind>) -> TaskKind {
+        filter.isEmpty || filter.contains(.task) ? .task : all.first(where: filter.contains) ?? .task
+    }
+}
+
+extension Priority {
+    static func passing(_ filter: Set<Priority>) -> Priority {
+        filter.isEmpty || filter.contains(.noPriority) ? .noPriority : all.first(where: filter.contains) ?? .noPriority
+    }
+}
+
 @Observable
 final class AppModel {
     let store: ProjectStore
@@ -114,6 +128,8 @@ final class AppModel {
             boardDrag.leaveProject(model: self)
             selectedTaskID = nil
             addingTaskInLaneID = nil
+            newTaskTitles = [:]
+            lanesFoldedWhileTyping = []
             clearFilters()
             if case .project(let id) = destination {
                 defaults.set(id, forKey: SettingKey.lastProjectID)
@@ -130,11 +146,21 @@ final class AppModel {
         }
     }
     var selectedTaskID: String? {
-        didSet { if renamingTaskID != nil && renamingTaskID != selectedTaskID { renamingTaskID = nil } }
+        didSet {
+            if renamingTaskID != nil && renamingTaskID != selectedTaskID { renamingTaskID = nil }
+            if panelTitleTaskID != nil && panelTitleTaskID != selectedTaskID { panelTitleTaskID = nil }
+        }
     }
     /// The task whose title is being edited in place on its card or row.
     var renamingTaskID: String?
+    /// The task whose title the side panel should select for typing, on pages whose rows have no field
+    /// of their own (Home and Overview).
+    var panelTitleTaskID: String?
     var addingTaskInLaneID: String?
+    /// Titles being typed for new tasks, by lane, kept while a lane is folded.
+    var newTaskTitles: [String: String] = [:]
+    /// Lanes folded while their new-task field was open: unfolded, they open it again.
+    var lanesFoldedWhileTyping: Set<String> = []
     var dragging: DraggedTask?
     /// The task that was just dropped; its card skips the move animation for a moment.
     var settlingTaskID: String?
@@ -150,6 +176,10 @@ final class AppModel {
     var moduleFilter: String?
 
     var isSidebarVisible = true
+    /// The hidden sidebar is slid in over the page while the pointer is on it (`ContentView`).
+    @ObservationIgnored var isSidebarPeeking = false
+    /// How far each project's sidebar page is scrolled (`SpacePage`).
+    @ObservationIgnored var sidebarScrollOffsets: [String: CGFloat] = [:]
     var isFullScreen = false
     /// In full screen, the center line of the traffic lights while the menu bar shows them.
     var fullScreenLightsY: CGFloat?
@@ -206,6 +236,9 @@ final class AppModel {
     }
     var projectPendingDeletion: Project? {
         didSet { if projectPendingDeletion != nil { opened(.projectDeletion) } }
+    }
+    var labelPendingDeletion: TaskLabel? {
+        didSet { if labelPendingDeletion != nil { opened(.labelDeletion) } }
     }
     var laneBeingRenamed: Lane? {
         didSet { if laneBeingRenamed != nil { opened(.laneRename) } }
@@ -279,6 +312,8 @@ final class AppModel {
     }
 
     @ObservationIgnored private var seenDataVersion: Int64 = 0
+    /// The tiles' turns of the last project shown, and what they were worked out from (`tileTurns(for:)`).
+    @ObservationIgnored var tileTurnsCache: (key: Int, turns: TileTurns)?
 
     /// The `openboard` command and agents write to the same store. Once a second, if another connection
     /// committed since the last look, reload, unless a card is being dragged or a title edited; those
@@ -294,6 +329,8 @@ final class AppModel {
                 guard self.dragging == nil, self.renamingTaskID == nil, self.projectDraft == nil else { continue }
                 guard let version = try? self.store.dataVersion(), version != self.seenDataVersion else { continue }
                 self.seenDataVersion = version
+                // Archived items may have changed too, which the tiles' turns count.
+                self.tileTurnsCache = nil
                 self.reload()
             }
         }
@@ -475,6 +512,10 @@ final class AppModel {
         projectTab = .workItems
         clearFilters()
         selectedTaskID = task.id
+        // Its card shows, so a folded lane opens.
+        if let lane = lanes.first(where: { $0.id == task.laneId }), isFolded(lane) {
+            setFolded(false, lanes: [lane], reopensField: false)
+        }
     }
 
     // MARK: Filters
@@ -587,7 +628,7 @@ final class AppModel {
 
     enum Presentation {
         case commit, search, newTask, addLink, themeEditor, iconEditor, manageProjects, archive, projectSettings
-        case projectDeletion, laneRename, laneDeletion, taskDeletion, moduleEditor, newModule, projectList
+        case projectDeletion, labelDeletion, laneRename, laneDeletion, taskDeletion, moduleEditor, newModule, projectList
         case connectorQuestion
     }
 
@@ -609,6 +650,7 @@ final class AppModel {
         if kept != .archive { archiveProjectID = nil }
         if kept != .projectSettings { projectBeingEdited = nil }
         if kept != .projectDeletion { projectPendingDeletion = nil }
+        if kept != .labelDeletion { labelPendingDeletion = nil }
         if kept != .laneRename { laneBeingRenamed = nil }
         if kept != .laneDeletion { lanePendingDeletion = nil }
         if kept != .taskDeletion { taskPendingDeletion = nil }
@@ -623,7 +665,7 @@ final class AppModel {
     var isPresentingSomething: Bool {
         commitBeingViewed != nil || isSearching || taskDraft != nil || themeEditorProjectID != nil
             || iconEditorProjectID != nil || isManagingProjects || archiveProjectID != nil || projectBeingEdited != nil
-            || projectPendingDeletion != nil || laneBeingRenamed != nil || lanePendingDeletion != nil
+            || projectPendingDeletion != nil || labelPendingDeletion != nil || laneBeingRenamed != nil || lanePendingDeletion != nil
             || taskPendingDeletion != nil || moduleBeingEdited != nil || isCreatingModule || isShowingProjectList
             || connectorAsking != nil || errorMessage != nil
     }

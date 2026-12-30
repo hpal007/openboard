@@ -13,7 +13,7 @@ final class ItemLinksTests: XCTestCase {
         return (model, store, project, { defaults.removePersistentDomain(forName: suite) })
     }
 
-    @MainActor func testCreateDeleteBlockedAndCrossProjectLookup() throws {
+    @MainActor func testCreateDeleteBlockedAndCrossProjectLookup() async throws {
         let (model, store, project, cleanup) = try makeModel()
         defer { cleanup() }
 
@@ -49,7 +49,7 @@ final class ItemLinksTests: XCTestCase {
         XCTAssertTrue(model.links(for: blocked.id).isEmpty)
     }
 
-    @MainActor func testOpenLinkCandidatesExcludesDoneArchivedAndSelfAndFilters() throws {
+    @MainActor func testOpenLinkCandidatesExcludesDoneArchivedAndSelfAndFilters() async throws {
         let (model, store, project, cleanup) = try makeModel()
         defer { cleanup() }
 
@@ -91,7 +91,7 @@ final class ItemLinksTests: XCTestCase {
         XCTAssertFalse(model.isBlocked(downstream.id))
     }
 
-    @MainActor func testAddLinkSheetHonorsSingleModalRule() throws {
+    @MainActor func testAddLinkSheetHonorsSingleModalRule() async throws {
         let (model, store, project, cleanup) = try makeModel()
         defer { cleanup() }
 

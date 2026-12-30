@@ -133,9 +133,9 @@ enum ThemeTint: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .window: "Sidebar and window"
-        case .sidebar: "Sidebar only"
-        case .off: "Off"
+        case .window: String(localized: "Sidebar and window")
+        case .sidebar: String(localized: "Sidebar only")
+        case .off: String(localized: "Off")
         }
     }
 }

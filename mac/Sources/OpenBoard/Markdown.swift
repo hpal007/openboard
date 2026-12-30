@@ -358,7 +358,7 @@ final class MarkdownTextView: NSTextView {
             let symbol = copiedBlock == index ? "checkmark" : "doc.on.doc"
             let configuration = NSImage.SymbolConfiguration(pointSize: 11, weight: .medium)
                 .applying(.init(paletteColors: [copiedBlock == index ? .controlAccentColor : .secondaryLabelColor]))
-            if let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Copy code")?.withSymbolConfiguration(configuration) {
+            if let image = NSImage(systemSymbolName: symbol, accessibilityDescription: String(localized: "Copy code"))?.withSymbolConfiguration(configuration) {
                 let button = copyButtonRect(for: block.panel)
                 let size = image.size
                 image.draw(in: NSRect(x: button.midX - size.width / 2, y: button.midY - size.height / 2, width: size.width, height: size.height))
@@ -369,7 +369,10 @@ final class MarkdownTextView: NSTextView {
             .font: MarkdownStyler.bodyFont,
             .foregroundColor: NSColor.placeholderTextColor,
         ]
-        (placeholder as NSString).draw(at: NSPoint(x: textContainerInset.width, y: textContainerInset.height), withAttributes: attributes)
+        let text = placeholder as NSString
+        let isMirrored = userInterfaceLayoutDirection == .rightToLeft
+        let x = isMirrored ? bounds.width - textContainerInset.width - text.size(withAttributes: attributes).width : textContainerInset.width
+        text.draw(at: NSPoint(x: x, y: textContainerInset.height), withAttributes: attributes)
     }
 }
 
@@ -513,9 +516,17 @@ enum MarkdownStyler {
 
     nonisolated static var codeBackground: NSColor { NSColor.secondaryLabelColor.withAlphaComponent(0.12) }
 
+    /// Code reads from the left in every language.
+    private static func codeDirection() -> NSMutableParagraphStyle {
+        let style = NSMutableParagraphStyle()
+        style.baseWritingDirection = .leftToRight
+        style.alignment = .left
+        return style
+    }
+
     /// A fence line with a language, away from the caret: the language, small.
     private static let fenceLabel: [NSAttributedString.Key: Any] = {
-        let style = NSMutableParagraphStyle()
+        let style = codeDirection()
         style.firstLineHeadIndent = codePadding
         style.headIndent = codePadding
         style.maximumLineHeight = 16
@@ -525,7 +536,7 @@ enum MarkdownStyler {
 
     /// An empty fence line, away from the caret: a sliver, so the panel hugs its code.
     private static let fenceGap: [NSAttributedString.Key: Any] = {
-        let style = NSMutableParagraphStyle()
+        let style = codeDirection()
         style.maximumLineHeight = 6
         style.minimumLineHeight = 6
         return [.font: NSFont.systemFont(ofSize: 4), .paragraphStyle: style]
@@ -534,7 +545,7 @@ enum MarkdownStyler {
     /// Lines of a code block sit inset in their panel.
     static let codePadding: CGFloat = 12
     private static let codeParagraph: NSParagraphStyle = {
-        let style = NSMutableParagraphStyle()
+        let style = codeDirection()
         style.firstLineHeadIndent = codePadding
         style.headIndent = codePadding
         style.tailIndent = -codePadding
@@ -703,7 +714,7 @@ enum MarkdownStyler {
         for match in link.matches(in: raw, range: content) where outsideCode(match.range) {
             let label = match.range(at: 1)
             let target = (raw as NSString).substring(with: match.range(at: 2))
-            if let url = URL(string: target) {
+            if let url = WebLink.inNotes(target) {
                 storage.addAttribute(.link, value: url, range: absolute(label))
             }
             storage.addAttribute(.foregroundColor, value: NSColor.linkColor, range: absolute(label))

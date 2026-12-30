@@ -13,8 +13,8 @@ enum AppIconLook: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .light: "Light"
-        case .dark: "Dark"
+        case .light: String(localized: "Light")
+        case .dark: String(localized: "Dark")
         }
     }
 }
@@ -28,16 +28,16 @@ enum AppIconStyle: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .columns: "Columns"
-        case .roadmap: "Roadmap"
-        case .checkmark: "Check"
-        case .stack: "Stack"
-        case .cycle: "Cycle"
-        case .forward: "Forward"
-        case .modules: "Modules"
-        case .progress: "Progress"
-        case .checklist: "Checklist"
-        case .focus: "Focus"
+        case .columns: String(localized: "Columns")
+        case .roadmap: String(localized: "Roadmap")
+        case .checkmark: String(localized: "Check")
+        case .stack: String(localized: "Stack")
+        case .cycle: String(localized: "Cycle")
+        case .forward: String(localized: "Forward")
+        case .modules: String(localized: "Modules")
+        case .progress: String(localized: "Progress")
+        case .checklist: String(localized: "Checklist")
+        case .focus: String(localized: "Focus")
         }
     }
 }

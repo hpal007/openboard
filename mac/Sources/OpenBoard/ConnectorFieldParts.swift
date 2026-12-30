@@ -17,7 +17,7 @@ struct MappingField: View {
                 HStack {
                     Text(key)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "arrow.right")
+                    Image(systemName: "arrow.forward")
                         .foregroundStyle(.tertiary)
                     Text(mapping[key] ?? "")
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -35,7 +35,7 @@ struct MappingField: View {
                 TextField("From", text: $newKey, prompt: Text("From"))
                     .labelsHidden()
                     .textFieldStyle(.roundedBorder)
-                Image(systemName: "arrow.right")
+                Image(systemName: "arrow.forward")
                     .foregroundStyle(.tertiary)
                 TextField("To", text: $newValue, prompt: Text("To"))
                     .labelsHidden()

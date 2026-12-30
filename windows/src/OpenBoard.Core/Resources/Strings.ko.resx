@@ -1,0 +1,2146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common_AppName" xml:space="preserve">
+    <value>OpenBoard</value>
+  </data>
+  <data name="Common_Add" xml:space="preserve">
+    <value>추가</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>취소</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>닫기</value>
+  </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>복사</value>
+  </data>
+  <data name="Common_Copied" xml:space="preserve">
+    <value>복사됨</value>
+  </data>
+  <data name="Common_Create" xml:space="preserve">
+    <value>만들기</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>삭제</value>
+  </data>
+  <data name="Common_DeleteEllipsis" xml:space="preserve">
+    <value>삭제…</value>
+  </data>
+  <data name="Common_Done" xml:space="preserve">
+    <value>완료</value>
+  </data>
+  <data name="Common_EditEllipsis" xml:space="preserve">
+    <value>편집…</value>
+  </data>
+  <data name="Common_More" xml:space="preserve">
+    <value>더 보기</value>
+  </data>
+  <data name="Common_Name" xml:space="preserve">
+    <value>이름</value>
+  </data>
+  <data name="Common_Description" xml:space="preserve">
+    <value>설명</value>
+  </data>
+  <data name="Common_None" xml:space="preserve">
+    <value>없음</value>
+  </data>
+  <data name="Common_OK" xml:space="preserve">
+    <value>확인</value>
+  </data>
+  <data name="Common_On" xml:space="preserve">
+    <value>켬</value>
+  </data>
+  <data name="Common_Off" xml:space="preserve">
+    <value>끔</value>
+  </data>
+  <data name="Common_OpenEllipsis" xml:space="preserve">
+    <value>열기…</value>
+  </data>
+  <data name="Common_Rename" xml:space="preserve">
+    <value>이름 바꾸기</value>
+  </data>
+  <data name="Common_RenameEllipsis" xml:space="preserve">
+    <value>이름 바꾸기…</value>
+  </data>
+  <data name="Common_Restore" xml:space="preserve">
+    <value>복원</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>저장</value>
+  </data>
+  <data name="Common_Search" xml:space="preserve">
+    <value>검색</value>
+  </data>
+  <data name="Common_ErrorTitle" xml:space="preserve">
+    <value>문제가 발생했습니다</value>
+  </data>
+  <data name="Common_DataOpenFailed" xml:space="preserve">
+    <value>데이터를 열 수 없습니다.</value>
+  </data>
+  <data name="Common_EmptyStoreAnswer" xml:space="preserve">
+    <value>저장소가 아무것도 응답하지 않았습니다.</value>
+  </data>
+  <data name="Common_PathUpdateFailed" xml:space="preserve">
+    <value>PATH를 변경할 수 없습니다.</value>
+  </data>
+  <data name="Common_ProjectNeedsName" xml:space="preserve">
+    <value>프로젝트에는 이름이 필요합니다.</value>
+  </data>
+  <data name="Day_Today" xml:space="preserve">
+    <value>오늘</value>
+  </data>
+  <data name="Day_Tomorrow" xml:space="preserve">
+    <value>내일</value>
+  </data>
+  <data name="Day_Yesterday" xml:space="preserve">
+    <value>어제</value>
+  </data>
+  <data name="Day_InAWeek" xml:space="preserve">
+    <value>1주 후</value>
+  </data>
+  <data name="Day_InTwoWeeks" xml:space="preserve">
+    <value>2주 후</value>
+  </data>
+  <data name="Day_Relative_Now" xml:space="preserve">
+    <value>지금</value>
+  </data>
+  <data name="Day_Relative_Yesterday" xml:space="preserve">
+    <value>어제</value>
+  </data>
+  <data name="Day_Relative_LastWeek" xml:space="preserve">
+    <value>지난주</value>
+  </data>
+  <data name="Day_Relative_LastMonth" xml:space="preserve">
+    <value>지난달</value>
+  </data>
+  <data name="Day_Relative_LastYear" xml:space="preserve">
+    <value>작년</value>
+  </data>
+  <data name="Day_Greeting_Morning" xml:space="preserve">
+    <value>좋은 아침입니다</value>
+  </data>
+  <data name="Day_Greeting_Afternoon" xml:space="preserve">
+    <value>좋은 오후입니다</value>
+  </data>
+  <data name="Day_Greeting_Evening" xml:space="preserve">
+    <value>좋은 저녁입니다</value>
+  </data>
+  <data name="TimeAgo_Minute_Zero" xml:space="preserve">
+    <value>{0}분 전</value>
+  </data>
+  <data name="TimeAgo_Minute_One" xml:space="preserve">
+    <value>{0}분 전</value>
+  </data>
+  <data name="TimeAgo_Minute_Two" xml:space="preserve">
+    <value>{0}분 전</value>
+  </data>
+  <data name="TimeAgo_Minute_Few" xml:space="preserve">
+    <value>{0}분 전</value>
+  </data>
+  <data name="TimeAgo_Minute_Many" xml:space="preserve">
+    <value>{0}분 전</value>
+  </data>
+  <data name="TimeAgo_Minute_Other" xml:space="preserve">
+    <value>{0}분 전</value>
+  </data>
+  <data name="TimeAgo_Hour_Zero" xml:space="preserve">
+    <value>{0}시간 전</value>
+  </data>
+  <data name="TimeAgo_Hour_One" xml:space="preserve">
+    <value>{0}시간 전</value>
+  </data>
+  <data name="TimeAgo_Hour_Two" xml:space="preserve">
+    <value>{0}시간 전</value>
+  </data>
+  <data name="TimeAgo_Hour_Few" xml:space="preserve">
+    <value>{0}시간 전</value>
+  </data>
+  <data name="TimeAgo_Hour_Many" xml:space="preserve">
+    <value>{0}시간 전</value>
+  </data>
+  <data name="TimeAgo_Hour_Other" xml:space="preserve">
+    <value>{0}시간 전</value>
+  </data>
+  <data name="TimeAgo_Day_Zero" xml:space="preserve">
+    <value>{0}일 전</value>
+  </data>
+  <data name="TimeAgo_Day_One" xml:space="preserve">
+    <value>{0}일 전</value>
+  </data>
+  <data name="TimeAgo_Day_Two" xml:space="preserve">
+    <value>{0}일 전</value>
+  </data>
+  <data name="TimeAgo_Day_Few" xml:space="preserve">
+    <value>{0}일 전</value>
+  </data>
+  <data name="TimeAgo_Day_Many" xml:space="preserve">
+    <value>{0}일 전</value>
+  </data>
+  <data name="TimeAgo_Day_Other" xml:space="preserve">
+    <value>{0}일 전</value>
+  </data>
+  <data name="TimeAgo_Week_Zero" xml:space="preserve">
+    <value>{0}주 전</value>
+  </data>
+  <data name="TimeAgo_Week_One" xml:space="preserve">
+    <value>{0}주 전</value>
+  </data>
+  <data name="TimeAgo_Week_Two" xml:space="preserve">
+    <value>{0}주 전</value>
+  </data>
+  <data name="TimeAgo_Week_Few" xml:space="preserve">
+    <value>{0}주 전</value>
+  </data>
+  <data name="TimeAgo_Week_Many" xml:space="preserve">
+    <value>{0}주 전</value>
+  </data>
+  <data name="TimeAgo_Week_Other" xml:space="preserve">
+    <value>{0}주 전</value>
+  </data>
+  <data name="TimeAgo_Month_Zero" xml:space="preserve">
+    <value>{0}개월 전</value>
+  </data>
+  <data name="TimeAgo_Month_One" xml:space="preserve">
+    <value>{0}개월 전</value>
+  </data>
+  <data name="TimeAgo_Month_Two" xml:space="preserve">
+    <value>{0}개월 전</value>
+  </data>
+  <data name="TimeAgo_Month_Few" xml:space="preserve">
+    <value>{0}개월 전</value>
+  </data>
+  <data name="TimeAgo_Month_Many" xml:space="preserve">
+    <value>{0}개월 전</value>
+  </data>
+  <data name="TimeAgo_Month_Other" xml:space="preserve">
+    <value>{0}개월 전</value>
+  </data>
+  <data name="TimeAgo_Year_Zero" xml:space="preserve">
+    <value>{0}년 전</value>
+  </data>
+  <data name="TimeAgo_Year_One" xml:space="preserve">
+    <value>{0}년 전</value>
+  </data>
+  <data name="TimeAgo_Year_Two" xml:space="preserve">
+    <value>{0}년 전</value>
+  </data>
+  <data name="TimeAgo_Year_Few" xml:space="preserve">
+    <value>{0}년 전</value>
+  </data>
+  <data name="TimeAgo_Year_Many" xml:space="preserve">
+    <value>{0}년 전</value>
+  </data>
+  <data name="TimeAgo_Year_Other" xml:space="preserve">
+    <value>{0}년 전</value>
+  </data>
+  <data name="Count_Item_Zero" xml:space="preserve">
+    <value>항목 {0}개</value>
+  </data>
+  <data name="Count_Item_One" xml:space="preserve">
+    <value>항목 {0}개</value>
+  </data>
+  <data name="Count_Item_Two" xml:space="preserve">
+    <value>항목 {0}개</value>
+  </data>
+  <data name="Count_Item_Few" xml:space="preserve">
+    <value>항목 {0}개</value>
+  </data>
+  <data name="Count_Item_Many" xml:space="preserve">
+    <value>항목 {0}개</value>
+  </data>
+  <data name="Count_Item_Other" xml:space="preserve">
+    <value>항목 {0}개</value>
+  </data>
+  <data name="Count_Label_Zero" xml:space="preserve">
+    <value>레이블 {0}개</value>
+  </data>
+  <data name="Count_Label_One" xml:space="preserve">
+    <value>레이블 {0}개</value>
+  </data>
+  <data name="Count_Label_Two" xml:space="preserve">
+    <value>레이블 {0}개</value>
+  </data>
+  <data name="Count_Label_Few" xml:space="preserve">
+    <value>레이블 {0}개</value>
+  </data>
+  <data name="Count_Label_Many" xml:space="preserve">
+    <value>레이블 {0}개</value>
+  </data>
+  <data name="Count_Label_Other" xml:space="preserve">
+    <value>레이블 {0}개</value>
+  </data>
+  <data name="Count_Project_Zero" xml:space="preserve">
+    <value>프로젝트 {0}개</value>
+  </data>
+  <data name="Count_Project_One" xml:space="preserve">
+    <value>프로젝트 {0}개</value>
+  </data>
+  <data name="Count_Project_Two" xml:space="preserve">
+    <value>프로젝트 {0}개</value>
+  </data>
+  <data name="Count_Project_Few" xml:space="preserve">
+    <value>프로젝트 {0}개</value>
+  </data>
+  <data name="Count_Project_Many" xml:space="preserve">
+    <value>프로젝트 {0}개</value>
+  </data>
+  <data name="Count_Project_Other" xml:space="preserve">
+    <value>프로젝트 {0}개</value>
+  </data>
+  <data name="Count_Task_Zero" xml:space="preserve">
+    <value>작업 {0}개</value>
+  </data>
+  <data name="Count_Task_One" xml:space="preserve">
+    <value>작업 {0}개</value>
+  </data>
+  <data name="Count_Task_Two" xml:space="preserve">
+    <value>작업 {0}개</value>
+  </data>
+  <data name="Count_Task_Few" xml:space="preserve">
+    <value>작업 {0}개</value>
+  </data>
+  <data name="Count_Task_Many" xml:space="preserve">
+    <value>작업 {0}개</value>
+  </data>
+  <data name="Count_Task_Other" xml:space="preserve">
+    <value>작업 {0}개</value>
+  </data>
+  <data name="Count_OpenWorkItems_Zero" xml:space="preserve">
+    <value>미완료 작업 항목 {0}개</value>
+  </data>
+  <data name="Count_OpenWorkItems_One" xml:space="preserve">
+    <value>미완료 작업 항목 {0}개</value>
+  </data>
+  <data name="Count_OpenWorkItems_Two" xml:space="preserve">
+    <value>미완료 작업 항목 {0}개</value>
+  </data>
+  <data name="Count_OpenWorkItems_Few" xml:space="preserve">
+    <value>미완료 작업 항목 {0}개</value>
+  </data>
+  <data name="Count_OpenWorkItems_Many" xml:space="preserve">
+    <value>미완료 작업 항목 {0}개</value>
+  </data>
+  <data name="Count_OpenWorkItems_Other" xml:space="preserve">
+    <value>미완료 작업 항목 {0}개</value>
+  </data>
+  <data name="Status_Backlog" xml:space="preserve">
+    <value>백로그</value>
+  </data>
+  <data name="Status_Todo" xml:space="preserve">
+    <value>할 일</value>
+  </data>
+  <data name="Status_Doing" xml:space="preserve">
+    <value>진행 중</value>
+  </data>
+  <data name="Status_Done" xml:space="preserve">
+    <value>완료</value>
+  </data>
+  <data name="Kind_Task" xml:space="preserve">
+    <value>작업</value>
+  </data>
+  <data name="Kind_Feature" xml:space="preserve">
+    <value>기능</value>
+  </data>
+  <data name="Kind_Improvement" xml:space="preserve">
+    <value>개선</value>
+  </data>
+  <data name="Kind_Bug" xml:space="preserve">
+    <value>버그</value>
+  </data>
+  <data name="Priority_Urgent" xml:space="preserve">
+    <value>긴급</value>
+  </data>
+  <data name="Priority_High" xml:space="preserve">
+    <value>높음</value>
+  </data>
+  <data name="Priority_Medium" xml:space="preserve">
+    <value>보통</value>
+  </data>
+  <data name="Priority_Low" xml:space="preserve">
+    <value>낮음</value>
+  </data>
+  <data name="Priority_None" xml:space="preserve">
+    <value>우선순위 없음</value>
+  </data>
+  <data name="AgentSession_Working" xml:space="preserve">
+    <value>작업 중</value>
+  </data>
+  <data name="AgentSession_Blocked" xml:space="preserve">
+    <value>차단됨</value>
+  </data>
+  <data name="AgentSession_Idle" xml:space="preserve">
+    <value>대기 중</value>
+  </data>
+  <data name="AgentSession_None" xml:space="preserve">
+    <value>없음</value>
+  </data>
+  <data name="Color_Indigo" xml:space="preserve">
+    <value>남색</value>
+  </data>
+  <data name="Color_Blue" xml:space="preserve">
+    <value>파란색</value>
+  </data>
+  <data name="Color_Teal" xml:space="preserve">
+    <value>청록색</value>
+  </data>
+  <data name="Color_Green" xml:space="preserve">
+    <value>녹색</value>
+  </data>
+  <data name="Color_Yellow" xml:space="preserve">
+    <value>노란색</value>
+  </data>
+  <data name="Color_Orange" xml:space="preserve">
+    <value>주황색</value>
+  </data>
+  <data name="Color_Red" xml:space="preserve">
+    <value>빨간색</value>
+  </data>
+  <data name="Color_Pink" xml:space="preserve">
+    <value>분홍색</value>
+  </data>
+  <data name="Color_Purple" xml:space="preserve">
+    <value>보라색</value>
+  </data>
+  <data name="Color_Gray" xml:space="preserve">
+    <value>회색</value>
+  </data>
+  <data name="Color_Graphite" xml:space="preserve">
+    <value>흑연색</value>
+  </data>
+  <data name="History_Field_Created" xml:space="preserve">
+    <value>생성됨</value>
+  </data>
+  <data name="History_Field_Title" xml:space="preserve">
+    <value>제목</value>
+  </data>
+  <data name="History_Field_Notes" xml:space="preserve">
+    <value>메모</value>
+  </data>
+  <data name="History_Field_Status" xml:space="preserve">
+    <value>상태</value>
+  </data>
+  <data name="History_Field_Type" xml:space="preserve">
+    <value>유형</value>
+  </data>
+  <data name="History_Field_Priority" xml:space="preserve">
+    <value>우선순위</value>
+  </data>
+  <data name="History_Field_DueDate" xml:space="preserve">
+    <value>기한</value>
+  </data>
+  <data name="History_Field_Module" xml:space="preserve">
+    <value>모듈</value>
+  </data>
+  <data name="History_Field_Labels" xml:space="preserve">
+    <value>레이블</value>
+  </data>
+  <data name="History_Field_Archived" xml:space="preserve">
+    <value>보관됨</value>
+  </data>
+  <data name="History_Field_Restored" xml:space="preserve">
+    <value>복원됨</value>
+  </data>
+  <data name="History_Field_Agent" xml:space="preserve">
+    <value>에이전트</value>
+  </data>
+  <data name="History_Field_Deleted" xml:space="preserve">
+    <value>삭제됨</value>
+    <comment>History field: deleted</comment>
+  </data>
+  <data name="Tab_Overview" xml:space="preserve">
+    <value>개요</value>
+  </data>
+  <data name="Tab_Board" xml:space="preserve">
+    <value>보드</value>
+  </data>
+  <data name="Tab_Modules" xml:space="preserve">
+    <value>모듈</value>
+  </data>
+  <data name="Tab_Labels" xml:space="preserve">
+    <value>레이블</value>
+  </data>
+  <data name="Menu_File" xml:space="preserve">
+    <value>파일</value>
+  </data>
+  <data name="Menu_View" xml:space="preserve">
+    <value>보기</value>
+  </data>
+  <data name="Menu_Project" xml:space="preserve">
+    <value>프로젝트</value>
+  </data>
+  <data name="Menu_Task" xml:space="preserve">
+    <value>작업</value>
+  </data>
+  <data name="Menu_Help" xml:space="preserve">
+    <value>도움말</value>
+  </data>
+  <data name="Menu_GoToProject" xml:space="preserve">
+    <value>프로젝트로 이동</value>
+  </data>
+  <data name="Cmd_NewWorkItem" xml:space="preserve">
+    <value>새 작업 항목…</value>
+  </data>
+  <data name="Cmd_NewProject" xml:space="preserve">
+    <value>새 프로젝트…</value>
+  </data>
+  <data name="Cmd_Import" xml:space="preserve">
+    <value>가져오기…</value>
+  </data>
+  <data name="Cmd_Export" xml:space="preserve">
+    <value>내보내기…</value>
+  </data>
+  <data name="Cmd_Settings" xml:space="preserve">
+    <value>설정</value>
+  </data>
+  <data name="Cmd_Exit" xml:space="preserve">
+    <value>끝내기</value>
+  </data>
+  <data name="Cmd_Search" xml:space="preserve">
+    <value>검색…</value>
+  </data>
+  <data name="Cmd_Home" xml:space="preserve">
+    <value>홈</value>
+  </data>
+  <data name="Cmd_GoToHome" xml:space="preserve">
+    <value>홈으로 이동</value>
+  </data>
+  <data name="Cmd_NextProject" xml:space="preserve">
+    <value>다음 프로젝트</value>
+  </data>
+  <data name="Cmd_PreviousProject" xml:space="preserve">
+    <value>이전 프로젝트</value>
+  </data>
+  <data name="Cmd_AllProjects" xml:space="preserve">
+    <value>모든 프로젝트…</value>
+  </data>
+  <data name="Cmd_GoToTarget" xml:space="preserve">
+    <value>{0}(으)로 이동</value>
+  </data>
+  <data name="Cmd_GoToProjectRange" xml:space="preserve">
+    <value>프로젝트 1–9로 이동</value>
+  </data>
+  <data name="Cmd_HidePageFrame" xml:space="preserve">
+    <value>페이지 프레임 숨기기</value>
+  </data>
+  <data name="Cmd_ShowPageFrame" xml:space="preserve">
+    <value>페이지 프레임 표시</value>
+  </data>
+  <data name="Cmd_HideSidebar" xml:space="preserve">
+    <value>사이드바 숨기기</value>
+  </data>
+  <data name="Cmd_ShowSidebar" xml:space="preserve">
+    <value>사이드바 표시</value>
+  </data>
+  <data name="Cmd_ChangeIcon" xml:space="preserve">
+    <value>아이콘 변경…</value>
+  </data>
+  <data name="Cmd_EditTheme" xml:space="preserve">
+    <value>테마 편집…</value>
+  </data>
+  <data name="Cmd_ProjectSettings" xml:space="preserve">
+    <value>프로젝트 설정…</value>
+  </data>
+  <data name="Cmd_NewModule" xml:space="preserve">
+    <value>새 모듈…</value>
+  </data>
+  <data name="Cmd_ExportProject" xml:space="preserve">
+    <value>프로젝트 내보내기…</value>
+  </data>
+  <data name="Cmd_ArchivedWorkItems" xml:space="preserve">
+    <value>보관된 작업 항목…</value>
+  </data>
+  <data name="Cmd_ManageProjects" xml:space="preserve">
+    <value>프로젝트 관리…</value>
+  </data>
+  <data name="Cmd_ArchiveProject" xml:space="preserve">
+    <value>프로젝트 보관</value>
+  </data>
+  <data name="Cmd_DeleteProject" xml:space="preserve">
+    <value>프로젝트 삭제…</value>
+  </data>
+  <data name="Cmd_AddLink" xml:space="preserve">
+    <value>링크 추가…</value>
+  </data>
+  <data name="Cmd_MoveNextLane" xml:space="preserve">
+    <value>다음 레인으로 이동</value>
+  </data>
+  <data name="Cmd_MovePreviousLane" xml:space="preserve">
+    <value>이전 레인으로 이동</value>
+  </data>
+  <data name="Cmd_MarkDone" xml:space="preserve">
+    <value>완료로 표시</value>
+  </data>
+  <data name="Cmd_ReleaseFromAgent" xml:space="preserve">
+    <value>에이전트에서 해제</value>
+  </data>
+  <data name="Cmd_ArchiveTask" xml:space="preserve">
+    <value>작업 보관</value>
+  </data>
+  <data name="Cmd_DeleteTask" xml:space="preserve">
+    <value>작업 삭제…</value>
+  </data>
+  <data name="Cmd_KeyboardShortcuts" xml:space="preserve">
+    <value>바로 가기 키…</value>
+  </data>
+  <data name="Cmd_AgentGuide" xml:space="preserve">
+    <value>에이전트와 openboard 명령…</value>
+  </data>
+  <data name="Cmd_About" xml:space="preserve">
+    <value>OpenBoard 정보</value>
+  </data>
+  <data name="Palette_EditThemeOf" xml:space="preserve">
+    <value>{0} 테마 편집…</value>
+  </data>
+  <data name="Palette_ChangeIconOf" xml:space="preserve">
+    <value>{0} 아이콘 변경…</value>
+  </data>
+  <data name="Palette_RenameTarget" xml:space="preserve">
+    <value>{0} 이름 바꾸기</value>
+  </data>
+  <data name="Palette_ProjectSettingsFor" xml:space="preserve">
+    <value>{0} 프로젝트 설정…</value>
+  </data>
+  <data name="Palette_NewModuleIn" xml:space="preserve">
+    <value>{0}에 새 모듈…</value>
+  </data>
+  <data name="Palette_ArchivedIn" xml:space="preserve">
+    <value>{0}의 보관된 작업 항목…</value>
+  </data>
+  <data name="Palette_ArchiveTarget" xml:space="preserve">
+    <value>{0} 보관</value>
+  </data>
+  <data name="Palette_ShowWorkItemsAs" xml:space="preserve">
+    <value>작업 항목을 {0}(으)로 표시</value>
+  </data>
+  <data name="Palette_SwitchTo" xml:space="preserve">
+    <value>{0}(으)로 전환</value>
+  </data>
+  <data name="Palette_MarkTaskDone" xml:space="preserve">
+    <value>{0}을(를) 완료로 표시</value>
+  </data>
+  <data name="Palette_UnpinTask" xml:space="preserve">
+    <value>사이드바에서 {0} 고정 해제</value>
+  </data>
+  <data name="Palette_PinTask" xml:space="preserve">
+    <value>사이드바에 {0} 고정</value>
+  </data>
+  <data name="Palette_DeleteTarget" xml:space="preserve">
+    <value>{0} 삭제…</value>
+  </data>
+  <data name="Palette_ReleaseTaskFrom" xml:space="preserve">
+    <value>{1}에서 {0} 해제</value>
+  </data>
+  <data name="Palette_MoveTaskTo" xml:space="preserve">
+    <value>{0}을(를) {1}(으)로 이동</value>
+  </data>
+  <data name="Palette_SetPriority" xml:space="preserve">
+    <value>{0} 우선순위를 {1}(으)로 설정</value>
+  </data>
+  <data name="Search_Prompt" xml:space="preserve">
+    <value>검색 또는 명령 실행</value>
+  </data>
+  <data name="Search_ShortPrompt" xml:space="preserve">
+    <value>검색</value>
+  </data>
+  <data name="Search_AccessibleName" xml:space="preserve">
+    <value>검색 및 명령</value>
+  </data>
+  <data name="Search_HintMove" xml:space="preserve">
+    <value>↑ ↓  이동</value>
+  </data>
+  <data name="Search_HintOpen" xml:space="preserve">
+    <value>Enter  열기</value>
+  </data>
+  <data name="Search_HintClose" xml:space="preserve">
+    <value>Esc  닫기</value>
+  </data>
+  <data name="Search_HintScope" xml:space="preserve">
+    <value>모든 프로젝트 검색 · 명령 실행</value>
+  </data>
+  <data name="Search_TypeToSearch" xml:space="preserve">
+    <value>검색어를 입력하세요.</value>
+  </data>
+  <data name="Search_NoMatches" xml:space="preserve">
+    <value>“{0}”에 대한 검색 결과가 없습니다.</value>
+  </data>
+  <data name="Search_SectionProjects" xml:space="preserve">
+    <value>프로젝트</value>
+  </data>
+  <data name="Search_SectionTasks" xml:space="preserve">
+    <value>작업 항목</value>
+  </data>
+  <data name="Search_SectionModules" xml:space="preserve">
+    <value>모듈</value>
+  </data>
+  <data name="Search_SectionActions" xml:space="preserve">
+    <value>동작</value>
+  </data>
+  <data name="Search_SectionSettings" xml:space="preserve">
+    <value>설정</value>
+  </data>
+  <data name="Home_NoProjectsTitle" xml:space="preserve">
+    <value>아직 프로젝트 없음</value>
+  </data>
+  <data name="Home_NoProjectsMessage" xml:space="preserve">
+    <value>프로젝트를 만들어 계획을 시작하거나 파일 › 가져오기로 데이터를 가져오세요.</value>
+  </data>
+  <data name="Home_NewProject" xml:space="preserve">
+    <value>새 프로젝트</value>
+  </data>
+  <data name="Home_Overdue" xml:space="preserve">
+    <value>기한 지남</value>
+  </data>
+  <data name="Home_NothingOverdue" xml:space="preserve">
+    <value>기한이 지난 항목이 없습니다.</value>
+  </data>
+  <data name="Home_DueThisWeek" xml:space="preserve">
+    <value>이번 주 마감</value>
+  </data>
+  <data name="Home_NothingDueThisWeek" xml:space="preserve">
+    <value>이번 주에 마감되는 항목이 없습니다.</value>
+  </data>
+  <data name="Home_InProgress" xml:space="preserve">
+    <value>진행 중</value>
+  </data>
+  <data name="Home_NothingInProgress" xml:space="preserve">
+    <value>진행 중인 항목이 없습니다.</value>
+  </data>
+  <data name="Home_Projects" xml:space="preserve">
+    <value>프로젝트</value>
+  </data>
+  <data name="Home_OpenCount" xml:space="preserve">
+    <value>미완료 {0}개</value>
+  </data>
+  <data name="Sidebar_NoProjectsTitle" xml:space="preserve">
+    <value>프로젝트 없음</value>
+  </data>
+  <data name="Sidebar_NoProjectsMessage" xml:space="preserve">
+    <value>프로젝트는 여기에 한 번에 하나씩 표시됩니다.</value>
+  </data>
+  <data name="Sidebar_Pinned" xml:space="preserve">
+    <value>고정됨</value>
+  </data>
+  <data name="Sidebar_Modules" xml:space="preserve">
+    <value>모듈</value>
+  </data>
+  <data name="Sidebar_Labels" xml:space="preserve">
+    <value>레이블</value>
+  </data>
+  <data name="Sidebar_AllProjectsTip" xml:space="preserve">
+    <value>모든 프로젝트(Ctrl+P)</value>
+  </data>
+  <data name="Sidebar_NewProjectTip" xml:space="preserve">
+    <value>새 프로젝트(Ctrl+Shift+N)</value>
+  </data>
+  <data name="Sidebar_ProjectOptionsTip" xml:space="preserve">
+    <value>프로젝트 옵션</value>
+  </data>
+  <data name="NewProject_Title" xml:space="preserve">
+    <value>새 프로젝트</value>
+  </data>
+  <data name="NewProject_Subtitle" xml:space="preserve">
+    <value>프로젝트마다 고유한 페이지, 색, 작업 ID가 있습니다.</value>
+  </data>
+  <data name="NewProject_NamePlaceholder" xml:space="preserve">
+    <value>프로젝트 이름</value>
+  </data>
+  <data name="NewProject_KeyHeader" xml:space="preserve">
+    <value>키</value>
+  </data>
+  <data name="NewProject_KeyPlaceholder" xml:space="preserve">
+    <value>키</value>
+  </data>
+  <data name="NewProject_KeyHint" xml:space="preserve">
+    <value>작업은 {0}처럼 표시됩니다</value>
+  </data>
+  <data name="NewProject_Icon" xml:space="preserve">
+    <value>아이콘</value>
+  </data>
+  <data name="NewProject_Theme" xml:space="preserve">
+    <value>테마 선택…</value>
+  </data>
+  <data name="NewProject_Create" xml:space="preserve">
+    <value>프로젝트 만들기</value>
+  </data>
+  <data name="ProjectList_FilterPlaceholder" xml:space="preserve">
+    <value>프로젝트 찾기</value>
+  </data>
+  <data name="ProjectList_NoMatches" xml:space="preserve">
+    <value>“{0}”과(와) 일치하는 프로젝트가 없습니다.</value>
+  </data>
+  <data name="ProjectList_AccessibleName" xml:space="preserve">
+    <value>모든 프로젝트</value>
+  </data>
+  <data name="Project_ShowAllItemsTip" xml:space="preserve">
+    <value>모든 작업 항목 표시</value>
+  </data>
+  <data name="Project_EditProject" xml:space="preserve">
+    <value>프로젝트 편집…</value>
+  </data>
+  <data name="Project_AddWorkItem" xml:space="preserve">
+    <value>작업 항목 추가</value>
+  </data>
+  <data name="Project_AddWorkItemTip" xml:space="preserve">
+    <value>작업 항목 추가(Ctrl+N)</value>
+  </data>
+  <data name="Project_NewModule" xml:space="preserve">
+    <value>새 모듈</value>
+  </data>
+  <data name="Project_EditLabels" xml:space="preserve">
+    <value>레이블 편집</value>
+  </data>
+  <data name="Project_LayoutTip" xml:space="preserve">
+    <value>레이아웃</value>
+  </data>
+  <data name="Project_FiltersAccessible" xml:space="preserve">
+    <value>필터</value>
+  </data>
+  <data name="Project_FilterBy" xml:space="preserve">
+    <value>{0}(으)로 필터링</value>
+  </data>
+  <data name="Project_FilterTitle" xml:space="preserve">
+    <value>{0} 필터</value>
+  </data>
+  <data name="Project_ClearFilter" xml:space="preserve">
+    <value>필터 지우기</value>
+  </data>
+  <data name="Project_AnyModule" xml:space="preserve">
+    <value>모든 모듈</value>
+  </data>
+  <data name="Project_Display" xml:space="preserve">
+    <value>표시</value>
+  </data>
+  <data name="Project_DisplayTip" xml:space="preserve">
+    <value>표시 옵션</value>
+  </data>
+  <data name="Project_BacklogColumn" xml:space="preserve">
+    <value>백로그 열</value>
+  </data>
+  <data name="Project_Density" xml:space="preserve">
+    <value>밀도</value>
+  </data>
+  <data name="Project_Swimlanes" xml:space="preserve">
+    <value>스윔레인</value>
+  </data>
+  <data name="Project_DueDates" xml:space="preserve">
+    <value>기한</value>
+  </data>
+  <data name="Project_Next7Days" xml:space="preserve">
+    <value>향후 7일</value>
+  </data>
+  <data name="Project_NothingDue7Days" xml:space="preserve">
+    <value>향후 7일 안에 마감되는 항목이 없습니다.</value>
+  </data>
+  <data name="Project_RecentlyCompleted" xml:space="preserve">
+    <value>최근 완료</value>
+  </data>
+  <data name="Project_NoCompletedWork" xml:space="preserve">
+    <value>아직 완료된 작업이 없습니다.</value>
+  </data>
+  <data name="Project_Progress" xml:space="preserve">
+    <value>진행률</value>
+  </data>
+  <data name="Project_ProgressAccessible" xml:space="preserve">
+    <value>프로젝트 진행률</value>
+  </data>
+  <data name="Project_InProgressCount" xml:space="preserve">
+    <value>{0}개 진행 중</value>
+  </data>
+  <data name="Project_CompleteRatio" xml:space="preserve">
+    <value>{1}개 중 {0}개 완료</value>
+  </data>
+  <data name="Project_DoneRatio" xml:space="preserve">
+    <value>{1}개 중 {0}개 완료</value>
+  </data>
+  <data name="Project_OpenBoard" xml:space="preserve">
+    <value>보드 열기</value>
+  </data>
+  <data name="Project_MoreOnBoard" xml:space="preserve">
+    <value>보드에 {0}개 더 있음</value>
+  </data>
+  <data name="Project_AddWorkItemToLane" xml:space="preserve">
+    <value>{0}에 작업 항목 추가</value>
+  </data>
+  <data name="Project_WorkItemListAccessible" xml:space="preserve">
+    <value>작업 항목 목록</value>
+  </data>
+  <data name="Project_NoModulesTitle" xml:space="preserve">
+    <value>아직 모듈 없음</value>
+  </data>
+  <data name="Project_NoModulesMessage" xml:space="preserve">
+    <value>모듈은 에픽이나 기능처럼 관련된 작업을 묶어 진척 상황을 볼 수 있게 합니다.</value>
+  </data>
+  <data name="Project_NoDescription" xml:space="preserve">
+    <value>설명이 없습니다.</value>
+  </data>
+  <data name="Project_ViewOnBoard" xml:space="preserve">
+    <value>보드에서 보기</value>
+  </data>
+  <data name="Project_ModulesAccessible" xml:space="preserve">
+    <value>프로젝트 모듈</value>
+  </data>
+  <data name="Project_NoLabelsTitle" xml:space="preserve">
+    <value>아직 레이블 없음</value>
+  </data>
+  <data name="Project_NoLabelsMessage" xml:space="preserve">
+    <value>레이블은 버그, 디자인, 문서처럼 모듈에 걸쳐 작업을 분류합니다.</value>
+  </data>
+  <data name="Project_AddLabels" xml:space="preserve">
+    <value>레이블 추가</value>
+  </data>
+  <data name="Project_LabelsAccessible" xml:space="preserve">
+    <value>프로젝트 레이블</value>
+  </data>
+  <data name="Board_NoMatchingTasks" xml:space="preserve">
+    <value>일치하는 작업 없음</value>
+  </data>
+  <data name="Board_DropTasksHere" xml:space="preserve">
+    <value>여기에 작업 놓기</value>
+  </data>
+  <data name="Board_NewTask" xml:space="preserve">
+    <value>새 작업</value>
+  </data>
+  <data name="Board_OlderHidden" xml:space="preserve">
+    <value>이전 항목 {0}개 숨김 · {1}</value>
+  </data>
+  <data name="Board_AddTaskToLane" xml:space="preserve">
+    <value>{0}에 작업 추가</value>
+  </data>
+  <data name="Board_LaneOptions" xml:space="preserve">
+    <value>레인 옵션</value>
+  </data>
+  <data name="Board_CountsAs" xml:space="preserve">
+    <value>상태로 간주</value>
+  </data>
+  <data name="Board_CountsAsLine1" xml:space="preserve">
+    <value>이 레인의 작업은 진행률, 홈, 완료 날짜에서</value>
+  </data>
+  <data name="Board_CountsAsLine2" xml:space="preserve">
+    <value>이 상태로 간주됩니다.</value>
+  </data>
+  <data name="Board_MoveLaneBackward" xml:space="preserve">
+    <value>왼쪽으로 이동</value>
+  </data>
+  <data name="Board_MoveLaneForward" xml:space="preserve">
+    <value>오른쪽으로 이동</value>
+  </data>
+  <data name="Board_DeleteLane" xml:space="preserve">
+    <value>레인 삭제…</value>
+  </data>
+  <data name="Board_LaneNamePlaceholder" xml:space="preserve">
+    <value>레인 이름</value>
+  </data>
+  <data name="Board_AddLane" xml:space="preserve">
+    <value>레인 추가</value>
+  </data>
+  <data name="Board_TaskTitlePlaceholder" xml:space="preserve">
+    <value>작업 제목</value>
+  </data>
+  <data name="Board_ModuleTip" xml:space="preserve">
+    <value>모듈: {0}</value>
+  </data>
+  <data name="Board_NoModuleGroup" xml:space="preserve">
+    <value>모듈 없음</value>
+  </data>
+  <data name="Board_NoLabelGroup" xml:space="preserve">
+    <value>레이블 없음</value>
+  </data>
+  <data name="Parts_DueDate" xml:space="preserve">
+    <value>기한</value>
+  </data>
+  <data name="Parts_HeldByAgent" xml:space="preserve">
+    <value>{0}이(가) 맡음 · {1}</value>
+  </data>
+  <data name="Parts_Module" xml:space="preserve">
+    <value>모듈</value>
+  </data>
+  <data name="Parts_Blocked" xml:space="preserve">
+    <value>차단됨</value>
+  </data>
+  <data name="Parts_BlockedTip" xml:space="preserve">
+    <value>완료되지 않은 작업 항목에 의해 차단됨</value>
+  </data>
+  <data name="Parts_Status" xml:space="preserve">
+    <value>상태</value>
+  </data>
+  <data name="Parts_Priority" xml:space="preserve">
+    <value>우선순위</value>
+  </data>
+  <data name="Parts_Type" xml:space="preserve">
+    <value>유형</value>
+  </data>
+  <data name="Parts_Labels" xml:space="preserve">
+    <value>레이블</value>
+  </data>
+  <data name="Parts_CopyId" xml:space="preserve">
+    <value>ID 복사</value>
+  </data>
+  <data name="Parts_PinToSidebar" xml:space="preserve">
+    <value>사이드바에 고정</value>
+  </data>
+  <data name="Parts_UnpinFromSidebar" xml:space="preserve">
+    <value>사이드바에서 고정 해제</value>
+  </data>
+  <data name="Parts_ReleaseFrom" xml:space="preserve">
+    <value>{0}에서 해제</value>
+  </data>
+  <data name="Parts_Archive" xml:space="preserve">
+    <value>보관</value>
+  </data>
+  <data name="Panel_AccessibleName" xml:space="preserve">
+    <value>작업 항목 패널</value>
+  </data>
+  <data name="Panel_Details" xml:space="preserve">
+    <value>세부 정보</value>
+  </data>
+  <data name="Panel_History" xml:space="preserve">
+    <value>기록</value>
+  </data>
+  <data name="Panel_HistoryAccessible" xml:space="preserve">
+    <value>작업 항목 기록</value>
+  </data>
+  <data name="Panel_Notes" xml:space="preserve">
+    <value>메모</value>
+  </data>
+  <data name="Panel_TitlePlaceholder" xml:space="preserve">
+    <value>제목</value>
+  </data>
+  <data name="Panel_NotesPlaceholder" xml:space="preserve">
+    <value>메모 추가…</value>
+  </data>
+  <data name="Panel_NoDueDate" xml:space="preserve">
+    <value>기한 없음</value>
+  </data>
+  <data name="Panel_ExpandTip" xml:space="preserve">
+    <value>더 큰 창에서 열기(Ctrl+O)</value>
+  </data>
+  <data name="Panel_CloseTip" xml:space="preserve">
+    <value>닫기(Esc)</value>
+  </data>
+  <data name="Panel_Agent" xml:space="preserve">
+    <value>에이전트</value>
+  </data>
+  <data name="Panel_Parent" xml:space="preserve">
+    <value>상위 항목</value>
+  </data>
+  <data name="Panel_AddLinkTip" xml:space="preserve">
+    <value>링크 추가…(Ctrl+L)</value>
+  </data>
+  <data name="Panel_Links" xml:space="preserve">
+    <value>링크</value>
+  </data>
+  <data name="Panel_NoModule" xml:space="preserve">
+    <value>모듈 없음</value>
+  </data>
+  <data name="Panel_Release" xml:space="preserve">
+    <value>해제</value>
+  </data>
+  <data name="Panel_ReleaseTip" xml:space="preserve">
+    <value>다른 에이전트가 맡을 수 있도록 {0}에게서 돌려받기</value>
+  </data>
+  <data name="Panel_ManageLabels" xml:space="preserve">
+    <value>레이블 관리…</value>
+  </data>
+  <data name="Panel_EditLabelsTip" xml:space="preserve">
+    <value>레이블 추가 또는 제거</value>
+  </data>
+  <data name="Panel_NoLinksYet" xml:space="preserve">
+    <value>아직 링크가 없습니다</value>
+  </data>
+  <data name="Panel_LinkBlocks" xml:space="preserve">
+    <value>차단함</value>
+  </data>
+  <data name="Panel_LinkBlockedBy" xml:space="preserve">
+    <value>차단한 항목</value>
+  </data>
+  <data name="Panel_LinkRelatesTo" xml:space="preserve">
+    <value>관련 항목</value>
+  </data>
+  <data name="Panel_LinkEvidence" xml:space="preserve">
+    <value>근거 자료</value>
+  </data>
+  <data name="Panel_RemoveLinkTip" xml:space="preserve">
+    <value>링크 제거</value>
+  </data>
+  <data name="Panel_Created" xml:space="preserve">
+    <value>생성</value>
+  </data>
+  <data name="Panel_Updated" xml:space="preserve">
+    <value>업데이트</value>
+  </data>
+  <data name="Panel_Completed" xml:space="preserve">
+    <value>완료</value>
+  </data>
+  <data name="Panel_NoChangesTitle" xml:space="preserve">
+    <value>아직 변경 내용 없음</value>
+  </data>
+  <data name="Panel_NoChangesMessage" xml:space="preserve">
+    <value>이 작업 항목을 편집한 내용이 여기에 표시됩니다.</value>
+  </data>
+  <data name="Panel_CreatedIn" xml:space="preserve">
+    <value>{0}에 생성</value>
+  </data>
+  <data name="Sheet_NewWorkItem" xml:space="preserve">
+    <value>새 작업 항목</value>
+  </data>
+  <data name="Sheet_DescriptionPlaceholder" xml:space="preserve">
+    <value>설명 추가…</value>
+  </data>
+  <data name="Sheet_CreateMore" xml:space="preserve">
+    <value>계속 만들기</value>
+  </data>
+  <data name="Sheet_NoLabelsInProject" xml:space="preserve">
+    <value>이 프로젝트에는 레이블이 없습니다</value>
+  </data>
+  <data name="Markdown_CopyCodeTip" xml:space="preserve">
+    <value>코드 복사</value>
+  </data>
+  <data name="Markdown_DefaultCodeLang" xml:space="preserve">
+    <value>코드</value>
+  </data>
+  <data name="Dialog_ManageProjectsTitle" xml:space="preserve">
+    <value>프로젝트 관리</value>
+  </data>
+  <data name="Dialog_InSidebar" xml:space="preserve">
+    <value>사이드바에 표시</value>
+  </data>
+  <data name="Dialog_NoProjects" xml:space="preserve">
+    <value>프로젝트가 없습니다.</value>
+  </data>
+  <data name="Dialog_MoveUp" xml:space="preserve">
+    <value>위로 이동</value>
+  </data>
+  <data name="Dialog_MoveDown" xml:space="preserve">
+    <value>아래로 이동</value>
+  </data>
+  <data name="Dialog_Archived" xml:space="preserve">
+    <value>보관됨</value>
+  </data>
+  <data name="Dialog_ArchivedProjectsHint" xml:space="preserve">
+    <value>보관된 프로젝트가 여기에 표시됩니다.</value>
+  </data>
+  <data name="Dialog_DeleteProjectTitle" xml:space="preserve">
+    <value>“{0}”을(를) 삭제하시겠습니까?</value>
+  </data>
+  <data name="Dialog_DeleteProjectMessage" xml:space="preserve">
+    <value>이 프로젝트의 레인, 레이블, 모듈, 작업도 삭제됩니다. 이 작업은 실행 취소할 수 없습니다.</value>
+  </data>
+  <data name="Dialog_DeleteProjectConfirm" xml:space="preserve">
+    <value>프로젝트 삭제</value>
+  </data>
+  <data name="Dialog_ReorderProjectsHint" xml:space="preserve">
+    <value>화살표를 사용해 사이드바의 프로젝트 순서를 변경합니다.</value>
+  </data>
+  <data name="Dialog_ArchivedInTitle" xml:space="preserve">
+    <value>{0}의 보관된 항목</value>
+  </data>
+  <data name="Dialog_NothingArchivedTitle" xml:space="preserve">
+    <value>보관된 항목 없음</value>
+  </data>
+  <data name="Dialog_NothingArchivedMessage" xml:space="preserve">
+    <value>작업 항목의 메뉴에서 보관하세요. 복원할 때까지 여기에 보관됩니다.</value>
+  </data>
+  <data name="Dialog_DeleteForGoodTip" xml:space="preserve">
+    <value>영구 삭제…</value>
+  </data>
+  <data name="Dialog_DeleteTaskTitle" xml:space="preserve">
+    <value>“{0}”을(를) 삭제하시겠습니까?</value>
+  </data>
+  <data name="Dialog_CannotUndo" xml:space="preserve">
+    <value>이 작업은 실행 취소할 수 없습니다.</value>
+  </data>
+  <data name="Dialog_DeleteTaskMessage" xml:space="preserve">
+    <value>이 작업은 실행 취소할 수 없습니다. 설정 › 일반에서 이 확인 메시지를 끌 수 있습니다.</value>
+  </data>
+  <data name="Dialog_DeleteTaskConfirm" xml:space="preserve">
+    <value>작업 삭제</value>
+  </data>
+  <data name="Dialog_ArchiveAgentsHint" xml:space="preserve">
+    <value>에이전트는 삭제 대신 보관하므로 실수로 잃는 것이 없습니다.</value>
+  </data>
+  <data name="Dialog_RenameLaneTitle" xml:space="preserve">
+    <value>레인 이름 바꾸기</value>
+  </data>
+  <data name="Dialog_DeleteLaneTitle" xml:space="preserve">
+    <value>“{0}” 레인을 삭제하시겠습니까?</value>
+  </data>
+  <data name="Dialog_DeleteLaneMessage" xml:space="preserve">
+    <value>이 레인의 작업은 “{0}”(으)로 이동합니다.</value>
+  </data>
+  <data name="Dialog_DeleteLaneConfirm" xml:space="preserve">
+    <value>레인 삭제</value>
+  </data>
+  <data name="Dialog_NewModuleTitle" xml:space="preserve">
+    <value>새 모듈</value>
+  </data>
+  <data name="Dialog_EditModuleTitle" xml:space="preserve">
+    <value>모듈 편집</value>
+  </data>
+  <data name="Dialog_ModuleNamePlaceholder" xml:space="preserve">
+    <value>온보딩</value>
+  </data>
+  <data name="Dialog_ModuleDescPlaceholder" xml:space="preserve">
+    <value>이 모듈이 제공하는 내용</value>
+  </data>
+  <data name="Dialog_AddLinkTitle" xml:space="preserve">
+    <value>{0}에 링크 추가</value>
+  </data>
+  <data name="Dialog_LinkKindBlocks" xml:space="preserve">
+    <value>차단함(이 항목이 다른 항목을 차단)</value>
+  </data>
+  <data name="Dialog_LinkKindRelates" xml:space="preserve">
+    <value>관련 항목(다른 작업 항목)</value>
+  </data>
+  <data name="Dialog_LinkKindEvidence" xml:space="preserve">
+    <value>근거 자료(URL 또는 파일 경로)</value>
+  </data>
+  <data name="Dialog_ChooseWorkItem" xml:space="preserve">
+    <value>작업 항목 선택</value>
+  </data>
+  <data name="Dialog_EvidencePlaceholder" xml:space="preserve">
+    <value>https://… 또는 C:\path\to\file</value>
+  </data>
+  <data name="Transfer_ImportQuestionTitle" xml:space="preserve">
+    <value>“{0}”을(를) 가져오시겠습니까?</value>
+  </data>
+  <data name="Transfer_ImportQuestionBody" xml:space="preserve">
+    <value>병합은 파일의 프로젝트와 작업을 추가하고 이미 있는 항목은 업데이트합니다. 모두 바꾸기는 먼저 현재 데이터를 삭제합니다.</value>
+  </data>
+  <data name="Transfer_Merge" xml:space="preserve">
+    <value>병합</value>
+  </data>
+  <data name="Transfer_ReplaceAll" xml:space="preserve">
+    <value>모두 바꾸기</value>
+  </data>
+  <data name="Transfer_ImportCompleteTitle" xml:space="preserve">
+    <value>가져오기 완료</value>
+  </data>
+  <data name="Transfer_ImportCompleteBody" xml:space="preserve">
+    <value>{0}, {1}을(를) 가져왔습니다.</value>
+  </data>
+  <data name="Help_AboutTitle" xml:space="preserve">
+    <value>OpenBoard 정보</value>
+  </data>
+  <data name="Help_AboutBody" xml:space="preserve">
+    <value>버전 {0}
+
+로컬 프로젝트 관리자입니다. 데이터는 다음 위치에 보관됩니다.
+{1}</value>
+  </data>
+  <data name="Help_AgentsTitle" xml:space="preserve">
+    <value>에이전트와 openboard 명령</value>
+  </data>
+  <data name="Help_AgentsBody" xml:space="preserve">
+    <value>OpenBoard에는 앱과 함께 openboard 명령이 제공됩니다. 에이전트는 이 명령이나 MCP 서버를 사용해 작업 항목을 읽고 변경합니다.
+
+{0}
+
+어느 터미널에서나 사용하려면 설정 › 일반 › “openboard를 PATH에 추가”를 켜세요. 모든 변경 내용은 1초 안에 앱에 표시되며, 각 편집은 작업 항목의 기록에 보관됩니다.</value>
+  </data>
+  <data name="Help_ShortcutsTitle" xml:space="preserve">
+    <value>바로 가기 키</value>
+  </data>
+  <data name="ProjectSettings_Title" xml:space="preserve">
+    <value>프로젝트 설정</value>
+  </data>
+  <data name="ProjectSettings_KeyTip" xml:space="preserve">
+    <value>문자로 시작하는 1~5자의 문자 또는 숫자</value>
+  </data>
+  <data name="ProjectSettings_DescPlaceholder" xml:space="preserve">
+    <value>이 프로젝트의 목적</value>
+  </data>
+  <data name="ProjectSettings_NewLabelPlaceholder" xml:space="preserve">
+    <value>새 레이블</value>
+  </data>
+  <data name="ProjectSettings_DeleteLabelTip" xml:space="preserve">
+    <value>레이블 삭제</value>
+  </data>
+  <data name="ProjectSettings_SectionIcon" xml:space="preserve">
+    <value>아이콘</value>
+  </data>
+  <data name="ProjectSettings_SectionTheme" xml:space="preserve">
+    <value>테마</value>
+  </data>
+  <data name="ProjectSettings_SectionLabels" xml:space="preserve">
+    <value>레이블</value>
+  </data>
+  <data name="ProjectSettings_ThemeHint" xml:space="preserve">
+    <value>사이드바 옆에 열립니다. 색, 밝게 또는 어둡게, 강도, 입자를 실시간으로 확인합니다.</value>
+  </data>
+  <data name="ProjectSettings_LabelColorTip" xml:space="preserve">
+    <value>레이블 색</value>
+  </data>
+  <data name="IconPicker_AccessibleName" xml:space="preserve">
+    <value>프로젝트 아이콘 선택기</value>
+  </data>
+  <data name="IconPicker_EmojiTab" xml:space="preserve">
+    <value>이모지</value>
+  </data>
+  <data name="IconPicker_IconTab" xml:space="preserve">
+    <value>아이콘</value>
+  </data>
+  <data name="IconPicker_RemoveTip" xml:space="preserve">
+    <value>아이콘 제거</value>
+  </data>
+  <data name="ThemeEditor_AccessibleName" xml:space="preserve">
+    <value>프로젝트 테마</value>
+  </data>
+  <data name="ThemeEditor_FieldAccessible" xml:space="preserve">
+    <value>색 영역입니다. 왼쪽/오른쪽 키는 색상을, 위/아래 키는 채도를 변경합니다.</value>
+  </data>
+  <data name="ThemeEditor_RemoveColorTip" xml:space="preserve">
+    <value>선택한 색 제거</value>
+  </data>
+  <data name="ThemeEditor_AddColorTip" xml:space="preserve">
+    <value>색 추가</value>
+  </data>
+  <data name="ThemeEditor_ModeAutoTip" xml:space="preserve">
+    <value>시스템 설정 따르기</value>
+  </data>
+  <data name="ThemeEditor_ModeLightTip" xml:space="preserve">
+    <value>밝은 사이드바</value>
+  </data>
+  <data name="ThemeEditor_ModeDarkTip" xml:space="preserve">
+    <value>어두운 사이드바</value>
+  </data>
+  <data name="ThemeEditor_PrevPaletteTip" xml:space="preserve">
+    <value>이전 색상표</value>
+  </data>
+  <data name="ThemeEditor_NextPaletteTip" xml:space="preserve">
+    <value>다음 색상표</value>
+  </data>
+  <data name="ThemeEditor_NoColorTip" xml:space="preserve">
+    <value>색 없음</value>
+  </data>
+  <data name="ThemeEditor_IntensityTip" xml:space="preserve">
+    <value>색조 강도</value>
+  </data>
+  <data name="ThemeEditor_TintOff" xml:space="preserve">
+    <value>색조 · 끔</value>
+  </data>
+  <data name="ThemeEditor_TintPercent" xml:space="preserve">
+    <value>색조 · {0}%</value>
+  </data>
+  <data name="ThemeEditor_GrainTip" xml:space="preserve">
+    <value>입자 질감</value>
+  </data>
+  <data name="ThemeEditor_GrainOff" xml:space="preserve">
+    <value>입자</value>
+  </data>
+  <data name="ThemeEditor_GrainPercent" xml:space="preserve">
+    <value>입자 · {0}%</value>
+  </data>
+  <data name="Settings_WindowTitle" xml:space="preserve">
+    <value>OpenBoard 설정</value>
+  </data>
+  <data name="Settings_Caption" xml:space="preserve">
+    <value>설정</value>
+  </data>
+  <data name="Settings_SearchPlaceholder" xml:space="preserve">
+    <value>설정 검색</value>
+  </data>
+  <data name="Settings_SearchResults" xml:space="preserve">
+    <value>검색 결과</value>
+  </data>
+  <data name="Settings_NoResults" xml:space="preserve">
+    <value>“{0}”과(와) 일치하는 설정이 없습니다.</value>
+  </data>
+  <data name="Settings_PaneTitleFormat" xml:space="preserve">
+    <value>{0} 설정</value>
+  </data>
+  <data name="Settings_Pixels" xml:space="preserve">
+    <value>{0}px</value>
+  </data>
+  <data name="Settings_Tab_General" xml:space="preserve">
+    <value>일반</value>
+  </data>
+  <data name="Settings_Tab_Appearance" xml:space="preserve">
+    <value>모양</value>
+  </data>
+  <data name="Settings_Tab_Sidebar" xml:space="preserve">
+    <value>사이드바</value>
+  </data>
+  <data name="Settings_Tab_Board" xml:space="preserve">
+    <value>보드</value>
+  </data>
+  <data name="Settings_Tab_Data" xml:space="preserve">
+    <value>데이터</value>
+  </data>
+  <data name="Settings_Tab_Icon" xml:space="preserve">
+    <value>아이콘</value>
+  </data>
+  <data name="Settings_Tab_Connectors" xml:space="preserve">
+    <value>커넥터</value>
+  </data>
+  <data name="Settings_Section_Agents" xml:space="preserve">
+    <value>에이전트</value>
+  </data>
+  <data name="Settings_Section_PageFrame" xml:space="preserve">
+    <value>페이지 프레임</value>
+  </data>
+  <data name="Settings_Section_ShowOnCards" xml:space="preserve">
+    <value>카드에 표시</value>
+  </data>
+  <data name="Settings_Section_Lanes" xml:space="preserve">
+    <value>레인</value>
+  </data>
+  <data name="Settings_Section_Backups" xml:space="preserve">
+    <value>백업</value>
+  </data>
+  <data name="Settings_Section_MoveData" xml:space="preserve">
+    <value>데이터 옮기기</value>
+  </data>
+  <data name="Settings_Section_AppIcon" xml:space="preserve">
+    <value>앱 아이콘</value>
+  </data>
+  <data name="Setting_Language" xml:space="preserve">
+    <value>언어</value>
+  </data>
+  <data name="Setting_Language_Desc" xml:space="preserve">
+    <value>Windows 설정을 따르거나 메뉴, 레이블, 레이아웃 방향에 사용할 언어를 선택합니다.</value>
+  </data>
+  <data name="Setting_Language_System" xml:space="preserve">
+    <value>시스템 기본값</value>
+  </data>
+  <data name="Setting_LaunchPage" xml:space="preserve">
+    <value>시작할 때 열기</value>
+  </data>
+  <data name="Setting_NewTaskPosition" xml:space="preserve">
+    <value>새 작업 추가 위치</value>
+  </data>
+  <data name="Setting_ConfirmDeletes" xml:space="preserve">
+    <value>작업을 삭제하기 전에 확인</value>
+  </data>
+  <data name="Setting_CommandPath" xml:space="preserve">
+    <value>openboard를 PATH에 추가</value>
+  </data>
+  <data name="Setting_CommandPath_Desc" xml:space="preserve">
+    <value>에이전트와 터미널에서 openboard 명령과 MCP 서버(openboard mcp)를 실행할 수 있게 합니다. 폴더: {0}</value>
+  </data>
+  <data name="Setting_CopyMcpCommand" xml:space="preserve">
+    <value>MCP 명령 복사</value>
+  </data>
+  <data name="Setting_CopyMcpCommand_Desc" xml:space="preserve">
+    <value>Windows 또는 WSL에서 Claude Code를 OpenBoard의 MCP 서버에 연결하는 명령을 복사합니다.</value>
+  </data>
+  <data name="Setting_Appearance" xml:space="preserve">
+    <value>앱 테마</value>
+  </data>
+  <data name="Setting_Appearance_Desc" xml:space="preserve">
+    <value>밝게, 어둡게 또는 Windows와 동일하게 설정합니다.</value>
+  </data>
+  <data name="Setting_Accent" xml:space="preserve">
+    <value>테마 컬러</value>
+  </data>
+  <data name="Setting_Accent_Desc" xml:space="preserve">
+    <value>단추와 선택 강조에 사용할 색을 선택합니다. 첫 번째 색 견본은 Windows를 따릅니다.</value>
+  </data>
+  <data name="Setting_Density" xml:space="preserve">
+    <value>카드 밀도</value>
+  </data>
+  <data name="Setting_Density_DescProject" xml:space="preserve">
+    <value>{0} 보드 카드의 간격입니다.</value>
+  </data>
+  <data name="Setting_Density_DescDefault" xml:space="preserve">
+    <value>보드 카드의 간격입니다.</value>
+  </data>
+  <data name="Setting_TintedOverlays" xml:space="preserve">
+    <value>색조를 입힌 검색 및 메뉴</value>
+  </data>
+  <data name="Setting_TintedOverlays_Desc" xml:space="preserve">
+    <value>검색 팔레트와 메뉴에 적용하는 실험적 모양입니다.</value>
+  </data>
+  <data name="Setting_PageFrame" xml:space="preserve">
+    <value>페이지 둘레 프레임</value>
+  </data>
+  <data name="Setting_PageFrame_Desc" xml:space="preserve">
+    <value>페이지가 둥근 카드 위에 놓이고 주위에 프로젝트 테마가 표시됩니다. Ctrl+Alt+F로 켜거나 끕니다.</value>
+  </data>
+  <data name="Setting_PageFrameWidth" xml:space="preserve">
+    <value>프레임 너비</value>
+  </data>
+  <data name="Setting_PageCornerRadius" xml:space="preserve">
+    <value>페이지 모서리</value>
+  </data>
+  <data name="Setting_PageFrameInFullScreen" xml:space="preserve">
+    <value>전체 화면에서</value>
+  </data>
+  <data name="Setting_SidebarAutoHides" xml:space="preserve">
+    <value>왼쪽 가장자리를 가리키면 숨긴 사이드바 표시</value>
+  </data>
+  <data name="Setting_ThemeTint" xml:space="preserve">
+    <value>프로젝트 테마</value>
+  </data>
+  <data name="Setting_ThemeTint_Desc" xml:space="preserve">
+    <value>프로젝트 색이 표시되는 위치입니다.</value>
+  </data>
+  <data name="Setting_SwipeBetweenProjects" xml:space="preserve">
+    <value>스크롤로 프로젝트 전환</value>
+  </data>
+  <data name="Setting_SwipeBetweenProjects_Desc" xml:space="preserve">
+    <value>Shift를 누른 채 스크롤하거나 정밀 터치 패드로 사이드바 위에서 옆으로 살짝 밉니다.</value>
+  </data>
+  <data name="Setting_SidebarShowsPlanning" xml:space="preserve">
+    <value>모듈 및 레이블 표시</value>
+  </data>
+  <data name="Setting_SidebarFootnote" xml:space="preserve">
+    <value>프로젝트마다 프로젝트 설정에서 고유한 색, 그라데이션, 강도, 입자를 지정할 수 있습니다. 작업과 모듈은 각 메뉴에서 프로젝트 페이지에 고정하고, 섹션 제목을 클릭하면 접을 수 있습니다. 전환하려면 사이드바 아래쪽의 프로젝트 점을 클릭하거나 Ctrl+Alt+← 또는 Ctrl+Alt+→, Alt+1~Alt+9를 누르세요.</value>
+  </data>
+  <data name="Setting_BoardScopeFootnote" xml:space="preserve">
+    <value>이 보드 옵션은 {0}에 적용됩니다.</value>
+  </data>
+  <data name="Setting_CardStyle" xml:space="preserve">
+    <value>카드</value>
+  </data>
+  <data name="Setting_CardStyle_Desc" xml:space="preserve">
+    <value>아크릴 카드는 보드 너머로 프로젝트 테마가 비쳐 보입니다.</value>
+  </data>
+  <data name="Setting_ShowTaskId" xml:space="preserve">
+    <value>유형 및 ID</value>
+  </data>
+  <data name="Setting_ShowPriority" xml:space="preserve">
+    <value>우선순위</value>
+  </data>
+  <data name="Setting_ShowLabels" xml:space="preserve">
+    <value>레이블</value>
+  </data>
+  <data name="Setting_ShowDueDate" xml:space="preserve">
+    <value>기한</value>
+  </data>
+  <data name="Setting_ShowModule" xml:space="preserve">
+    <value>모듈</value>
+  </data>
+  <data name="Setting_ShowBacklogColumn" xml:space="preserve">
+    <value>백로그를 첫 번째 칸반 열로 표시</value>
+  </data>
+  <data name="Setting_DoneDisplay" xml:space="preserve">
+    <value>완료 레인</value>
+  </data>
+  <data name="Setting_DoneDisplay_Desc" xml:space="preserve">
+    <value>완료 레인을 좁은 막대로 접거나 보드와 목록에서 숨깁니다.</value>
+  </data>
+  <data name="Setting_DoneWindow" xml:space="preserve">
+    <value>완료 레인 표시 범위</value>
+  </data>
+  <data name="Opt_DoneDisplay_Expanded" xml:space="preserve">
+    <value>펼침</value>
+  </data>
+  <data name="Opt_DoneDisplay_Collapsed" xml:space="preserve">
+    <value>접힘</value>
+  </data>
+  <data name="Opt_DoneDisplay_Hidden" xml:space="preserve">
+    <value>숨김</value>
+  </data>
+  <data name="Cmd_CollapseDoneLanes" xml:space="preserve">
+    <value>완료 레인 접기</value>
+  </data>
+  <data name="Cmd_ExpandDoneLanes" xml:space="preserve">
+    <value>완료 레인 펼치기</value>
+  </data>
+  <data name="Cmd_HideDoneLanes" xml:space="preserve">
+    <value>완료 레인 숨기기</value>
+  </data>
+  <data name="Cmd_ShowDoneLanes" xml:space="preserve">
+    <value>완료 레인 표시</value>
+  </data>
+  <data name="Board_CollapseLaneTip" xml:space="preserve">
+    <value>{0} 접기(Ctrl+Shift+D)</value>
+  </data>
+  <data name="Board_BrowseHiddenDoneTip" xml:space="preserve">
+    <value>숨긴 완료 항목 찾아보기({0})</value>
+  </data>
+  <data name="Board_HiddenDoneAccessible" xml:space="preserve">
+    <value>숨긴 완료 항목({0})</value>
+  </data>
+  <data name="Board_NoMatchingDone" xml:space="preserve">
+    <value>일치하는 완료 항목이 없습니다.</value>
+  </data>
+  <data name="Board_NoCompletedYet" xml:space="preserve">
+    <value>아직 완료된 항목이 없습니다.</value>
+  </data>
+  <data name="Board_Expand" xml:space="preserve">
+    <value>펼치기</value>
+  </data>
+  <data name="Board_CollapseToRail" xml:space="preserve">
+    <value>좁은 막대로 접기</value>
+  </data>
+  <data name="Board_Hide" xml:space="preserve">
+    <value>숨기기</value>
+  </data>
+  <data name="Board_DoneCount" xml:space="preserve">
+    <value>완료({0})</value>
+  </data>
+  <data name="Board_SettledDoneAccessible" xml:space="preserve">
+    <value>오래된 완료 항목</value>
+  </data>
+  <data name="Setting_DoneWindow_Desc" xml:space="preserve">
+    <value>완료한 지 오래된 작업은 데이터와 내보낸 파일에 그대로 남고 보드에서만 숨겨집니다.</value>
+  </data>
+  <data name="Setting_DataFile" xml:space="preserve">
+    <value>데이터 파일</value>
+  </data>
+  <data name="Setting_ShowInExplorer" xml:space="preserve">
+    <value>파일 탐색기에서 보기</value>
+  </data>
+  <data name="Setting_AutomaticBackups" xml:space="preserve">
+    <value>매일 자동으로 백업</value>
+  </data>
+  <data name="Setting_AutomaticBackups_Desc" xml:space="preserve">
+    <value>백업은 데이터 옆에 보관되는 JSON 내보내기 파일입니다. 최신 {0}개가 보관됩니다.</value>
+  </data>
+  <data name="Setting_LastBackup" xml:space="preserve">
+    <value>마지막 백업</value>
+  </data>
+  <data name="Setting_Never" xml:space="preserve">
+    <value>없음</value>
+  </data>
+  <data name="Setting_ShowBackups" xml:space="preserve">
+    <value>백업 보기</value>
+  </data>
+  <data name="Setting_BackUpNow" xml:space="preserve">
+    <value>지금 백업</value>
+  </data>
+  <data name="Setting_Transfer" xml:space="preserve">
+    <value>가져오기 또는 내보내기</value>
+  </data>
+  <data name="Setting_Transfer_Desc" xml:space="preserve">
+    <value>데이터를 다른 컴퓨터로 옮기거나 원하는 곳에 사본을 보관합니다. Mac 앱이 읽는 것과 같은 JSON 파일입니다.</value>
+  </data>
+  <data name="Setting_AppIconLook" xml:space="preserve">
+    <value>스타일</value>
+  </data>
+  <data name="Setting_AppIconLook_Desc" xml:space="preserve">
+    <value>흰색 또는 검은색 타일입니다. 밝은 모드와 어두운 모드에서 모양이 유지됩니다.</value>
+  </data>
+  <data name="Setting_AppIcon" xml:space="preserve">
+    <value>앱 아이콘</value>
+  </data>
+  <data name="Setting_AppIconFootnote" xml:space="preserve">
+    <value>제목 표시줄과 Alt+Tab은 바로 업데이트됩니다. 시작 메뉴와 작업 표시줄에 새 아이콘이 표시되기까지는 시간이 걸릴 수 있습니다.</value>
+  </data>
+  <data name="Opt_Appearance_System" xml:space="preserve">
+    <value>시스템 설정 사용</value>
+  </data>
+  <data name="Opt_Appearance_Light" xml:space="preserve">
+    <value>밝게</value>
+  </data>
+  <data name="Opt_Appearance_Dark" xml:space="preserve">
+    <value>어둡게</value>
+  </data>
+  <data name="Opt_Accent_System" xml:space="preserve">
+    <value>Windows 테마 컬러</value>
+  </data>
+  <data name="Opt_Density_Comfortable" xml:space="preserve">
+    <value>기본</value>
+  </data>
+  <data name="Opt_Density_Compact" xml:space="preserve">
+    <value>좁게</value>
+  </data>
+  <data name="Opt_DoneWindow_Week" xml:space="preserve">
+    <value>지난 7일</value>
+  </data>
+  <data name="Opt_DoneWindow_Month" xml:space="preserve">
+    <value>지난 30일</value>
+  </data>
+  <data name="Opt_DoneWindow_All" xml:space="preserve">
+    <value>모든 작업</value>
+  </data>
+  <data name="Opt_Swimlane_None" xml:space="preserve">
+    <value>없음</value>
+  </data>
+  <data name="Opt_Swimlane_Module" xml:space="preserve">
+    <value>모듈</value>
+  </data>
+  <data name="Opt_Swimlane_Priority" xml:space="preserve">
+    <value>우선순위</value>
+  </data>
+  <data name="Opt_Swimlane_Label" xml:space="preserve">
+    <value>레이블</value>
+  </data>
+  <data name="Opt_Launch_Home" xml:space="preserve">
+    <value>홈</value>
+  </data>
+  <data name="Opt_Launch_LastProject" xml:space="preserve">
+    <value>마지막으로 본 프로젝트</value>
+  </data>
+  <data name="Opt_Layout_Kanban" xml:space="preserve">
+    <value>칸반</value>
+  </data>
+  <data name="Opt_Layout_List" xml:space="preserve">
+    <value>목록</value>
+  </data>
+  <data name="Opt_CardStyle_Solid" xml:space="preserve">
+    <value>불투명</value>
+  </data>
+  <data name="Opt_CardStyle_Glass" xml:space="preserve">
+    <value>아크릴</value>
+  </data>
+  <data name="Opt_FullScreen_Keep" xml:space="preserve">
+    <value>프레임 유지</value>
+  </data>
+  <data name="Opt_FullScreen_Hide" xml:space="preserve">
+    <value>프레임 숨기기</value>
+  </data>
+  <data name="Opt_NewTaskPos_Top" xml:space="preserve">
+    <value>레인 맨 위</value>
+  </data>
+  <data name="Opt_NewTaskPos_Bottom" xml:space="preserve">
+    <value>레인 맨 아래</value>
+  </data>
+  <data name="Opt_ThemeTint_Window" xml:space="preserve">
+    <value>사이드바 및 창</value>
+  </data>
+  <data name="Opt_ThemeTint_Sidebar" xml:space="preserve">
+    <value>사이드바만</value>
+  </data>
+  <data name="Opt_ThemeTint_Off" xml:space="preserve">
+    <value>끔</value>
+  </data>
+  <data name="Opt_IconStyle_Columns" xml:space="preserve">
+    <value>열</value>
+  </data>
+  <data name="Opt_IconStyle_Roadmap" xml:space="preserve">
+    <value>로드맵</value>
+  </data>
+  <data name="Opt_IconStyle_Checkmark" xml:space="preserve">
+    <value>체크</value>
+  </data>
+  <data name="Opt_IconStyle_Stack" xml:space="preserve">
+    <value>스택</value>
+  </data>
+  <data name="Opt_IconStyle_Cycle" xml:space="preserve">
+    <value>순환</value>
+  </data>
+  <data name="Opt_IconStyle_Forward" xml:space="preserve">
+    <value>앞으로</value>
+  </data>
+  <data name="Opt_IconStyle_Modules" xml:space="preserve">
+    <value>모듈</value>
+  </data>
+  <data name="Opt_IconStyle_Progress" xml:space="preserve">
+    <value>진행률</value>
+  </data>
+  <data name="Opt_IconStyle_Checklist" xml:space="preserve">
+    <value>체크리스트</value>
+  </data>
+  <data name="Opt_IconStyle_Focus" xml:space="preserve">
+    <value>집중</value>
+  </data>
+  <data name="Board_AccessibleName" xml:space="preserve">
+    <value>칸반 보드</value>
+    <comment>Screen reader name of the board.</comment>
+  </data>
+  <data name="Board_NewTaskTip" xml:space="preserve">
+    <value>새 작업 · 세부 정보를 입력하려면 Shift+클릭</value>
+    <comment>Tooltip on a lane's add button.</comment>
+  </data>
+  <data name="Board_NewTaskWithDetails" xml:space="preserve">
+    <value>세부 정보와 함께 새 작업…</value>
+    <comment>Lane menu item; opens the full sheet.</comment>
+  </data>
+  <data name="Board_ShowMore" xml:space="preserve">
+    <value>더 보기({0}개 남음)</value>
+    <comment>{0}: number of cards not shown.</comment>
+  </data>
+  <data name="Board_ExpandLaneTip" xml:space="preserve">
+    <value>{0} 펼치기({1})</value>
+    <comment>{0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Board_ExpandDoneLaneTip" xml:space="preserve">
+    <value>{0} 펼치기({1}) — 여기에 작업을 놓으면 완료로 표시됩니다</value>
+    <comment>{0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Board_ExpandDoneCellTip" xml:space="preserve">
+    <value>{0} 펼치기({2}에 {1}개) — 여기에 작업을 놓으면 완료로 표시됩니다</value>
+    <comment>{0}: lane name, {1}: number of tasks, {2}: swimlane name.</comment>
+  </data>
+  <data name="Board_CollapsedLaneName" xml:space="preserve">
+    <value>{0}(접힘, {1})</value>
+    <comment>Screen reader name of a collapsed lane. {0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Cmd_AttachFile" xml:space="preserve">
+    <value>파일 첨부…</value>
+    <comment>Task menu item.</comment>
+  </data>
+  <data name="Cmd_AttachImage" xml:space="preserve">
+    <value>로컬 이미지 첨부…</value>
+    <comment>Task menu item.</comment>
+  </data>
+  <data name="Cmd_GitRepository" xml:space="preserve">
+    <value>Git 리포지토리…</value>
+    <comment>Project menu item.</comment>
+  </data>
+  <data name="Count_AttachedFile_Zero" xml:space="preserve">
+    <value>첨부 파일 없음</value>
+    <comment>Plural form for 0.</comment>
+  </data>
+  <data name="Count_AttachedFile_One" xml:space="preserve">
+    <value>첨부 파일 {0}개</value>
+    <comment>Plural form for 1.</comment>
+  </data>
+  <data name="Count_AttachedFile_Two" xml:space="preserve">
+    <value>첨부 파일 {0}개</value>
+    <comment>Plural form for 2.</comment>
+  </data>
+  <data name="Count_AttachedFile_Few" xml:space="preserve">
+    <value>첨부 파일 {0}개</value>
+    <comment>Plural form for 3 to 10 in Arabic.</comment>
+  </data>
+  <data name="Count_AttachedFile_Many" xml:space="preserve">
+    <value>첨부 파일 {0}개</value>
+    <comment>Plural form for 11 to 99 in Arabic.</comment>
+  </data>
+  <data name="Count_AttachedFile_Other" xml:space="preserve">
+    <value>첨부 파일 {0}개</value>
+    <comment>Plural form for other counts.</comment>
+  </data>
+  <data name="Transfer_MissingAttachments" xml:space="preserve">
+    <value>{0}을(를) 찾을 수 없습니다.</value>
+    <comment>After an import. {0}: a count, like "3 attached files".</comment>
+  </data>
+  <data name="Dialog_DeleteModuleTitle" xml:space="preserve">
+    <value>“{0}”을(를) 삭제하시겠습니까?</value>
+    <comment>{0}: module name.</comment>
+  </data>
+  <data name="Dialog_DeleteModuleBody" xml:space="preserve">
+    <value>작업은 이 모듈 없이 프로젝트에 남습니다. 이 작업은 실행 취소할 수 없습니다.</value>
+    <comment>Body of the module delete confirmation.</comment>
+  </data>
+  <data name="Dialog_DeleteModuleButton" xml:space="preserve">
+    <value>모듈 삭제</value>
+    <comment>Button in the module delete confirmation.</comment>
+  </data>
+  <data name="Dialog_UnsavedTitle" xml:space="preserve">
+    <value>저장하지 않은 변경 내용</value>
+    <comment>Title when closing a sheet with edits.</comment>
+  </data>
+  <data name="Dialog_UnsavedBody" xml:space="preserve">
+    <value>닫기 전에 변경 내용을 저장하시겠습니까?</value>
+    <comment>Body when closing a sheet with edits.</comment>
+  </data>
+  <data name="Dialog_Discard" xml:space="preserve">
+    <value>저장 안 함</value>
+    <comment>Button that drops unsaved edits.</comment>
+  </data>
+  <data name="Git_WorkingTree" xml:space="preserve">
+    <value>로컬 작업 트리</value>
+    <comment>Header of the repository path field.</comment>
+  </data>
+  <data name="Git_RepositoryTitle" xml:space="preserve">
+    <value>{0}의 Git 리포지토리</value>
+    <comment>{0}: project name.</comment>
+  </data>
+  <data name="Git_RepositoryHint" xml:space="preserve">
+    <value>연결을 해제하려면 비워 두세요. 이 경로는 이 컴퓨터에만 저장됩니다.</value>
+    <comment>Under the repository path field.</comment>
+  </data>
+  <data name="Git_LinkCommit" xml:space="preserve">
+    <value>커밋 연결…</value>
+    <comment>Button when a task has no commit.</comment>
+  </data>
+  <data name="Git_ChangeCommit" xml:space="preserve">
+    <value>변경…</value>
+    <comment>Button when a task has a commit.</comment>
+  </data>
+  <data name="Git_Commit" xml:space="preserve">
+    <value>Git 커밋</value>
+    <comment>Heading in the task panel.</comment>
+  </data>
+  <data name="Git_CopyCommit" xml:space="preserve">
+    <value>전체 커밋 ID 복사</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Git_CommitId" xml:space="preserve">
+    <value>커밋 ID</value>
+    <comment>Header of the commit field.</comment>
+  </data>
+  <data name="Git_CommitPlaceholder" xml:space="preserve">
+    <value>짧은 해시 또는 전체 해시</value>
+    <comment>Placeholder of the commit field.</comment>
+  </data>
+  <data name="Git_LinkCommitTitle" xml:space="preserve">
+    <value>Git 커밋 연결</value>
+    <comment>Dialog title.</comment>
+  </data>
+  <data name="Git_LinkCommitHint" xml:space="preserve">
+    <value>프로젝트의 Git 리포지토리 메뉴에서 로컬 작업 트리를 선택하세요.</value>
+    <comment>Under the commit field.</comment>
+  </data>
+  <data name="Git_Unlink" xml:space="preserve">
+    <value>연결 해제</value>
+    <comment>Button that removes a task's commit.</comment>
+  </data>
+  <data name="Git_EnterCommit" xml:space="preserve">
+    <value>커밋 ID를 입력하세요.</value>
+    <comment>Error under the commit field.</comment>
+  </data>
+  <data name="Git_OpenOnGitHub" xml:space="preserve">
+    <value>GitHub에서 열기</value>
+    <comment>Button in the commit details.</comment>
+  </data>
+  <data name="IconPicker_SearchIcons" xml:space="preserve">
+    <value>아이콘 검색</value>
+    <comment>Placeholder.</comment>
+  </data>
+  <data name="IconPicker_NoMatches" xml:space="preserve">
+    <value>일치하는 아이콘 없음</value>
+    <comment>Shown when a search finds nothing.</comment>
+  </data>
+  <data name="Sidebar_HideTip" xml:space="preserve">
+    <value>사이드바 숨기기(Ctrl+S)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Sidebar_ShowTip" xml:space="preserve">
+    <value>사이드바 표시(Ctrl+S)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Sidebar_Untitled" xml:space="preserve">
+    <value>제목 없음</value>
+    <comment>A project with no name yet.</comment>
+  </data>
+  <data name="Notes_BoldTip" xml:space="preserve">
+    <value>굵게(Ctrl+B)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_ItalicTip" xml:space="preserve">
+    <value>기울임꼴(Ctrl+I)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Size" xml:space="preserve">
+    <value>크기</value>
+    <comment>Toolbar button that sets the text size.</comment>
+  </data>
+  <data name="Notes_SizeTip" xml:space="preserve">
+    <value>텍스트 크기</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Body" xml:space="preserve">
+    <value>본문</value>
+    <comment>Text size choice.</comment>
+  </data>
+  <data name="Notes_Heading" xml:space="preserve">
+    <value>제목 {0}</value>
+    <comment>Text size choice. {0}: 1 to 3.</comment>
+  </data>
+  <data name="Notes_BulletedList" xml:space="preserve">
+    <value>글머리 기호 목록</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_NumberedList" xml:space="preserve">
+    <value>번호 매기기 목록</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Link" xml:space="preserve">
+    <value>링크</value>
+    <comment>Toolbar button.</comment>
+  </data>
+  <data name="Notes_LinkTip" xml:space="preserve">
+    <value>링크 추가(Ctrl+Shift+K)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Image" xml:space="preserve">
+    <value>이미지</value>
+    <comment>Toolbar button, and the caption of an image without one.</comment>
+  </data>
+  <data name="Notes_ImageTip" xml:space="preserve">
+    <value>이미지 추가</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_ImageNeedsTask" xml:space="preserve">
+    <value>이미지를 추가하려면 먼저 작업 항목을 만드세요.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Notes_ImageUnreadable" xml:space="preserve">
+    <value>선택한 이미지를 읽을 수 없습니다.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Overview_Open" xml:space="preserve">
+    <value>미완료</value>
+    <comment>Count tile: open tasks.</comment>
+  </data>
+  <data name="Project_DoneHidden" xml:space="preserve">
+    <value>완료 항목 숨김({0}) · 표시</value>
+    <comment>{0}: number of done tasks not listed.</comment>
+  </data>
+  <data name="Project_ShowDoneLanes" xml:space="preserve">
+    <value>완료 레인 표시</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Recovery_Title" xml:space="preserve">
+    <value>데이터를 열 수 없습니다</value>
+    <comment>Heading when the store won't open.</comment>
+  </data>
+  <data name="Recovery_TitleAgain" xml:space="preserve">
+    <value>여전히 데이터를 열 수 없습니다</value>
+    <comment>Heading after a retry failed.</comment>
+  </data>
+  <data name="Recovery_OpenFolder" xml:space="preserve">
+    <value>폴더 열기</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_BrowseCopies" xml:space="preserve">
+    <value>저장된 사본 찾아보기</value>
+    <comment>Under Backups.</comment>
+  </data>
+  <data name="Recovery_NoBackups" xml:space="preserve">
+    <value>백업 폴더를 사용할 수 없음</value>
+    <comment>Under Backups.</comment>
+  </data>
+  <data name="Recovery_ViewBackups" xml:space="preserve">
+    <value>백업 보기</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_Details" xml:space="preserve">
+    <value>기술 세부 정보</value>
+    <comment>Expander header.</comment>
+  </data>
+  <data name="Recovery_Retry" xml:space="preserve">
+    <value>다시 시도</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_HintNotDatabase" xml:space="preserve">
+    <value>OpenBoard에서 이 파일을 데이터베이스로 읽을 수 없습니다. 올바른 파일인지 확인하거나 최근 백업을 찾아보세요.</value>
+    <comment>What to do about a damaged file.</comment>
+  </data>
+  <data name="Recovery_HintLocked" xml:space="preserve">
+    <value>다른 프로그램이 데이터 파일을 사용 중입니다. 해당 프로그램을 닫은 후 다시 시도하세요.</value>
+    <comment>What to do about a locked file.</comment>
+  </data>
+  <data name="Recovery_HintAccess" xml:space="preserve">
+    <value>데이터 파일을 사용할 수 있고 열 권한이 있는지 확인한 후 다시 시도하세요.</value>
+    <comment>What to do about any other failure.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments" xml:space="preserve">
+    <value>백업에 첨부 파일 포함</value>
+    <comment>Setting title.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments_Desc" xml:space="preserve">
+    <value>첨부한 각 파일의 사본도 보관합니다.</value>
+    <comment>Setting description.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments_Tip" xml:space="preserve">
+    <value>이렇게 하면 백업을 가져올 때 삭제한 파일도 되살아납니다. 삭제한 파일의 사본은 그 파일이 포함된 마지막 백업이 제거될 때까지 보관됩니다.</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Backup_Failed" xml:space="preserve">
+    <value>백업 실패: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Backup_AttachmentsFailed" xml:space="preserve">
+    <value>일부 첨부 파일이 백업되지 않았습니다: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Error_NotFound" xml:space="preserve">
+    <value>해당 항목이 더 이상 없습니다.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_Attachments" xml:space="preserve">
+    <value>첨부 파일</value>
+    <comment>Heading in the task panel.</comment>
+  </data>
+  <data name="Panel_AttachImageTip" xml:space="preserve">
+    <value>로컬 이미지 첨부(Ctrl+Shift+G)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachFileTip" xml:space="preserve">
+    <value>파일 첨부…(Ctrl+Shift+A)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachmentsEmpty" xml:space="preserve">
+    <value>여기에 파일을 놓거나 +를 클릭해 첨부하세요</value>
+    <comment>Shown when a task has no attachments.</comment>
+  </data>
+  <data name="Panel_AttachDrop" xml:space="preserve">
+    <value>첨부</value>
+    <comment>Shown beside the pointer while dragging files.</comment>
+  </data>
+  <data name="Panel_MissingFile" xml:space="preserve">
+    <value>없는 파일</value>
+    <comment>State of an attachment whose file is gone.</comment>
+  </data>
+  <data name="Panel_MissingFileName" xml:space="preserve">
+    <value>{0} — 없는 파일</value>
+    <comment>{0}: file name.</comment>
+  </data>
+  <data name="Panel_MissingFileSize" xml:space="preserve">
+    <value>없는 파일 · {0}</value>
+    <comment>{0}: file size.</comment>
+  </data>
+  <data name="Panel_FileIsMissing" xml:space="preserve">
+    <value>파일이 없습니다</value>
+    <comment>Tooltip on a disabled button.</comment>
+  </data>
+  <data name="Panel_OpenFile" xml:space="preserve">
+    <value>열기</value>
+    <comment>Tooltip: opens an attachment.</comment>
+  </data>
+  <data name="Panel_RevealFile" xml:space="preserve">
+    <value>탐색기에서 보기</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_RemoveAttachment" xml:space="preserve">
+    <value>첨부 파일 제거</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachImageFailed" xml:space="preserve">
+    <value>이미지를 첨부할 수 없습니다: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_FilesUnreadable" xml:space="preserve">
+    <value>선택한 파일을 읽을 수 없습니다.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachFilesFailed" xml:space="preserve">
+    <value>파일을 첨부할 수 없습니다: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_AttachDroppedFailed" xml:space="preserve">
+    <value>놓은 파일을 첨부할 수 없습니다: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_OnlyFiles" xml:space="preserve">
+    <value>일반 파일만 첨부할 수 있습니다.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachmentMissing" xml:space="preserve">
+    <value>이 첨부 파일이 없습니다.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachmentNotOpened" xml:space="preserve">
+    <value>이 첨부 파일을 열 수 없습니다.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_OpenAttachmentFailed" xml:space="preserve">
+    <value>첨부 파일을 열 수 없습니다: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_RevealAttachmentFailed" xml:space="preserve">
+    <value>첨부 파일 위치를 표시할 수 없습니다: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_BringBack" xml:space="preserve">
+    <value>이 작업 항목 되살리기</value>
+    <comment>Tooltip on a History entry of a deleted item.</comment>
+  </data>
+  <data name="Panel_RevertChange" xml:space="preserve">
+    <value>변경 되돌리기</value>
+    <comment>Tooltip on a History entry.</comment>
+  </data>
+  <data name="Search_SectionLabels" xml:space="preserve">
+    <value>레이블</value>
+    <comment>Heading of labels in the search results.</comment>
+  </data>
+</root>

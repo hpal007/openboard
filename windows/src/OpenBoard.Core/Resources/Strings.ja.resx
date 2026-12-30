@@ -1,0 +1,2146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common_AppName" xml:space="preserve">
+    <value>OpenBoard</value>
+  </data>
+  <data name="Common_Add" xml:space="preserve">
+    <value>追加</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>キャンセル</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>コピー</value>
+  </data>
+  <data name="Common_Copied" xml:space="preserve">
+    <value>コピーしました</value>
+  </data>
+  <data name="Common_Create" xml:space="preserve">
+    <value>作成</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="Common_DeleteEllipsis" xml:space="preserve">
+    <value>削除…</value>
+  </data>
+  <data name="Common_Done" xml:space="preserve">
+    <value>完了</value>
+  </data>
+  <data name="Common_EditEllipsis" xml:space="preserve">
+    <value>編集…</value>
+  </data>
+  <data name="Common_More" xml:space="preserve">
+    <value>その他</value>
+  </data>
+  <data name="Common_Name" xml:space="preserve">
+    <value>名前</value>
+  </data>
+  <data name="Common_Description" xml:space="preserve">
+    <value>説明</value>
+  </data>
+  <data name="Common_None" xml:space="preserve">
+    <value>なし</value>
+  </data>
+  <data name="Common_OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Common_On" xml:space="preserve">
+    <value>オン</value>
+  </data>
+  <data name="Common_Off" xml:space="preserve">
+    <value>オフ</value>
+  </data>
+  <data name="Common_OpenEllipsis" xml:space="preserve">
+    <value>開く…</value>
+  </data>
+  <data name="Common_Rename" xml:space="preserve">
+    <value>名前の変更</value>
+  </data>
+  <data name="Common_RenameEllipsis" xml:space="preserve">
+    <value>名前の変更…</value>
+  </data>
+  <data name="Common_Restore" xml:space="preserve">
+    <value>復元</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Common_Search" xml:space="preserve">
+    <value>検索</value>
+  </data>
+  <data name="Common_ErrorTitle" xml:space="preserve">
+    <value>問題が発生しました</value>
+  </data>
+  <data name="Common_DataOpenFailed" xml:space="preserve">
+    <value>データを開けませんでした。</value>
+  </data>
+  <data name="Common_EmptyStoreAnswer" xml:space="preserve">
+    <value>ストアから応答がありませんでした。</value>
+  </data>
+  <data name="Common_PathUpdateFailed" xml:space="preserve">
+    <value>PATH を変更できませんでした。</value>
+  </data>
+  <data name="Common_ProjectNeedsName" xml:space="preserve">
+    <value>プロジェクトには名前が必要です。</value>
+  </data>
+  <data name="Day_Today" xml:space="preserve">
+    <value>今日</value>
+  </data>
+  <data name="Day_Tomorrow" xml:space="preserve">
+    <value>明日</value>
+  </data>
+  <data name="Day_Yesterday" xml:space="preserve">
+    <value>昨日</value>
+  </data>
+  <data name="Day_InAWeek" xml:space="preserve">
+    <value>1週間後</value>
+  </data>
+  <data name="Day_InTwoWeeks" xml:space="preserve">
+    <value>2週間後</value>
+  </data>
+  <data name="Day_Relative_Now" xml:space="preserve">
+    <value>今</value>
+  </data>
+  <data name="Day_Relative_Yesterday" xml:space="preserve">
+    <value>昨日</value>
+  </data>
+  <data name="Day_Relative_LastWeek" xml:space="preserve">
+    <value>先週</value>
+  </data>
+  <data name="Day_Relative_LastMonth" xml:space="preserve">
+    <value>先月</value>
+  </data>
+  <data name="Day_Relative_LastYear" xml:space="preserve">
+    <value>昨年</value>
+  </data>
+  <data name="Day_Greeting_Morning" xml:space="preserve">
+    <value>おはようございます</value>
+  </data>
+  <data name="Day_Greeting_Afternoon" xml:space="preserve">
+    <value>こんにちは</value>
+  </data>
+  <data name="Day_Greeting_Evening" xml:space="preserve">
+    <value>こんばんは</value>
+  </data>
+  <data name="TimeAgo_Minute_Zero" xml:space="preserve">
+    <value>{0}分前</value>
+  </data>
+  <data name="TimeAgo_Minute_One" xml:space="preserve">
+    <value>{0}分前</value>
+  </data>
+  <data name="TimeAgo_Minute_Two" xml:space="preserve">
+    <value>{0}分前</value>
+  </data>
+  <data name="TimeAgo_Minute_Few" xml:space="preserve">
+    <value>{0}分前</value>
+  </data>
+  <data name="TimeAgo_Minute_Many" xml:space="preserve">
+    <value>{0}分前</value>
+  </data>
+  <data name="TimeAgo_Minute_Other" xml:space="preserve">
+    <value>{0}分前</value>
+  </data>
+  <data name="TimeAgo_Hour_Zero" xml:space="preserve">
+    <value>{0}時間前</value>
+  </data>
+  <data name="TimeAgo_Hour_One" xml:space="preserve">
+    <value>{0}時間前</value>
+  </data>
+  <data name="TimeAgo_Hour_Two" xml:space="preserve">
+    <value>{0}時間前</value>
+  </data>
+  <data name="TimeAgo_Hour_Few" xml:space="preserve">
+    <value>{0}時間前</value>
+  </data>
+  <data name="TimeAgo_Hour_Many" xml:space="preserve">
+    <value>{0}時間前</value>
+  </data>
+  <data name="TimeAgo_Hour_Other" xml:space="preserve">
+    <value>{0}時間前</value>
+  </data>
+  <data name="TimeAgo_Day_Zero" xml:space="preserve">
+    <value>{0}日前</value>
+  </data>
+  <data name="TimeAgo_Day_One" xml:space="preserve">
+    <value>{0}日前</value>
+  </data>
+  <data name="TimeAgo_Day_Two" xml:space="preserve">
+    <value>{0}日前</value>
+  </data>
+  <data name="TimeAgo_Day_Few" xml:space="preserve">
+    <value>{0}日前</value>
+  </data>
+  <data name="TimeAgo_Day_Many" xml:space="preserve">
+    <value>{0}日前</value>
+  </data>
+  <data name="TimeAgo_Day_Other" xml:space="preserve">
+    <value>{0}日前</value>
+  </data>
+  <data name="TimeAgo_Week_Zero" xml:space="preserve">
+    <value>{0}週間前</value>
+  </data>
+  <data name="TimeAgo_Week_One" xml:space="preserve">
+    <value>{0}週間前</value>
+  </data>
+  <data name="TimeAgo_Week_Two" xml:space="preserve">
+    <value>{0}週間前</value>
+  </data>
+  <data name="TimeAgo_Week_Few" xml:space="preserve">
+    <value>{0}週間前</value>
+  </data>
+  <data name="TimeAgo_Week_Many" xml:space="preserve">
+    <value>{0}週間前</value>
+  </data>
+  <data name="TimeAgo_Week_Other" xml:space="preserve">
+    <value>{0}週間前</value>
+  </data>
+  <data name="TimeAgo_Month_Zero" xml:space="preserve">
+    <value>{0}か月前</value>
+  </data>
+  <data name="TimeAgo_Month_One" xml:space="preserve">
+    <value>{0}か月前</value>
+  </data>
+  <data name="TimeAgo_Month_Two" xml:space="preserve">
+    <value>{0}か月前</value>
+  </data>
+  <data name="TimeAgo_Month_Few" xml:space="preserve">
+    <value>{0}か月前</value>
+  </data>
+  <data name="TimeAgo_Month_Many" xml:space="preserve">
+    <value>{0}か月前</value>
+  </data>
+  <data name="TimeAgo_Month_Other" xml:space="preserve">
+    <value>{0}か月前</value>
+  </data>
+  <data name="TimeAgo_Year_Zero" xml:space="preserve">
+    <value>{0}年前</value>
+  </data>
+  <data name="TimeAgo_Year_One" xml:space="preserve">
+    <value>{0}年前</value>
+  </data>
+  <data name="TimeAgo_Year_Two" xml:space="preserve">
+    <value>{0}年前</value>
+  </data>
+  <data name="TimeAgo_Year_Few" xml:space="preserve">
+    <value>{0}年前</value>
+  </data>
+  <data name="TimeAgo_Year_Many" xml:space="preserve">
+    <value>{0}年前</value>
+  </data>
+  <data name="TimeAgo_Year_Other" xml:space="preserve">
+    <value>{0}年前</value>
+  </data>
+  <data name="Count_Item_Zero" xml:space="preserve">
+    <value>{0} 件の項目</value>
+  </data>
+  <data name="Count_Item_One" xml:space="preserve">
+    <value>{0} 件の項目</value>
+  </data>
+  <data name="Count_Item_Two" xml:space="preserve">
+    <value>{0} 件の項目</value>
+  </data>
+  <data name="Count_Item_Few" xml:space="preserve">
+    <value>{0} 件の項目</value>
+  </data>
+  <data name="Count_Item_Many" xml:space="preserve">
+    <value>{0} 件の項目</value>
+  </data>
+  <data name="Count_Item_Other" xml:space="preserve">
+    <value>{0} 件の項目</value>
+  </data>
+  <data name="Count_Label_Zero" xml:space="preserve">
+    <value>{0} 個のラベル</value>
+  </data>
+  <data name="Count_Label_One" xml:space="preserve">
+    <value>{0} 個のラベル</value>
+  </data>
+  <data name="Count_Label_Two" xml:space="preserve">
+    <value>{0} 個のラベル</value>
+  </data>
+  <data name="Count_Label_Few" xml:space="preserve">
+    <value>{0} 個のラベル</value>
+  </data>
+  <data name="Count_Label_Many" xml:space="preserve">
+    <value>{0} 個のラベル</value>
+  </data>
+  <data name="Count_Label_Other" xml:space="preserve">
+    <value>{0} 個のラベル</value>
+  </data>
+  <data name="Count_Project_Zero" xml:space="preserve">
+    <value>{0} 件のプロジェクト</value>
+  </data>
+  <data name="Count_Project_One" xml:space="preserve">
+    <value>{0} 件のプロジェクト</value>
+  </data>
+  <data name="Count_Project_Two" xml:space="preserve">
+    <value>{0} 件のプロジェクト</value>
+  </data>
+  <data name="Count_Project_Few" xml:space="preserve">
+    <value>{0} 件のプロジェクト</value>
+  </data>
+  <data name="Count_Project_Many" xml:space="preserve">
+    <value>{0} 件のプロジェクト</value>
+  </data>
+  <data name="Count_Project_Other" xml:space="preserve">
+    <value>{0} 件のプロジェクト</value>
+  </data>
+  <data name="Count_Task_Zero" xml:space="preserve">
+    <value>{0} 件のタスク</value>
+  </data>
+  <data name="Count_Task_One" xml:space="preserve">
+    <value>{0} 件のタスク</value>
+  </data>
+  <data name="Count_Task_Two" xml:space="preserve">
+    <value>{0} 件のタスク</value>
+  </data>
+  <data name="Count_Task_Few" xml:space="preserve">
+    <value>{0} 件のタスク</value>
+  </data>
+  <data name="Count_Task_Many" xml:space="preserve">
+    <value>{0} 件のタスク</value>
+  </data>
+  <data name="Count_Task_Other" xml:space="preserve">
+    <value>{0} 件のタスク</value>
+  </data>
+  <data name="Count_OpenWorkItems_Zero" xml:space="preserve">
+    <value>未完了の作業項目 {0} 件</value>
+  </data>
+  <data name="Count_OpenWorkItems_One" xml:space="preserve">
+    <value>未完了の作業項目 {0} 件</value>
+  </data>
+  <data name="Count_OpenWorkItems_Two" xml:space="preserve">
+    <value>未完了の作業項目 {0} 件</value>
+  </data>
+  <data name="Count_OpenWorkItems_Few" xml:space="preserve">
+    <value>未完了の作業項目 {0} 件</value>
+  </data>
+  <data name="Count_OpenWorkItems_Many" xml:space="preserve">
+    <value>未完了の作業項目 {0} 件</value>
+  </data>
+  <data name="Count_OpenWorkItems_Other" xml:space="preserve">
+    <value>未完了の作業項目 {0} 件</value>
+  </data>
+  <data name="Status_Backlog" xml:space="preserve">
+    <value>バックログ</value>
+  </data>
+  <data name="Status_Todo" xml:space="preserve">
+    <value>未着手</value>
+  </data>
+  <data name="Status_Doing" xml:space="preserve">
+    <value>進行中</value>
+  </data>
+  <data name="Status_Done" xml:space="preserve">
+    <value>完了</value>
+  </data>
+  <data name="Kind_Task" xml:space="preserve">
+    <value>タスク</value>
+  </data>
+  <data name="Kind_Feature" xml:space="preserve">
+    <value>機能</value>
+  </data>
+  <data name="Kind_Improvement" xml:space="preserve">
+    <value>改善</value>
+  </data>
+  <data name="Kind_Bug" xml:space="preserve">
+    <value>バグ</value>
+  </data>
+  <data name="Priority_Urgent" xml:space="preserve">
+    <value>緊急</value>
+  </data>
+  <data name="Priority_High" xml:space="preserve">
+    <value>高</value>
+  </data>
+  <data name="Priority_Medium" xml:space="preserve">
+    <value>中</value>
+  </data>
+  <data name="Priority_Low" xml:space="preserve">
+    <value>低</value>
+  </data>
+  <data name="Priority_None" xml:space="preserve">
+    <value>優先度なし</value>
+  </data>
+  <data name="AgentSession_Working" xml:space="preserve">
+    <value>作業中</value>
+  </data>
+  <data name="AgentSession_Blocked" xml:space="preserve">
+    <value>ブロック中</value>
+  </data>
+  <data name="AgentSession_Idle" xml:space="preserve">
+    <value>待機中</value>
+  </data>
+  <data name="AgentSession_None" xml:space="preserve">
+    <value>なし</value>
+  </data>
+  <data name="Color_Indigo" xml:space="preserve">
+    <value>インディゴ</value>
+  </data>
+  <data name="Color_Blue" xml:space="preserve">
+    <value>青</value>
+  </data>
+  <data name="Color_Teal" xml:space="preserve">
+    <value>青緑</value>
+  </data>
+  <data name="Color_Green" xml:space="preserve">
+    <value>緑</value>
+  </data>
+  <data name="Color_Yellow" xml:space="preserve">
+    <value>黄</value>
+  </data>
+  <data name="Color_Orange" xml:space="preserve">
+    <value>オレンジ</value>
+  </data>
+  <data name="Color_Red" xml:space="preserve">
+    <value>赤</value>
+  </data>
+  <data name="Color_Pink" xml:space="preserve">
+    <value>ピンク</value>
+  </data>
+  <data name="Color_Purple" xml:space="preserve">
+    <value>紫</value>
+  </data>
+  <data name="Color_Gray" xml:space="preserve">
+    <value>グレー</value>
+  </data>
+  <data name="Color_Graphite" xml:space="preserve">
+    <value>グラファイト</value>
+  </data>
+  <data name="History_Field_Created" xml:space="preserve">
+    <value>作成</value>
+  </data>
+  <data name="History_Field_Title" xml:space="preserve">
+    <value>タイトル</value>
+  </data>
+  <data name="History_Field_Notes" xml:space="preserve">
+    <value>メモ</value>
+  </data>
+  <data name="History_Field_Status" xml:space="preserve">
+    <value>状態</value>
+  </data>
+  <data name="History_Field_Type" xml:space="preserve">
+    <value>種類</value>
+  </data>
+  <data name="History_Field_Priority" xml:space="preserve">
+    <value>優先度</value>
+  </data>
+  <data name="History_Field_DueDate" xml:space="preserve">
+    <value>期限</value>
+  </data>
+  <data name="History_Field_Module" xml:space="preserve">
+    <value>モジュール</value>
+  </data>
+  <data name="History_Field_Labels" xml:space="preserve">
+    <value>ラベル</value>
+  </data>
+  <data name="History_Field_Archived" xml:space="preserve">
+    <value>アーカイブ</value>
+  </data>
+  <data name="History_Field_Restored" xml:space="preserve">
+    <value>復元</value>
+  </data>
+  <data name="History_Field_Agent" xml:space="preserve">
+    <value>エージェント</value>
+  </data>
+  <data name="History_Field_Deleted" xml:space="preserve">
+    <value>削除</value>
+    <comment>History field: deleted</comment>
+  </data>
+  <data name="Tab_Overview" xml:space="preserve">
+    <value>概要</value>
+  </data>
+  <data name="Tab_Board" xml:space="preserve">
+    <value>ボード</value>
+  </data>
+  <data name="Tab_Modules" xml:space="preserve">
+    <value>モジュール</value>
+  </data>
+  <data name="Tab_Labels" xml:space="preserve">
+    <value>ラベル</value>
+  </data>
+  <data name="Menu_File" xml:space="preserve">
+    <value>ファイル</value>
+  </data>
+  <data name="Menu_View" xml:space="preserve">
+    <value>表示</value>
+  </data>
+  <data name="Menu_Project" xml:space="preserve">
+    <value>プロジェクト</value>
+  </data>
+  <data name="Menu_Task" xml:space="preserve">
+    <value>タスク</value>
+  </data>
+  <data name="Menu_Help" xml:space="preserve">
+    <value>ヘルプ</value>
+  </data>
+  <data name="Menu_GoToProject" xml:space="preserve">
+    <value>プロジェクトへ移動</value>
+  </data>
+  <data name="Cmd_NewWorkItem" xml:space="preserve">
+    <value>新しい作業項目…</value>
+  </data>
+  <data name="Cmd_NewProject" xml:space="preserve">
+    <value>新しいプロジェクト…</value>
+  </data>
+  <data name="Cmd_Import" xml:space="preserve">
+    <value>インポート…</value>
+  </data>
+  <data name="Cmd_Export" xml:space="preserve">
+    <value>エクスポート…</value>
+  </data>
+  <data name="Cmd_Settings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="Cmd_Exit" xml:space="preserve">
+    <value>終了</value>
+  </data>
+  <data name="Cmd_Search" xml:space="preserve">
+    <value>検索…</value>
+  </data>
+  <data name="Cmd_Home" xml:space="preserve">
+    <value>ホーム</value>
+  </data>
+  <data name="Cmd_GoToHome" xml:space="preserve">
+    <value>ホームへ移動</value>
+  </data>
+  <data name="Cmd_NextProject" xml:space="preserve">
+    <value>次のプロジェクト</value>
+  </data>
+  <data name="Cmd_PreviousProject" xml:space="preserve">
+    <value>前のプロジェクト</value>
+  </data>
+  <data name="Cmd_AllProjects" xml:space="preserve">
+    <value>すべてのプロジェクト…</value>
+  </data>
+  <data name="Cmd_GoToTarget" xml:space="preserve">
+    <value>{0}へ移動</value>
+  </data>
+  <data name="Cmd_GoToProjectRange" xml:space="preserve">
+    <value>プロジェクト 1～9 へ移動</value>
+  </data>
+  <data name="Cmd_HidePageFrame" xml:space="preserve">
+    <value>ページの枠を非表示</value>
+  </data>
+  <data name="Cmd_ShowPageFrame" xml:space="preserve">
+    <value>ページの枠を表示</value>
+  </data>
+  <data name="Cmd_HideSidebar" xml:space="preserve">
+    <value>サイドバーを非表示</value>
+  </data>
+  <data name="Cmd_ShowSidebar" xml:space="preserve">
+    <value>サイドバーを表示</value>
+  </data>
+  <data name="Cmd_ChangeIcon" xml:space="preserve">
+    <value>アイコンの変更…</value>
+  </data>
+  <data name="Cmd_EditTheme" xml:space="preserve">
+    <value>テーマの編集…</value>
+  </data>
+  <data name="Cmd_ProjectSettings" xml:space="preserve">
+    <value>プロジェクトの設定…</value>
+  </data>
+  <data name="Cmd_NewModule" xml:space="preserve">
+    <value>新しいモジュール…</value>
+  </data>
+  <data name="Cmd_ExportProject" xml:space="preserve">
+    <value>プロジェクトのエクスポート…</value>
+  </data>
+  <data name="Cmd_ArchivedWorkItems" xml:space="preserve">
+    <value>アーカイブ済みの作業項目…</value>
+  </data>
+  <data name="Cmd_ManageProjects" xml:space="preserve">
+    <value>プロジェクトの管理…</value>
+  </data>
+  <data name="Cmd_ArchiveProject" xml:space="preserve">
+    <value>プロジェクトをアーカイブ</value>
+  </data>
+  <data name="Cmd_DeleteProject" xml:space="preserve">
+    <value>プロジェクトの削除…</value>
+  </data>
+  <data name="Cmd_AddLink" xml:space="preserve">
+    <value>リンクの追加…</value>
+  </data>
+  <data name="Cmd_MoveNextLane" xml:space="preserve">
+    <value>次のレーンへ移動</value>
+  </data>
+  <data name="Cmd_MovePreviousLane" xml:space="preserve">
+    <value>前のレーンへ移動</value>
+  </data>
+  <data name="Cmd_MarkDone" xml:space="preserve">
+    <value>完了にする</value>
+  </data>
+  <data name="Cmd_ReleaseFromAgent" xml:space="preserve">
+    <value>エージェントの担当を解除</value>
+  </data>
+  <data name="Cmd_ArchiveTask" xml:space="preserve">
+    <value>タスクをアーカイブ</value>
+  </data>
+  <data name="Cmd_DeleteTask" xml:space="preserve">
+    <value>タスクの削除…</value>
+  </data>
+  <data name="Cmd_KeyboardShortcuts" xml:space="preserve">
+    <value>キーボード ショートカット…</value>
+  </data>
+  <data name="Cmd_AgentGuide" xml:space="preserve">
+    <value>エージェントと openboard コマンド…</value>
+  </data>
+  <data name="Cmd_About" xml:space="preserve">
+    <value>OpenBoard について</value>
+  </data>
+  <data name="Palette_EditThemeOf" xml:space="preserve">
+    <value>{0}のテーマの編集…</value>
+  </data>
+  <data name="Palette_ChangeIconOf" xml:space="preserve">
+    <value>{0}のアイコンの変更…</value>
+  </data>
+  <data name="Palette_RenameTarget" xml:space="preserve">
+    <value>{0}の名前の変更</value>
+  </data>
+  <data name="Palette_ProjectSettingsFor" xml:space="preserve">
+    <value>{0}のプロジェクト設定…</value>
+  </data>
+  <data name="Palette_NewModuleIn" xml:space="preserve">
+    <value>{0}に新しいモジュール…</value>
+  </data>
+  <data name="Palette_ArchivedIn" xml:space="preserve">
+    <value>{0}のアーカイブ済みの作業項目…</value>
+  </data>
+  <data name="Palette_ArchiveTarget" xml:space="preserve">
+    <value>{0}をアーカイブ</value>
+  </data>
+  <data name="Palette_ShowWorkItemsAs" xml:space="preserve">
+    <value>作業項目を{0}で表示</value>
+  </data>
+  <data name="Palette_SwitchTo" xml:space="preserve">
+    <value>{0}に切り替え</value>
+  </data>
+  <data name="Palette_MarkTaskDone" xml:space="preserve">
+    <value>{0}を完了にする</value>
+  </data>
+  <data name="Palette_UnpinTask" xml:space="preserve">
+    <value>{0}のサイドバーへのピン留めを外す</value>
+  </data>
+  <data name="Palette_PinTask" xml:space="preserve">
+    <value>{0}をサイドバーにピン留め</value>
+  </data>
+  <data name="Palette_DeleteTarget" xml:space="preserve">
+    <value>{0}の削除…</value>
+  </data>
+  <data name="Palette_ReleaseTaskFrom" xml:space="preserve">
+    <value>{0}の{1}による担当を解除</value>
+  </data>
+  <data name="Palette_MoveTaskTo" xml:space="preserve">
+    <value>{0}を{1}へ移動</value>
+  </data>
+  <data name="Palette_SetPriority" xml:space="preserve">
+    <value>{0}の優先度を「{1}」に設定</value>
+  </data>
+  <data name="Search_Prompt" xml:space="preserve">
+    <value>検索またはコマンドを実行</value>
+  </data>
+  <data name="Search_ShortPrompt" xml:space="preserve">
+    <value>検索</value>
+  </data>
+  <data name="Search_AccessibleName" xml:space="preserve">
+    <value>検索とコマンド</value>
+  </data>
+  <data name="Search_HintMove" xml:space="preserve">
+    <value>↑ ↓  移動</value>
+  </data>
+  <data name="Search_HintOpen" xml:space="preserve">
+    <value>Enter  開く</value>
+  </data>
+  <data name="Search_HintClose" xml:space="preserve">
+    <value>Esc  閉じる</value>
+  </data>
+  <data name="Search_HintScope" xml:space="preserve">
+    <value>すべてのプロジェクトを検索 · コマンドを実行</value>
+  </data>
+  <data name="Search_TypeToSearch" xml:space="preserve">
+    <value>入力して検索します。</value>
+  </data>
+  <data name="Search_NoMatches" xml:space="preserve">
+    <value>「{0}」に一致する結果はありません。</value>
+  </data>
+  <data name="Search_SectionProjects" xml:space="preserve">
+    <value>プロジェクト</value>
+  </data>
+  <data name="Search_SectionTasks" xml:space="preserve">
+    <value>作業項目</value>
+  </data>
+  <data name="Search_SectionModules" xml:space="preserve">
+    <value>モジュール</value>
+  </data>
+  <data name="Search_SectionActions" xml:space="preserve">
+    <value>操作</value>
+  </data>
+  <data name="Search_SectionSettings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="Home_NoProjectsTitle" xml:space="preserve">
+    <value>プロジェクトはまだありません</value>
+  </data>
+  <data name="Home_NoProjectsMessage" xml:space="preserve">
+    <value>プロジェクトを作成して計画を始めるか、「ファイル › インポート」でデータを取り込んでください。</value>
+  </data>
+  <data name="Home_NewProject" xml:space="preserve">
+    <value>新しいプロジェクト</value>
+  </data>
+  <data name="Home_Overdue" xml:space="preserve">
+    <value>期限超過</value>
+  </data>
+  <data name="Home_NothingOverdue" xml:space="preserve">
+    <value>期限を過ぎたものはありません。</value>
+  </data>
+  <data name="Home_DueThisWeek" xml:space="preserve">
+    <value>今週が期限</value>
+  </data>
+  <data name="Home_NothingDueThisWeek" xml:space="preserve">
+    <value>今週が期限のものはありません。</value>
+  </data>
+  <data name="Home_InProgress" xml:space="preserve">
+    <value>進行中</value>
+  </data>
+  <data name="Home_NothingInProgress" xml:space="preserve">
+    <value>進行中のものはありません。</value>
+  </data>
+  <data name="Home_Projects" xml:space="preserve">
+    <value>プロジェクト</value>
+  </data>
+  <data name="Home_OpenCount" xml:space="preserve">
+    <value>未完了 {0} 件</value>
+  </data>
+  <data name="Sidebar_NoProjectsTitle" xml:space="preserve">
+    <value>プロジェクトなし</value>
+  </data>
+  <data name="Sidebar_NoProjectsMessage" xml:space="preserve">
+    <value>プロジェクトはここに1つずつ表示されます。</value>
+  </data>
+  <data name="Sidebar_Pinned" xml:space="preserve">
+    <value>ピン留め</value>
+  </data>
+  <data name="Sidebar_Modules" xml:space="preserve">
+    <value>モジュール</value>
+  </data>
+  <data name="Sidebar_Labels" xml:space="preserve">
+    <value>ラベル</value>
+  </data>
+  <data name="Sidebar_AllProjectsTip" xml:space="preserve">
+    <value>すべてのプロジェクト (Ctrl+P)</value>
+  </data>
+  <data name="Sidebar_NewProjectTip" xml:space="preserve">
+    <value>新しいプロジェクト (Ctrl+Shift+N)</value>
+  </data>
+  <data name="Sidebar_ProjectOptionsTip" xml:space="preserve">
+    <value>プロジェクトのオプション</value>
+  </data>
+  <data name="NewProject_Title" xml:space="preserve">
+    <value>新しいプロジェクト</value>
+  </data>
+  <data name="NewProject_Subtitle" xml:space="preserve">
+    <value>プロジェクトごとに専用のページ、色、タスク ID があります。</value>
+  </data>
+  <data name="NewProject_NamePlaceholder" xml:space="preserve">
+    <value>プロジェクト名</value>
+  </data>
+  <data name="NewProject_KeyHeader" xml:space="preserve">
+    <value>キー</value>
+  </data>
+  <data name="NewProject_KeyPlaceholder" xml:space="preserve">
+    <value>キー</value>
+  </data>
+  <data name="NewProject_KeyHint" xml:space="preserve">
+    <value>タスクは {0} のように表示されます</value>
+  </data>
+  <data name="NewProject_Icon" xml:space="preserve">
+    <value>アイコン</value>
+  </data>
+  <data name="NewProject_Theme" xml:space="preserve">
+    <value>テーマを選択…</value>
+  </data>
+  <data name="NewProject_Create" xml:space="preserve">
+    <value>プロジェクトを作成</value>
+  </data>
+  <data name="ProjectList_FilterPlaceholder" xml:space="preserve">
+    <value>プロジェクトを検索</value>
+  </data>
+  <data name="ProjectList_NoMatches" xml:space="preserve">
+    <value>「{0}」に一致するプロジェクトはありません。</value>
+  </data>
+  <data name="ProjectList_AccessibleName" xml:space="preserve">
+    <value>すべてのプロジェクト</value>
+  </data>
+  <data name="Project_ShowAllItemsTip" xml:space="preserve">
+    <value>すべての作業項目を表示</value>
+  </data>
+  <data name="Project_EditProject" xml:space="preserve">
+    <value>プロジェクトの編集…</value>
+  </data>
+  <data name="Project_AddWorkItem" xml:space="preserve">
+    <value>作業項目を追加</value>
+  </data>
+  <data name="Project_AddWorkItemTip" xml:space="preserve">
+    <value>作業項目を追加 (Ctrl+N)</value>
+  </data>
+  <data name="Project_NewModule" xml:space="preserve">
+    <value>新しいモジュール</value>
+  </data>
+  <data name="Project_EditLabels" xml:space="preserve">
+    <value>ラベルの編集</value>
+  </data>
+  <data name="Project_LayoutTip" xml:space="preserve">
+    <value>レイアウト</value>
+  </data>
+  <data name="Project_FiltersAccessible" xml:space="preserve">
+    <value>フィルター</value>
+  </data>
+  <data name="Project_FilterBy" xml:space="preserve">
+    <value>{0}で絞り込み</value>
+  </data>
+  <data name="Project_FilterTitle" xml:space="preserve">
+    <value>{0}のフィルター</value>
+  </data>
+  <data name="Project_ClearFilter" xml:space="preserve">
+    <value>フィルターをクリア</value>
+  </data>
+  <data name="Project_AnyModule" xml:space="preserve">
+    <value>すべてのモジュール</value>
+  </data>
+  <data name="Project_Display" xml:space="preserve">
+    <value>表示</value>
+  </data>
+  <data name="Project_DisplayTip" xml:space="preserve">
+    <value>表示オプション</value>
+  </data>
+  <data name="Project_BacklogColumn" xml:space="preserve">
+    <value>バックログ列</value>
+  </data>
+  <data name="Project_Density" xml:space="preserve">
+    <value>密度</value>
+  </data>
+  <data name="Project_Swimlanes" xml:space="preserve">
+    <value>スイムレーン</value>
+  </data>
+  <data name="Project_DueDates" xml:space="preserve">
+    <value>期限</value>
+  </data>
+  <data name="Project_Next7Days" xml:space="preserve">
+    <value>今後 7 日間</value>
+  </data>
+  <data name="Project_NothingDue7Days" xml:space="preserve">
+    <value>今後 7 日間に期限を迎えるものはありません。</value>
+  </data>
+  <data name="Project_RecentlyCompleted" xml:space="preserve">
+    <value>最近完了した項目</value>
+  </data>
+  <data name="Project_NoCompletedWork" xml:space="preserve">
+    <value>完了した作業はまだありません。</value>
+  </data>
+  <data name="Project_Progress" xml:space="preserve">
+    <value>進捗</value>
+  </data>
+  <data name="Project_ProgressAccessible" xml:space="preserve">
+    <value>プロジェクトの進捗</value>
+  </data>
+  <data name="Project_InProgressCount" xml:space="preserve">
+    <value>進行中 {0} 件</value>
+  </data>
+  <data name="Project_CompleteRatio" xml:space="preserve">
+    <value>{1} 件中 {0} 件完了</value>
+  </data>
+  <data name="Project_DoneRatio" xml:space="preserve">
+    <value>{1} 件中 {0} 件完了</value>
+  </data>
+  <data name="Project_OpenBoard" xml:space="preserve">
+    <value>ボードを開く</value>
+  </data>
+  <data name="Project_MoreOnBoard" xml:space="preserve">
+    <value>ボードにあと {0} 件</value>
+  </data>
+  <data name="Project_AddWorkItemToLane" xml:space="preserve">
+    <value>{0}に作業項目を追加</value>
+  </data>
+  <data name="Project_WorkItemListAccessible" xml:space="preserve">
+    <value>作業項目の一覧</value>
+  </data>
+  <data name="Project_NoModulesTitle" xml:space="preserve">
+    <value>モジュールはまだありません</value>
+  </data>
+  <data name="Project_NoModulesMessage" xml:space="preserve">
+    <value>モジュールはエピックや機能のように関連する作業をまとめるもので、どこまで進んだかを確認できます。</value>
+  </data>
+  <data name="Project_NoDescription" xml:space="preserve">
+    <value>説明はありません。</value>
+  </data>
+  <data name="Project_ViewOnBoard" xml:space="preserve">
+    <value>ボードで表示</value>
+  </data>
+  <data name="Project_ModulesAccessible" xml:space="preserve">
+    <value>プロジェクトのモジュール</value>
+  </data>
+  <data name="Project_NoLabelsTitle" xml:space="preserve">
+    <value>ラベルはまだありません</value>
+  </data>
+  <data name="Project_NoLabelsMessage" xml:space="preserve">
+    <value>ラベルは「バグ」「デザイン」「ドキュメント」のように、モジュールをまたいで作業を分類します。</value>
+  </data>
+  <data name="Project_AddLabels" xml:space="preserve">
+    <value>ラベルを追加</value>
+  </data>
+  <data name="Project_LabelsAccessible" xml:space="preserve">
+    <value>プロジェクトのラベル</value>
+  </data>
+  <data name="Board_NoMatchingTasks" xml:space="preserve">
+    <value>一致するタスクはありません</value>
+  </data>
+  <data name="Board_DropTasksHere" xml:space="preserve">
+    <value>ここにタスクをドロップ</value>
+  </data>
+  <data name="Board_NewTask" xml:space="preserve">
+    <value>新しいタスク</value>
+  </data>
+  <data name="Board_OlderHidden" xml:space="preserve">
+    <value>古い {0} 件を非表示 · {1}</value>
+  </data>
+  <data name="Board_AddTaskToLane" xml:space="preserve">
+    <value>{0}にタスクを追加</value>
+  </data>
+  <data name="Board_LaneOptions" xml:space="preserve">
+    <value>レーンのオプション</value>
+  </data>
+  <data name="Board_CountsAs" xml:space="preserve">
+    <value>扱う状態</value>
+  </data>
+  <data name="Board_CountsAsLine1" xml:space="preserve">
+    <value>このレーンのタスクは、進捗、ホーム、完了日で</value>
+  </data>
+  <data name="Board_CountsAsLine2" xml:space="preserve">
+    <value>この状態として扱われます。</value>
+  </data>
+  <data name="Board_MoveLaneBackward" xml:space="preserve">
+    <value>左へ移動</value>
+  </data>
+  <data name="Board_MoveLaneForward" xml:space="preserve">
+    <value>右へ移動</value>
+  </data>
+  <data name="Board_DeleteLane" xml:space="preserve">
+    <value>レーンの削除…</value>
+  </data>
+  <data name="Board_LaneNamePlaceholder" xml:space="preserve">
+    <value>レーン名</value>
+  </data>
+  <data name="Board_AddLane" xml:space="preserve">
+    <value>レーンを追加</value>
+  </data>
+  <data name="Board_TaskTitlePlaceholder" xml:space="preserve">
+    <value>タスクのタイトル</value>
+  </data>
+  <data name="Board_ModuleTip" xml:space="preserve">
+    <value>モジュール: {0}</value>
+  </data>
+  <data name="Board_NoModuleGroup" xml:space="preserve">
+    <value>モジュールなし</value>
+  </data>
+  <data name="Board_NoLabelGroup" xml:space="preserve">
+    <value>ラベルなし</value>
+  </data>
+  <data name="Parts_DueDate" xml:space="preserve">
+    <value>期限</value>
+  </data>
+  <data name="Parts_HeldByAgent" xml:space="preserve">
+    <value>{0} が担当中 · {1}</value>
+  </data>
+  <data name="Parts_Module" xml:space="preserve">
+    <value>モジュール</value>
+  </data>
+  <data name="Parts_Blocked" xml:space="preserve">
+    <value>ブロック中</value>
+  </data>
+  <data name="Parts_BlockedTip" xml:space="preserve">
+    <value>未完了の作業項目にブロックされています</value>
+  </data>
+  <data name="Parts_Status" xml:space="preserve">
+    <value>状態</value>
+  </data>
+  <data name="Parts_Priority" xml:space="preserve">
+    <value>優先度</value>
+  </data>
+  <data name="Parts_Type" xml:space="preserve">
+    <value>種類</value>
+  </data>
+  <data name="Parts_Labels" xml:space="preserve">
+    <value>ラベル</value>
+  </data>
+  <data name="Parts_CopyId" xml:space="preserve">
+    <value>ID をコピー</value>
+  </data>
+  <data name="Parts_PinToSidebar" xml:space="preserve">
+    <value>サイドバーにピン留め</value>
+  </data>
+  <data name="Parts_UnpinFromSidebar" xml:space="preserve">
+    <value>サイドバーへのピン留めを外す</value>
+  </data>
+  <data name="Parts_ReleaseFrom" xml:space="preserve">
+    <value>{0} の担当を解除</value>
+  </data>
+  <data name="Parts_Archive" xml:space="preserve">
+    <value>アーカイブ</value>
+  </data>
+  <data name="Panel_AccessibleName" xml:space="preserve">
+    <value>作業項目パネル</value>
+  </data>
+  <data name="Panel_Details" xml:space="preserve">
+    <value>詳細</value>
+  </data>
+  <data name="Panel_History" xml:space="preserve">
+    <value>履歴</value>
+  </data>
+  <data name="Panel_HistoryAccessible" xml:space="preserve">
+    <value>作業項目の履歴</value>
+  </data>
+  <data name="Panel_Notes" xml:space="preserve">
+    <value>メモ</value>
+  </data>
+  <data name="Panel_TitlePlaceholder" xml:space="preserve">
+    <value>タイトル</value>
+  </data>
+  <data name="Panel_NotesPlaceholder" xml:space="preserve">
+    <value>メモを追加…</value>
+  </data>
+  <data name="Panel_NoDueDate" xml:space="preserve">
+    <value>期限なし</value>
+  </data>
+  <data name="Panel_ExpandTip" xml:space="preserve">
+    <value>大きなウィンドウで開く (Ctrl+O)</value>
+  </data>
+  <data name="Panel_CloseTip" xml:space="preserve">
+    <value>閉じる (Esc)</value>
+  </data>
+  <data name="Panel_Agent" xml:space="preserve">
+    <value>エージェント</value>
+  </data>
+  <data name="Panel_Parent" xml:space="preserve">
+    <value>親</value>
+  </data>
+  <data name="Panel_AddLinkTip" xml:space="preserve">
+    <value>リンクの追加… (Ctrl+L)</value>
+  </data>
+  <data name="Panel_Links" xml:space="preserve">
+    <value>リンク</value>
+  </data>
+  <data name="Panel_NoModule" xml:space="preserve">
+    <value>モジュールなし</value>
+  </data>
+  <data name="Panel_Release" xml:space="preserve">
+    <value>担当を解除</value>
+  </data>
+  <data name="Panel_ReleaseTip" xml:space="preserve">
+    <value>{0} から戻して、ほかのエージェントが担当できるようにします</value>
+  </data>
+  <data name="Panel_ManageLabels" xml:space="preserve">
+    <value>ラベルの管理…</value>
+  </data>
+  <data name="Panel_EditLabelsTip" xml:space="preserve">
+    <value>ラベルを追加または削除</value>
+  </data>
+  <data name="Panel_NoLinksYet" xml:space="preserve">
+    <value>リンクはまだありません</value>
+  </data>
+  <data name="Panel_LinkBlocks" xml:space="preserve">
+    <value>ブロック対象</value>
+  </data>
+  <data name="Panel_LinkBlockedBy" xml:space="preserve">
+    <value>ブロック元</value>
+  </data>
+  <data name="Panel_LinkRelatesTo" xml:space="preserve">
+    <value>関連</value>
+  </data>
+  <data name="Panel_LinkEvidence" xml:space="preserve">
+    <value>根拠資料</value>
+  </data>
+  <data name="Panel_RemoveLinkTip" xml:space="preserve">
+    <value>リンクを削除</value>
+  </data>
+  <data name="Panel_Created" xml:space="preserve">
+    <value>作成日時</value>
+  </data>
+  <data name="Panel_Updated" xml:space="preserve">
+    <value>更新日時</value>
+  </data>
+  <data name="Panel_Completed" xml:space="preserve">
+    <value>完了日時</value>
+  </data>
+  <data name="Panel_NoChangesTitle" xml:space="preserve">
+    <value>変更はまだありません</value>
+  </data>
+  <data name="Panel_NoChangesMessage" xml:space="preserve">
+    <value>この作業項目の編集内容はここに表示されます。</value>
+  </data>
+  <data name="Panel_CreatedIn" xml:space="preserve">
+    <value>作成先: {0}</value>
+  </data>
+  <data name="Sheet_NewWorkItem" xml:space="preserve">
+    <value>新しい作業項目</value>
+  </data>
+  <data name="Sheet_DescriptionPlaceholder" xml:space="preserve">
+    <value>説明を追加…</value>
+  </data>
+  <data name="Sheet_CreateMore" xml:space="preserve">
+    <value>続けて作成</value>
+  </data>
+  <data name="Sheet_NoLabelsInProject" xml:space="preserve">
+    <value>このプロジェクトにはラベルがありません</value>
+  </data>
+  <data name="Markdown_CopyCodeTip" xml:space="preserve">
+    <value>コードをコピー</value>
+  </data>
+  <data name="Markdown_DefaultCodeLang" xml:space="preserve">
+    <value>コード</value>
+  </data>
+  <data name="Dialog_ManageProjectsTitle" xml:space="preserve">
+    <value>プロジェクトの管理</value>
+  </data>
+  <data name="Dialog_InSidebar" xml:space="preserve">
+    <value>サイドバーに表示中</value>
+  </data>
+  <data name="Dialog_NoProjects" xml:space="preserve">
+    <value>プロジェクトはありません。</value>
+  </data>
+  <data name="Dialog_MoveUp" xml:space="preserve">
+    <value>上へ移動</value>
+  </data>
+  <data name="Dialog_MoveDown" xml:space="preserve">
+    <value>下へ移動</value>
+  </data>
+  <data name="Dialog_Archived" xml:space="preserve">
+    <value>アーカイブ済み</value>
+  </data>
+  <data name="Dialog_ArchivedProjectsHint" xml:space="preserve">
+    <value>アーカイブしたプロジェクトはここに表示されます。</value>
+  </data>
+  <data name="Dialog_DeleteProjectTitle" xml:space="preserve">
+    <value>「{0}」を削除しますか?</value>
+  </data>
+  <data name="Dialog_DeleteProjectMessage" xml:space="preserve">
+    <value>レーン、ラベル、モジュール、タスクも削除されます。この操作は元に戻せません。</value>
+  </data>
+  <data name="Dialog_DeleteProjectConfirm" xml:space="preserve">
+    <value>プロジェクトを削除</value>
+  </data>
+  <data name="Dialog_ReorderProjectsHint" xml:space="preserve">
+    <value>矢印を使って、サイドバーのプロジェクトの順序を変更します。</value>
+  </data>
+  <data name="Dialog_ArchivedInTitle" xml:space="preserve">
+    <value>{0}のアーカイブ</value>
+  </data>
+  <data name="Dialog_NothingArchivedTitle" xml:space="preserve">
+    <value>アーカイブはありません</value>
+  </data>
+  <data name="Dialog_NothingArchivedMessage" xml:space="preserve">
+    <value>作業項目のメニューからアーカイブできます。復元するまでここに保管されます。</value>
+  </data>
+  <data name="Dialog_DeleteForGoodTip" xml:space="preserve">
+    <value>完全に削除…</value>
+  </data>
+  <data name="Dialog_DeleteTaskTitle" xml:space="preserve">
+    <value>「{0}」を削除しますか?</value>
+  </data>
+  <data name="Dialog_CannotUndo" xml:space="preserve">
+    <value>この操作は元に戻せません。</value>
+  </data>
+  <data name="Dialog_DeleteTaskMessage" xml:space="preserve">
+    <value>この操作は元に戻せません。この確認は「設定 › 一般」でオフにできます。</value>
+  </data>
+  <data name="Dialog_DeleteTaskConfirm" xml:space="preserve">
+    <value>タスクを削除</value>
+  </data>
+  <data name="Dialog_ArchiveAgentsHint" xml:space="preserve">
+    <value>エージェントは削除せずにアーカイブするため、誤って失われることはありません。</value>
+  </data>
+  <data name="Dialog_RenameLaneTitle" xml:space="preserve">
+    <value>レーンの名前の変更</value>
+  </data>
+  <data name="Dialog_DeleteLaneTitle" xml:space="preserve">
+    <value>「{0}」レーンを削除しますか?</value>
+  </data>
+  <data name="Dialog_DeleteLaneMessage" xml:space="preserve">
+    <value>このレーンのタスクは「{0}」へ移動します。</value>
+  </data>
+  <data name="Dialog_DeleteLaneConfirm" xml:space="preserve">
+    <value>レーンを削除</value>
+  </data>
+  <data name="Dialog_NewModuleTitle" xml:space="preserve">
+    <value>新しいモジュール</value>
+  </data>
+  <data name="Dialog_EditModuleTitle" xml:space="preserve">
+    <value>モジュールの編集</value>
+  </data>
+  <data name="Dialog_ModuleNamePlaceholder" xml:space="preserve">
+    <value>オンボーディング</value>
+  </data>
+  <data name="Dialog_ModuleDescPlaceholder" xml:space="preserve">
+    <value>このモジュールで実現すること</value>
+  </data>
+  <data name="Dialog_AddLinkTitle" xml:space="preserve">
+    <value>{0}にリンクを追加</value>
+  </data>
+  <data name="Dialog_LinkKindBlocks" xml:space="preserve">
+    <value>ブロック (この項目が別の項目をブロック)</value>
+  </data>
+  <data name="Dialog_LinkKindRelates" xml:space="preserve">
+    <value>関連 (別の作業項目)</value>
+  </data>
+  <data name="Dialog_LinkKindEvidence" xml:space="preserve">
+    <value>根拠資料 (URL またはファイル パス)</value>
+  </data>
+  <data name="Dialog_ChooseWorkItem" xml:space="preserve">
+    <value>作業項目を選択</value>
+  </data>
+  <data name="Dialog_EvidencePlaceholder" xml:space="preserve">
+    <value>https://… または C:\path\to\file</value>
+  </data>
+  <data name="Transfer_ImportQuestionTitle" xml:space="preserve">
+    <value>「{0}」をインポートしますか?</value>
+  </data>
+  <data name="Transfer_ImportQuestionBody" xml:space="preserve">
+    <value>「結合」はファイルのプロジェクトとタスクを追加し、既存のものは更新します。「すべて置き換え」は現在のデータを削除してから取り込みます。</value>
+  </data>
+  <data name="Transfer_Merge" xml:space="preserve">
+    <value>結合</value>
+  </data>
+  <data name="Transfer_ReplaceAll" xml:space="preserve">
+    <value>すべて置き換え</value>
+  </data>
+  <data name="Transfer_ImportCompleteTitle" xml:space="preserve">
+    <value>インポートが完了しました</value>
+  </data>
+  <data name="Transfer_ImportCompleteBody" xml:space="preserve">
+    <value>{0}と{1}をインポートしました。</value>
+  </data>
+  <data name="Help_AboutTitle" xml:space="preserve">
+    <value>OpenBoard について</value>
+  </data>
+  <data name="Help_AboutBody" xml:space="preserve">
+    <value>バージョン {0}
+
+ローカルで動くプロジェクト管理アプリです。データの保存先:
+{1}</value>
+  </data>
+  <data name="Help_AgentsTitle" xml:space="preserve">
+    <value>エージェントと openboard コマンド</value>
+  </data>
+  <data name="Help_AgentsBody" xml:space="preserve">
+    <value>OpenBoard にはアプリとともに openboard コマンドが付属しています。エージェントは、このコマンドか MCP サーバーを使って作業項目を読み取り、変更します:
+
+{0}
+
+「設定 › 一般 ›『openboard を PATH に追加』」をオンにすると、どのターミナルからも使用できます。変更はすべて1秒以内にアプリに反映され、各編集は作業項目の履歴に残ります。</value>
+  </data>
+  <data name="Help_ShortcutsTitle" xml:space="preserve">
+    <value>キーボード ショートカット</value>
+  </data>
+  <data name="ProjectSettings_Title" xml:space="preserve">
+    <value>プロジェクトの設定</value>
+  </data>
+  <data name="ProjectSettings_KeyTip" xml:space="preserve">
+    <value>英字で始まる 1～5 文字の英数字</value>
+  </data>
+  <data name="ProjectSettings_DescPlaceholder" xml:space="preserve">
+    <value>このプロジェクトの目的</value>
+  </data>
+  <data name="ProjectSettings_NewLabelPlaceholder" xml:space="preserve">
+    <value>新しいラベル</value>
+  </data>
+  <data name="ProjectSettings_DeleteLabelTip" xml:space="preserve">
+    <value>ラベルを削除</value>
+  </data>
+  <data name="ProjectSettings_SectionIcon" xml:space="preserve">
+    <value>アイコン</value>
+  </data>
+  <data name="ProjectSettings_SectionTheme" xml:space="preserve">
+    <value>テーマ</value>
+  </data>
+  <data name="ProjectSettings_SectionLabels" xml:space="preserve">
+    <value>ラベル</value>
+  </data>
+  <data name="ProjectSettings_ThemeHint" xml:space="preserve">
+    <value>サイドバーの横に開き、色、ライト/ダーク、濃さ、粒子をその場で確認しながら変更できます。</value>
+  </data>
+  <data name="ProjectSettings_LabelColorTip" xml:space="preserve">
+    <value>ラベルの色</value>
+  </data>
+  <data name="IconPicker_AccessibleName" xml:space="preserve">
+    <value>プロジェクトのアイコン選択</value>
+  </data>
+  <data name="IconPicker_EmojiTab" xml:space="preserve">
+    <value>絵文字</value>
+  </data>
+  <data name="IconPicker_IconTab" xml:space="preserve">
+    <value>アイコン</value>
+  </data>
+  <data name="IconPicker_RemoveTip" xml:space="preserve">
+    <value>アイコンを削除</value>
+  </data>
+  <data name="ThemeEditor_AccessibleName" xml:space="preserve">
+    <value>プロジェクトのテーマ</value>
+  </data>
+  <data name="ThemeEditor_FieldAccessible" xml:space="preserve">
+    <value>カラー フィールド。左右キーで色相、上下キーで彩度を変更します。</value>
+  </data>
+  <data name="ThemeEditor_RemoveColorTip" xml:space="preserve">
+    <value>選択中の色を削除</value>
+  </data>
+  <data name="ThemeEditor_AddColorTip" xml:space="preserve">
+    <value>色を追加</value>
+  </data>
+  <data name="ThemeEditor_ModeAutoTip" xml:space="preserve">
+    <value>システム設定に合わせる</value>
+  </data>
+  <data name="ThemeEditor_ModeLightTip" xml:space="preserve">
+    <value>ライト サイドバー</value>
+  </data>
+  <data name="ThemeEditor_ModeDarkTip" xml:space="preserve">
+    <value>ダーク サイドバー</value>
+  </data>
+  <data name="ThemeEditor_PrevPaletteTip" xml:space="preserve">
+    <value>前のパレット</value>
+  </data>
+  <data name="ThemeEditor_NextPaletteTip" xml:space="preserve">
+    <value>次のパレット</value>
+  </data>
+  <data name="ThemeEditor_NoColorTip" xml:space="preserve">
+    <value>色なし</value>
+  </data>
+  <data name="ThemeEditor_IntensityTip" xml:space="preserve">
+    <value>色合いの濃さ</value>
+  </data>
+  <data name="ThemeEditor_TintOff" xml:space="preserve">
+    <value>色合い · オフ</value>
+  </data>
+  <data name="ThemeEditor_TintPercent" xml:space="preserve">
+    <value>色合い · {0}%</value>
+  </data>
+  <data name="ThemeEditor_GrainTip" xml:space="preserve">
+    <value>粒子の質感</value>
+  </data>
+  <data name="ThemeEditor_GrainOff" xml:space="preserve">
+    <value>粒子</value>
+  </data>
+  <data name="ThemeEditor_GrainPercent" xml:space="preserve">
+    <value>粒子 · {0}%</value>
+  </data>
+  <data name="Settings_WindowTitle" xml:space="preserve">
+    <value>OpenBoard の設定</value>
+  </data>
+  <data name="Settings_Caption" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="Settings_SearchPlaceholder" xml:space="preserve">
+    <value>設定を検索</value>
+  </data>
+  <data name="Settings_SearchResults" xml:space="preserve">
+    <value>検索結果</value>
+  </data>
+  <data name="Settings_NoResults" xml:space="preserve">
+    <value>「{0}」に一致する設定はありません。</value>
+  </data>
+  <data name="Settings_PaneTitleFormat" xml:space="preserve">
+    <value>{0}の設定</value>
+  </data>
+  <data name="Settings_Pixels" xml:space="preserve">
+    <value>{0} px</value>
+  </data>
+  <data name="Settings_Tab_General" xml:space="preserve">
+    <value>一般</value>
+  </data>
+  <data name="Settings_Tab_Appearance" xml:space="preserve">
+    <value>外観</value>
+  </data>
+  <data name="Settings_Tab_Sidebar" xml:space="preserve">
+    <value>サイドバー</value>
+  </data>
+  <data name="Settings_Tab_Board" xml:space="preserve">
+    <value>ボード</value>
+  </data>
+  <data name="Settings_Tab_Data" xml:space="preserve">
+    <value>データ</value>
+  </data>
+  <data name="Settings_Tab_Icon" xml:space="preserve">
+    <value>アイコン</value>
+  </data>
+  <data name="Settings_Tab_Connectors" xml:space="preserve">
+    <value>コネクタ</value>
+  </data>
+  <data name="Settings_Section_Agents" xml:space="preserve">
+    <value>エージェント</value>
+  </data>
+  <data name="Settings_Section_PageFrame" xml:space="preserve">
+    <value>ページの枠</value>
+  </data>
+  <data name="Settings_Section_ShowOnCards" xml:space="preserve">
+    <value>カードに表示</value>
+  </data>
+  <data name="Settings_Section_Lanes" xml:space="preserve">
+    <value>レーン</value>
+  </data>
+  <data name="Settings_Section_Backups" xml:space="preserve">
+    <value>バックアップ</value>
+  </data>
+  <data name="Settings_Section_MoveData" xml:space="preserve">
+    <value>データの移行</value>
+  </data>
+  <data name="Settings_Section_AppIcon" xml:space="preserve">
+    <value>アプリのアイコン</value>
+  </data>
+  <data name="Setting_Language" xml:space="preserve">
+    <value>言語</value>
+  </data>
+  <data name="Setting_Language_Desc" xml:space="preserve">
+    <value>メニュー、ラベル、レイアウトの方向を Windows に合わせるか、言語を選択します。</value>
+  </data>
+  <data name="Setting_Language_System" xml:space="preserve">
+    <value>システムの既定</value>
+  </data>
+  <data name="Setting_LaunchPage" xml:space="preserve">
+    <value>起動時に開く画面</value>
+  </data>
+  <data name="Setting_NewTaskPosition" xml:space="preserve">
+    <value>新しいタスクの追加先</value>
+  </data>
+  <data name="Setting_ConfirmDeletes" xml:space="preserve">
+    <value>タスクを削除する前に確認する</value>
+  </data>
+  <data name="Setting_CommandPath" xml:space="preserve">
+    <value>openboard を PATH に追加</value>
+  </data>
+  <data name="Setting_CommandPath_Desc" xml:space="preserve">
+    <value>エージェントやターミナルから openboard コマンドとその MCP サーバー (openboard mcp) を実行できるようにします。フォルダー: {0}</value>
+  </data>
+  <data name="Setting_CopyMcpCommand" xml:space="preserve">
+    <value>MCP コマンドをコピー</value>
+  </data>
+  <data name="Setting_CopyMcpCommand_Desc" xml:space="preserve">
+    <value>Windows または WSL から Claude Code を OpenBoard の MCP サーバーに接続するコマンドをコピーします。</value>
+  </data>
+  <data name="Setting_Appearance" xml:space="preserve">
+    <value>アプリのテーマ</value>
+  </data>
+  <data name="Setting_Appearance_Desc" xml:space="preserve">
+    <value>ライト、ダーク、または Windows と同じ。</value>
+  </data>
+  <data name="Setting_Accent" xml:space="preserve">
+    <value>アクセント カラー</value>
+  </data>
+  <data name="Setting_Accent_Desc" xml:space="preserve">
+    <value>ボタンと選択の強調表示の色を選びます。最初の色見本は Windows の設定に従います。</value>
+  </data>
+  <data name="Setting_Density" xml:space="preserve">
+    <value>カードの密度</value>
+  </data>
+  <data name="Setting_Density_DescProject" xml:space="preserve">
+    <value>{0}のボードのカードの間隔です。</value>
+  </data>
+  <data name="Setting_Density_DescDefault" xml:space="preserve">
+    <value>ボードのカードの間隔です。</value>
+  </data>
+  <data name="Setting_TintedOverlays" xml:space="preserve">
+    <value>検索とメニューに色合いを付ける</value>
+  </data>
+  <data name="Setting_TintedOverlays_Desc" xml:space="preserve">
+    <value>検索パレットとメニューの試験的な外観です。</value>
+  </data>
+  <data name="Setting_PageFrame" xml:space="preserve">
+    <value>ページの周りの枠</value>
+  </data>
+  <data name="Setting_PageFrame_Desc" xml:space="preserve">
+    <value>ページは角の丸いカードに表示され、その周りにプロジェクトのテーマが表示されます。Ctrl+Alt+F でオン/オフを切り替えます。</value>
+  </data>
+  <data name="Setting_PageFrameWidth" xml:space="preserve">
+    <value>枠の幅</value>
+  </data>
+  <data name="Setting_PageCornerRadius" xml:space="preserve">
+    <value>ページの角</value>
+  </data>
+  <data name="Setting_PageFrameInFullScreen" xml:space="preserve">
+    <value>全画面表示のとき</value>
+  </data>
+  <data name="Setting_SidebarAutoHides" xml:space="preserve">
+    <value>左端をポイントしたときに非表示のサイドバーを表示する</value>
+  </data>
+  <data name="Setting_ThemeTint" xml:space="preserve">
+    <value>プロジェクトのテーマ</value>
+  </data>
+  <data name="Setting_ThemeTint_Desc" xml:space="preserve">
+    <value>プロジェクトの色を表示する場所です。</value>
+  </data>
+  <data name="Setting_SwipeBetweenProjects" xml:space="preserve">
+    <value>スクロールでプロジェクトを切り替える</value>
+  </data>
+  <data name="Setting_SwipeBetweenProjects_Desc" xml:space="preserve">
+    <value>Shift キーを押しながらスクロールするか、高精度タッチパッドでサイドバー上を横にスワイプします。</value>
+  </data>
+  <data name="Setting_SidebarShowsPlanning" xml:space="preserve">
+    <value>モジュールとラベルを表示</value>
+  </data>
+  <data name="Setting_SidebarFootnote" xml:space="preserve">
+    <value>各プロジェクトには、プロジェクトの設定で固有の色、グラデーション、濃さ、粒子を指定できます。タスクとモジュールはメニューからプロジェクトのページにピン留めでき、セクションのタイトルをクリックすると折りたためます。切り替えるには、サイドバー下部のプロジェクトのドットをクリックするか、Ctrl+Alt+← または Ctrl+Alt+→、Alt+1～Alt+9 を押します。</value>
+  </data>
+  <data name="Setting_BoardScopeFootnote" xml:space="preserve">
+    <value>これらのボードのオプションは{0}に適用されます。</value>
+  </data>
+  <data name="Setting_CardStyle" xml:space="preserve">
+    <value>カード</value>
+  </data>
+  <data name="Setting_CardStyle_Desc" xml:space="preserve">
+    <value>アクリルのカードでは、ボード越しにプロジェクトのテーマが透けて見えます。</value>
+  </data>
+  <data name="Setting_ShowTaskId" xml:space="preserve">
+    <value>種類と ID</value>
+  </data>
+  <data name="Setting_ShowPriority" xml:space="preserve">
+    <value>優先度</value>
+  </data>
+  <data name="Setting_ShowLabels" xml:space="preserve">
+    <value>ラベル</value>
+  </data>
+  <data name="Setting_ShowDueDate" xml:space="preserve">
+    <value>期限</value>
+  </data>
+  <data name="Setting_ShowModule" xml:space="preserve">
+    <value>モジュール</value>
+  </data>
+  <data name="Setting_ShowBacklogColumn" xml:space="preserve">
+    <value>カンバンの最初の列にバックログを表示する</value>
+  </data>
+  <data name="Setting_DoneDisplay" xml:space="preserve">
+    <value>完了レーン</value>
+  </data>
+  <data name="Setting_DoneDisplay_Desc" xml:space="preserve">
+    <value>完了レーンを細い帯に折りたたむか、ボードとリストで非表示にします。</value>
+  </data>
+  <data name="Setting_DoneWindow" xml:space="preserve">
+    <value>完了レーンに表示する範囲</value>
+  </data>
+  <data name="Opt_DoneDisplay_Expanded" xml:space="preserve">
+    <value>展開</value>
+  </data>
+  <data name="Opt_DoneDisplay_Collapsed" xml:space="preserve">
+    <value>折りたたみ</value>
+  </data>
+  <data name="Opt_DoneDisplay_Hidden" xml:space="preserve">
+    <value>非表示</value>
+  </data>
+  <data name="Cmd_CollapseDoneLanes" xml:space="preserve">
+    <value>完了レーンを折りたたむ</value>
+  </data>
+  <data name="Cmd_ExpandDoneLanes" xml:space="preserve">
+    <value>完了レーンを展開</value>
+  </data>
+  <data name="Cmd_HideDoneLanes" xml:space="preserve">
+    <value>完了レーンを非表示</value>
+  </data>
+  <data name="Cmd_ShowDoneLanes" xml:space="preserve">
+    <value>完了レーンを表示</value>
+  </data>
+  <data name="Board_CollapseLaneTip" xml:space="preserve">
+    <value>{0}を折りたたむ (Ctrl+Shift+D)</value>
+  </data>
+  <data name="Board_BrowseHiddenDoneTip" xml:space="preserve">
+    <value>非表示の完了項目を見る ({0})</value>
+  </data>
+  <data name="Board_HiddenDoneAccessible" xml:space="preserve">
+    <value>非表示の完了項目 ({0})</value>
+  </data>
+  <data name="Board_NoMatchingDone" xml:space="preserve">
+    <value>一致する完了項目はありません。</value>
+  </data>
+  <data name="Board_NoCompletedYet" xml:space="preserve">
+    <value>完了した項目はまだありません。</value>
+  </data>
+  <data name="Board_Expand" xml:space="preserve">
+    <value>展開</value>
+  </data>
+  <data name="Board_CollapseToRail" xml:space="preserve">
+    <value>帯に折りたたむ</value>
+  </data>
+  <data name="Board_Hide" xml:space="preserve">
+    <value>非表示</value>
+  </data>
+  <data name="Board_DoneCount" xml:space="preserve">
+    <value>完了 ({0})</value>
+  </data>
+  <data name="Board_SettledDoneAccessible" xml:space="preserve">
+    <value>以前に完了した項目</value>
+  </data>
+  <data name="Setting_DoneWindow_Desc" xml:space="preserve">
+    <value>古い完了タスクはデータとエクスポートに残り、ボードで非表示になるだけです。</value>
+  </data>
+  <data name="Setting_DataFile" xml:space="preserve">
+    <value>データ ファイル</value>
+  </data>
+  <data name="Setting_ShowInExplorer" xml:space="preserve">
+    <value>エクスプローラーで表示</value>
+  </data>
+  <data name="Setting_AutomaticBackups" xml:space="preserve">
+    <value>毎日自動でバックアップする</value>
+  </data>
+  <data name="Setting_AutomaticBackups_Desc" xml:space="preserve">
+    <value>バックアップは JSON エクスポートとして、データと同じ場所に保存されます。最新の {0} 件が保持されます。</value>
+  </data>
+  <data name="Setting_LastBackup" xml:space="preserve">
+    <value>前回のバックアップ</value>
+  </data>
+  <data name="Setting_Never" xml:space="preserve">
+    <value>なし</value>
+  </data>
+  <data name="Setting_ShowBackups" xml:space="preserve">
+    <value>バックアップを表示</value>
+  </data>
+  <data name="Setting_BackUpNow" xml:space="preserve">
+    <value>今すぐバックアップ</value>
+  </data>
+  <data name="Setting_Transfer" xml:space="preserve">
+    <value>インポートまたはエクスポート</value>
+  </data>
+  <data name="Setting_Transfer_Desc" xml:space="preserve">
+    <value>データを別のコンピューターに移したり、任意の場所にコピーを保存したりできます。ファイルは Mac アプリが読み込むものと同じ JSON です。</value>
+  </data>
+  <data name="Setting_AppIconLook" xml:space="preserve">
+    <value>見た目</value>
+  </data>
+  <data name="Setting_AppIconLook_Desc" xml:space="preserve">
+    <value>白または黒のタイル。ライト モードでもダーク モードでも見た目は変わりません。</value>
+  </data>
+  <data name="Setting_AppIcon" xml:space="preserve">
+    <value>アプリのアイコン</value>
+  </data>
+  <data name="Setting_AppIconFootnote" xml:space="preserve">
+    <value>タイトル バーと Alt+Tab はすぐに更新されます。スタート メニューとタスク バーに新しいアイコンが表示されるまでには、時間がかかる場合があります。</value>
+  </data>
+  <data name="Opt_Appearance_System" xml:space="preserve">
+    <value>システム設定を使用する</value>
+  </data>
+  <data name="Opt_Appearance_Light" xml:space="preserve">
+    <value>ライト</value>
+  </data>
+  <data name="Opt_Appearance_Dark" xml:space="preserve">
+    <value>ダーク</value>
+  </data>
+  <data name="Opt_Accent_System" xml:space="preserve">
+    <value>Windows のアクセント カラー</value>
+  </data>
+  <data name="Opt_Density_Comfortable" xml:space="preserve">
+    <value>標準</value>
+  </data>
+  <data name="Opt_Density_Compact" xml:space="preserve">
+    <value>コンパクト</value>
+  </data>
+  <data name="Opt_DoneWindow_Week" xml:space="preserve">
+    <value>過去 7 日間</value>
+  </data>
+  <data name="Opt_DoneWindow_Month" xml:space="preserve">
+    <value>過去 30 日間</value>
+  </data>
+  <data name="Opt_DoneWindow_All" xml:space="preserve">
+    <value>すべてのタスク</value>
+  </data>
+  <data name="Opt_Swimlane_None" xml:space="preserve">
+    <value>なし</value>
+  </data>
+  <data name="Opt_Swimlane_Module" xml:space="preserve">
+    <value>モジュール</value>
+  </data>
+  <data name="Opt_Swimlane_Priority" xml:space="preserve">
+    <value>優先度</value>
+  </data>
+  <data name="Opt_Swimlane_Label" xml:space="preserve">
+    <value>ラベル</value>
+  </data>
+  <data name="Opt_Launch_Home" xml:space="preserve">
+    <value>ホーム</value>
+  </data>
+  <data name="Opt_Launch_LastProject" xml:space="preserve">
+    <value>最後に表示したプロジェクト</value>
+  </data>
+  <data name="Opt_Layout_Kanban" xml:space="preserve">
+    <value>カンバン</value>
+  </data>
+  <data name="Opt_Layout_List" xml:space="preserve">
+    <value>リスト</value>
+  </data>
+  <data name="Opt_CardStyle_Solid" xml:space="preserve">
+    <value>単色</value>
+  </data>
+  <data name="Opt_CardStyle_Glass" xml:space="preserve">
+    <value>アクリル</value>
+  </data>
+  <data name="Opt_FullScreen_Keep" xml:space="preserve">
+    <value>枠を表示したままにする</value>
+  </data>
+  <data name="Opt_FullScreen_Hide" xml:space="preserve">
+    <value>枠を非表示にする</value>
+  </data>
+  <data name="Opt_NewTaskPos_Top" xml:space="preserve">
+    <value>レーンの先頭</value>
+  </data>
+  <data name="Opt_NewTaskPos_Bottom" xml:space="preserve">
+    <value>レーンの末尾</value>
+  </data>
+  <data name="Opt_ThemeTint_Window" xml:space="preserve">
+    <value>サイドバーとウィンドウ</value>
+  </data>
+  <data name="Opt_ThemeTint_Sidebar" xml:space="preserve">
+    <value>サイドバーのみ</value>
+  </data>
+  <data name="Opt_ThemeTint_Off" xml:space="preserve">
+    <value>オフ</value>
+  </data>
+  <data name="Opt_IconStyle_Columns" xml:space="preserve">
+    <value>列</value>
+  </data>
+  <data name="Opt_IconStyle_Roadmap" xml:space="preserve">
+    <value>ロードマップ</value>
+  </data>
+  <data name="Opt_IconStyle_Checkmark" xml:space="preserve">
+    <value>チェックマーク</value>
+  </data>
+  <data name="Opt_IconStyle_Stack" xml:space="preserve">
+    <value>スタック</value>
+  </data>
+  <data name="Opt_IconStyle_Cycle" xml:space="preserve">
+    <value>サイクル</value>
+  </data>
+  <data name="Opt_IconStyle_Forward" xml:space="preserve">
+    <value>前進</value>
+  </data>
+  <data name="Opt_IconStyle_Modules" xml:space="preserve">
+    <value>モジュール</value>
+  </data>
+  <data name="Opt_IconStyle_Progress" xml:space="preserve">
+    <value>進捗</value>
+  </data>
+  <data name="Opt_IconStyle_Checklist" xml:space="preserve">
+    <value>チェックリスト</value>
+  </data>
+  <data name="Opt_IconStyle_Focus" xml:space="preserve">
+    <value>フォーカス</value>
+  </data>
+  <data name="Board_AccessibleName" xml:space="preserve">
+    <value>カンバン ボード</value>
+    <comment>Screen reader name of the board.</comment>
+  </data>
+  <data name="Board_NewTaskTip" xml:space="preserve">
+    <value>新しいタスク · Shift を押しながらクリックで詳細入力</value>
+    <comment>Tooltip on a lane's add button.</comment>
+  </data>
+  <data name="Board_NewTaskWithDetails" xml:space="preserve">
+    <value>詳細を指定して新しいタスク…</value>
+    <comment>Lane menu item; opens the full sheet.</comment>
+  </data>
+  <data name="Board_ShowMore" xml:space="preserve">
+    <value>さらに表示 (残り {0} 件)</value>
+    <comment>{0}: number of cards not shown.</comment>
+  </data>
+  <data name="Board_ExpandLaneTip" xml:space="preserve">
+    <value>{0}を展開 ({1})</value>
+    <comment>{0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Board_ExpandDoneLaneTip" xml:space="preserve">
+    <value>{0}を展開 ({1}) — ここにタスクをドロップすると完了になります</value>
+    <comment>{0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Board_ExpandDoneCellTip" xml:space="preserve">
+    <value>{0}を展開 ({2}の{1}) — ここにタスクをドロップすると完了になります</value>
+    <comment>{0}: lane name, {1}: number of tasks, {2}: swimlane name.</comment>
+  </data>
+  <data name="Board_CollapsedLaneName" xml:space="preserve">
+    <value>{0} (折りたたみ中、{1})</value>
+    <comment>Screen reader name of a collapsed lane. {0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Cmd_AttachFile" xml:space="preserve">
+    <value>ファイルを添付…</value>
+    <comment>Task menu item.</comment>
+  </data>
+  <data name="Cmd_AttachImage" xml:space="preserve">
+    <value>ローカルの画像を添付…</value>
+    <comment>Task menu item.</comment>
+  </data>
+  <data name="Cmd_GitRepository" xml:space="preserve">
+    <value>Git リポジトリ…</value>
+    <comment>Project menu item.</comment>
+  </data>
+  <data name="Count_AttachedFile_Zero" xml:space="preserve">
+    <value>添付ファイルなし</value>
+    <comment>Plural form for 0.</comment>
+  </data>
+  <data name="Count_AttachedFile_One" xml:space="preserve">
+    <value>添付ファイル {0} 件</value>
+    <comment>Plural form for 1.</comment>
+  </data>
+  <data name="Count_AttachedFile_Two" xml:space="preserve">
+    <value>添付ファイル {0} 件</value>
+    <comment>Plural form for 2.</comment>
+  </data>
+  <data name="Count_AttachedFile_Few" xml:space="preserve">
+    <value>添付ファイル {0} 件</value>
+    <comment>Plural form for 3 to 10 in Arabic.</comment>
+  </data>
+  <data name="Count_AttachedFile_Many" xml:space="preserve">
+    <value>添付ファイル {0} 件</value>
+    <comment>Plural form for 11 to 99 in Arabic.</comment>
+  </data>
+  <data name="Count_AttachedFile_Other" xml:space="preserve">
+    <value>添付ファイル {0} 件</value>
+    <comment>Plural form for other counts.</comment>
+  </data>
+  <data name="Transfer_MissingAttachments" xml:space="preserve">
+    <value>{0}が見つかりませんでした。</value>
+    <comment>After an import. {0}: a count, like "3 attached files".</comment>
+  </data>
+  <data name="Dialog_DeleteModuleTitle" xml:space="preserve">
+    <value>「{0}」を削除しますか?</value>
+    <comment>{0}: module name.</comment>
+  </data>
+  <data name="Dialog_DeleteModuleBody" xml:space="preserve">
+    <value>タスクはこのモジュールが外れた状態でプロジェクトに残ります。この操作は元に戻せません。</value>
+    <comment>Body of the module delete confirmation.</comment>
+  </data>
+  <data name="Dialog_DeleteModuleButton" xml:space="preserve">
+    <value>モジュールを削除</value>
+    <comment>Button in the module delete confirmation.</comment>
+  </data>
+  <data name="Dialog_UnsavedTitle" xml:space="preserve">
+    <value>未保存の変更</value>
+    <comment>Title when closing a sheet with edits.</comment>
+  </data>
+  <data name="Dialog_UnsavedBody" xml:space="preserve">
+    <value>閉じる前に変更を保存しますか?</value>
+    <comment>Body when closing a sheet with edits.</comment>
+  </data>
+  <data name="Dialog_Discard" xml:space="preserve">
+    <value>破棄</value>
+    <comment>Button that drops unsaved edits.</comment>
+  </data>
+  <data name="Git_WorkingTree" xml:space="preserve">
+    <value>ローカル作業ツリー</value>
+    <comment>Header of the repository path field.</comment>
+  </data>
+  <data name="Git_RepositoryTitle" xml:space="preserve">
+    <value>{0}の Git リポジトリ</value>
+    <comment>{0}: project name.</comment>
+  </data>
+  <data name="Git_RepositoryHint" xml:space="preserve">
+    <value>空欄にするとリンクを解除します。このパスはこのコンピューターにのみ保存されます。</value>
+    <comment>Under the repository path field.</comment>
+  </data>
+  <data name="Git_LinkCommit" xml:space="preserve">
+    <value>コミットをリンク…</value>
+    <comment>Button when a task has no commit.</comment>
+  </data>
+  <data name="Git_ChangeCommit" xml:space="preserve">
+    <value>変更…</value>
+    <comment>Button when a task has a commit.</comment>
+  </data>
+  <data name="Git_Commit" xml:space="preserve">
+    <value>Git コミット</value>
+    <comment>Heading in the task panel.</comment>
+  </data>
+  <data name="Git_CopyCommit" xml:space="preserve">
+    <value>完全なコミット ID をコピー</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Git_CommitId" xml:space="preserve">
+    <value>コミット ID</value>
+    <comment>Header of the commit field.</comment>
+  </data>
+  <data name="Git_CommitPlaceholder" xml:space="preserve">
+    <value>短縮または完全なハッシュ</value>
+    <comment>Placeholder of the commit field.</comment>
+  </data>
+  <data name="Git_LinkCommitTitle" xml:space="preserve">
+    <value>Git コミットのリンク</value>
+    <comment>Dialog title.</comment>
+  </data>
+  <data name="Git_LinkCommitHint" xml:space="preserve">
+    <value>プロジェクトの「Git リポジトリ」メニューからローカル作業ツリーを選択してください。</value>
+    <comment>Under the commit field.</comment>
+  </data>
+  <data name="Git_Unlink" xml:space="preserve">
+    <value>リンクを解除</value>
+    <comment>Button that removes a task's commit.</comment>
+  </data>
+  <data name="Git_EnterCommit" xml:space="preserve">
+    <value>コミット ID を入力してください。</value>
+    <comment>Error under the commit field.</comment>
+  </data>
+  <data name="Git_OpenOnGitHub" xml:space="preserve">
+    <value>GitHub で開く</value>
+    <comment>Button in the commit details.</comment>
+  </data>
+  <data name="IconPicker_SearchIcons" xml:space="preserve">
+    <value>アイコンを検索</value>
+    <comment>Placeholder.</comment>
+  </data>
+  <data name="IconPicker_NoMatches" xml:space="preserve">
+    <value>一致するアイコンはありません</value>
+    <comment>Shown when a search finds nothing.</comment>
+  </data>
+  <data name="Sidebar_HideTip" xml:space="preserve">
+    <value>サイドバーを非表示 (Ctrl+S)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Sidebar_ShowTip" xml:space="preserve">
+    <value>サイドバーを表示 (Ctrl+S)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Sidebar_Untitled" xml:space="preserve">
+    <value>無題</value>
+    <comment>A project with no name yet.</comment>
+  </data>
+  <data name="Notes_BoldTip" xml:space="preserve">
+    <value>太字 (Ctrl+B)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_ItalicTip" xml:space="preserve">
+    <value>斜体 (Ctrl+I)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Size" xml:space="preserve">
+    <value>サイズ</value>
+    <comment>Toolbar button that sets the text size.</comment>
+  </data>
+  <data name="Notes_SizeTip" xml:space="preserve">
+    <value>文字サイズ</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Body" xml:space="preserve">
+    <value>本文</value>
+    <comment>Text size choice.</comment>
+  </data>
+  <data name="Notes_Heading" xml:space="preserve">
+    <value>見出し {0}</value>
+    <comment>Text size choice. {0}: 1 to 3.</comment>
+  </data>
+  <data name="Notes_BulletedList" xml:space="preserve">
+    <value>箇条書き</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_NumberedList" xml:space="preserve">
+    <value>番号付きリスト</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Link" xml:space="preserve">
+    <value>リンク</value>
+    <comment>Toolbar button.</comment>
+  </data>
+  <data name="Notes_LinkTip" xml:space="preserve">
+    <value>リンクを追加 (Ctrl+Shift+K)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Image" xml:space="preserve">
+    <value>画像</value>
+    <comment>Toolbar button, and the caption of an image without one.</comment>
+  </data>
+  <data name="Notes_ImageTip" xml:space="preserve">
+    <value>画像を追加</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_ImageNeedsTask" xml:space="preserve">
+    <value>画像を追加する前に、作業項目を作成してください。</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Notes_ImageUnreadable" xml:space="preserve">
+    <value>選択した画像を読み込めませんでした。</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Overview_Open" xml:space="preserve">
+    <value>未完了</value>
+    <comment>Count tile: open tasks.</comment>
+  </data>
+  <data name="Project_DoneHidden" xml:space="preserve">
+    <value>完了を非表示中 ({0}) · 表示</value>
+    <comment>{0}: number of done tasks not listed.</comment>
+  </data>
+  <data name="Project_ShowDoneLanes" xml:space="preserve">
+    <value>完了レーンを表示</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Recovery_Title" xml:space="preserve">
+    <value>データを開けません</value>
+    <comment>Heading when the store won't open.</comment>
+  </data>
+  <data name="Recovery_TitleAgain" xml:space="preserve">
+    <value>まだデータを開けません</value>
+    <comment>Heading after a retry failed.</comment>
+  </data>
+  <data name="Recovery_OpenFolder" xml:space="preserve">
+    <value>フォルダーを開く</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_BrowseCopies" xml:space="preserve">
+    <value>保存されたコピーを参照</value>
+    <comment>Under Backups.</comment>
+  </data>
+  <data name="Recovery_NoBackups" xml:space="preserve">
+    <value>バックアップ フォルダーを利用できません</value>
+    <comment>Under Backups.</comment>
+  </data>
+  <data name="Recovery_ViewBackups" xml:space="preserve">
+    <value>バックアップを表示</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_Details" xml:space="preserve">
+    <value>技術的な詳細</value>
+    <comment>Expander header.</comment>
+  </data>
+  <data name="Recovery_Retry" xml:space="preserve">
+    <value>再試行</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_HintNotDatabase" xml:space="preserve">
+    <value>OpenBoard はこのファイルをデータベースとして読み込めません。正しいファイルかどうかを確認するか、最近のバックアップを探してください。</value>
+    <comment>What to do about a damaged file.</comment>
+  </data>
+  <data name="Recovery_HintLocked" xml:space="preserve">
+    <value>別のプログラムがデータ ファイルを使用しています。そのプログラムを閉じてから、もう一度お試しください。</value>
+    <comment>What to do about a locked file.</comment>
+  </data>
+  <data name="Recovery_HintAccess" xml:space="preserve">
+    <value>データ ファイルが利用可能で、開くためのアクセス許可があることを確認してから、もう一度お試しください。</value>
+    <comment>What to do about any other failure.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments" xml:space="preserve">
+    <value>添付ファイルをバックアップに含める</value>
+    <comment>Setting title.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments_Desc" xml:space="preserve">
+    <value>添付した各ファイルのコピーも保存します。</value>
+    <comment>Setting description.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments_Tip" xml:space="preserve">
+    <value>バックアップをインポートすると、削除したファイルも戻ります。削除したファイルのコピーは、それを含む最後のバックアップが削除されるまで保持されます。</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Backup_Failed" xml:space="preserve">
+    <value>バックアップに失敗しました: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Backup_AttachmentsFailed" xml:space="preserve">
+    <value>一部の添付ファイルをバックアップできませんでした: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Error_NotFound" xml:space="preserve">
+    <value>その項目はもう存在しません。</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_Attachments" xml:space="preserve">
+    <value>添付ファイル</value>
+    <comment>Heading in the task panel.</comment>
+  </data>
+  <data name="Panel_AttachImageTip" xml:space="preserve">
+    <value>ローカルの画像を添付 (Ctrl+Shift+G)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachFileTip" xml:space="preserve">
+    <value>ファイルを添付… (Ctrl+Shift+A)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachmentsEmpty" xml:space="preserve">
+    <value>ここにファイルをドロップするか、+ をクリックして添付します</value>
+    <comment>Shown when a task has no attachments.</comment>
+  </data>
+  <data name="Panel_AttachDrop" xml:space="preserve">
+    <value>添付</value>
+    <comment>Shown beside the pointer while dragging files.</comment>
+  </data>
+  <data name="Panel_MissingFile" xml:space="preserve">
+    <value>ファイルが見つかりません</value>
+    <comment>State of an attachment whose file is gone.</comment>
+  </data>
+  <data name="Panel_MissingFileName" xml:space="preserve">
+    <value>{0} — ファイルが見つかりません</value>
+    <comment>{0}: file name.</comment>
+  </data>
+  <data name="Panel_MissingFileSize" xml:space="preserve">
+    <value>ファイルが見つかりません · {0}</value>
+    <comment>{0}: file size.</comment>
+  </data>
+  <data name="Panel_FileIsMissing" xml:space="preserve">
+    <value>ファイルがありません</value>
+    <comment>Tooltip on a disabled button.</comment>
+  </data>
+  <data name="Panel_OpenFile" xml:space="preserve">
+    <value>開く</value>
+    <comment>Tooltip: opens an attachment.</comment>
+  </data>
+  <data name="Panel_RevealFile" xml:space="preserve">
+    <value>エクスプローラーで表示</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_RemoveAttachment" xml:space="preserve">
+    <value>添付ファイルを削除</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachImageFailed" xml:space="preserve">
+    <value>画像を添付できませんでした: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_FilesUnreadable" xml:space="preserve">
+    <value>選択したファイルを読み込めませんでした。</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachFilesFailed" xml:space="preserve">
+    <value>ファイルを添付できませんでした: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_AttachDroppedFailed" xml:space="preserve">
+    <value>ドロップしたファイルを添付できませんでした: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_OnlyFiles" xml:space="preserve">
+    <value>添付できるのは通常のファイルのみです。</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachmentMissing" xml:space="preserve">
+    <value>この添付ファイルが見つかりません。</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachmentNotOpened" xml:space="preserve">
+    <value>この添付ファイルを開けませんでした。</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_OpenAttachmentFailed" xml:space="preserve">
+    <value>添付ファイルを開けませんでした: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_RevealAttachmentFailed" xml:space="preserve">
+    <value>添付ファイルを表示できませんでした: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_BringBack" xml:space="preserve">
+    <value>この作業項目を元に戻す</value>
+    <comment>Tooltip on a History entry of a deleted item.</comment>
+  </data>
+  <data name="Panel_RevertChange" xml:space="preserve">
+    <value>変更を取り消す</value>
+    <comment>Tooltip on a History entry.</comment>
+  </data>
+  <data name="Search_SectionLabels" xml:space="preserve">
+    <value>ラベル</value>
+    <comment>Heading of labels in the search results.</comment>
+  </data>
+</root>

@@ -60,7 +60,7 @@ struct PinnedSection: View {
     var body: some View {
         let items = model.pinnedItems(forProject: project.id)
         if !items.isEmpty {
-            SidebarSection(model: model, id: "pinned", title: "Pinned") {
+            SidebarSection(model: model, id: "pinned", title: String(localized: "Pinned")) {
                 ForEach(items) { item in
                     PinnedRow(model: model, project: project, item: item)
                 }
@@ -134,7 +134,7 @@ private struct PinnedRow: View {
 }
 
 /// A pin being dragged to a new place in the Pinned section.
-private struct PinDrag: Codable, Transferable {
+nonisolated private struct PinDrag: Codable, Transferable {
     let id: String
 
     static var transferRepresentation: some TransferRepresentation {
@@ -163,7 +163,7 @@ struct SidebarSection<Content: View>: View {
         } label: {
             HStack(spacing: 4) {
                 Text(title)
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.system(size: 9, weight: .bold))
                     .rotationEffect(.degrees(isFolded ? 0 : 90))
                 Spacer()

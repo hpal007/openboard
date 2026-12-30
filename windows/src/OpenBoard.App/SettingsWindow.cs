@@ -18,6 +18,8 @@ public sealed class SettingsWindow : Window
 {
     private readonly MainWindow shell;
     private readonly Grid root = new();
+    private readonly ColumnDefinition titleBarStartInset = new() { Width = new GridLength(0) };
+    private readonly ColumnDefinition titleBarEndInset = new() { Width = new GridLength(140) };
     private readonly NavigationView navigation = new()
     {
         PaneDisplayMode = NavigationViewPaneDisplayMode.Left,
@@ -33,37 +35,79 @@ public sealed class SettingsWindow : Window
         HorizontalScrollMode = ScrollMode.Disabled,
         HorizontalContentAlignment = HorizontalAlignment.Left,
     };
-    private readonly TextBlock caption = Ui.Caption("Settings");
-    private readonly TextBox searchBox = new() { PlaceholderText = "Search settings" };
+    private readonly Image titleBarIcon = new() { Width = 16, Height = 16 };
+    private readonly TextBlock caption = Ui.Caption(L10n.Get("Settings_Caption"));
+    private readonly TextBox searchBox = new() { PlaceholderText = L10n.Get("Settings_SearchPlaceholder") };
+    private readonly InfoBar errorBar = new()
+    {
+        Severity = InfoBarSeverity.Error,
+        IsClosable = true,
+        MaxWidth = 520,
+        Title = "Something went wrong",
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Top,
+        Margin = new Thickness(0, 8, 0, 0),
+        IsOpen = false,
+        Visibility = Visibility.Collapsed,
+    };
     private readonly Dictionary<string, Border> settingCards = new();
     private readonly DispatcherTimer highlightTimer = new() { Interval = TimeSpan.FromMilliseconds(1800) };
     private SettingsTab? renderedTab;
     private string? revealedSettingId;
     private bool suppressSearch;
+    private bool closed;
 
     private AppSettings Settings => shell.Settings;
     private AppModel Model => shell.Model;
 
+    internal bool IsVisibleForErrors
+    {
+        get
+        {
+            if (closed) return false;
+            try { return AppWindow.IsVisible; }
+            catch (COMException) { return false; }
+        }
+    }
+
+    internal void ShowError(string message)
+    {
+        errorBar.Message = message;
+        errorBar.Visibility = Visibility.Visible;
+        errorBar.IsOpen = true;
+    }
+
     public SettingsWindow(MainWindow shell)
     {
         this.shell = shell;
-        Title = "OpenBoard Settings";
+        Title = L10n.Get("Settings_WindowTitle");
         ExtendsContentIntoTitleBar = true;
         SystemBackdrop = new MicaBackdrop();
+        var owned = WindowSizing.AttachOwner(this, shell);
+        if (OwnedWindowPolicy.ShouldHideFromSwitchers(owned))
+        {
+            AppWindow.IsShownInSwitchers = false;
+        }
         AppIcon.Apply(this, Settings);
         PlaceDefault();
 
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48) });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        var titleBar = Ui.Row(12, new Image { Width = 16, Height = 16, Source = AppIcon.Source(Settings) }, caption);
-        titleBar.Margin = new Thickness(16, 0, 0, 0);
+        titleBarIcon.Source = AppIcon.Source(Settings);
+        var titleBar = Ui.Row(12, titleBarIcon, caption);
+        titleBar.Margin = new Thickness(16, 0, 16, 0);
         titleBar.VerticalAlignment = VerticalAlignment.Center;
         var drag = new Grid { Background = Ui.Transparent };
+        drag.ColumnDefinitions.Add(titleBarStartInset);
+        drag.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        drag.ColumnDefinitions.Add(titleBarEndInset);
+        Grid.SetColumn(titleBar, 1);
         drag.Children.Add(titleBar);
+        drag.SizeChanged += (_, _) => UpdateTitleBarInsets();
         root.Children.Add(drag);
         SetTitleBar(drag);
 
-        searchBox.Id("settings-search", "Search settings");
+        searchBox.Id("settings-search", L10n.Get("Settings_SearchPlaceholder"));
         searchBox.Margin = new Thickness(12, 8, 12, 8);
         var isSearchComposing = Ui.TrackComposition(searchBox, () =>
         {
@@ -115,7 +159,7 @@ public sealed class SettingsWindow : Window
 
         foreach (var tab in Enum.GetValues<SettingsTab>())
         {
-            navigation.MenuItems.Add(new NavigationViewItem { Content = tab.ToString(), Icon = new FontIcon { Glyph = SettingEntry.PaneGlyph(tab) }, Tag = tab }
+            navigation.MenuItems.Add(new NavigationViewItem { Content = tab.Title(), Icon = new FontIcon { Glyph = SettingEntry.PaneGlyph(tab) }, Tag = tab }
                 .Id($"settings-tab-{tab.ToString().ToLowerInvariant()}"));
         }
         navigation.Content = page;
@@ -136,8 +180,14 @@ public sealed class SettingsWindow : Window
         };
         Grid.SetRow(navigation, 1);
         root.Children.Add(navigation);
-        root.Id("settings-window", "OpenBoard Settings");
+        errorBar.Id("settings-error-bar");
+        errorBar.Closed += (_, _) => errorBar.Visibility = Visibility.Collapsed;
+        Grid.SetRow(errorBar, 1);
+        Canvas.SetZIndex(errorBar, 100);
+        root.Children.Add(errorBar);
+        root.Id("settings-window", L10n.Get("Settings_WindowTitle"));
         root.RequestedTheme = shell.Root.RequestedTheme;
+        root.FlowDirection = L10n.IsRtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         var find = new KeyboardAccelerator { Key = VirtualKey.F, Modifiers = VirtualKeyModifiers.Control };
         find.Invoked += (_, e) =>
         {
@@ -151,11 +201,17 @@ public sealed class SettingsWindow : Window
         navigation.SelectedItem = navigation.MenuItems.OfType<NavigationViewItem>().First(item => (SettingsTab)item.Tag == current);
         Settings.Changed += OnSettingChanged;
         root.ActualThemeChanged += (_, _) => Render();
-        root.Loaded += (_, _) => Render();
+        root.Loaded += (_, _) =>
+        {
+            UpdateTitleBarInsets();
+            Render();
+        };
         Closed += (_, _) =>
         {
+            closed = true;
             highlightTimer.Stop();
             Settings.Changed -= OnSettingChanged;
+            if (!shell.IsClosing) shell.Activate();
         };
     }
 
@@ -191,10 +247,51 @@ public sealed class SettingsWindow : Window
         }
     }
 
+    private void UpdateTitleBarInsets()
+    {
+        var scale = Content?.XamlRoot?.RasterizationScale ?? 1.0;
+        if (scale <= 0) scale = 1.0;
+        var left = AppWindow.TitleBar.LeftInset / scale;
+        var right = AppWindow.TitleBar.RightInset / scale;
+        var rtl = root.FlowDirection == FlowDirection.RightToLeft;
+        if (left <= 0 && right <= 0)
+        {
+            if (rtl) left = 140; else right = 140;
+        }
+        titleBarStartInset.Width = new GridLength(rtl ? right : left);
+        titleBarEndInset.Width = new GridLength(rtl ? left : right);
+    }
+
+    public void ApplyLanguage()
+    {
+        var windowTitle = L10n.Get("Settings_WindowTitle");
+        Title = windowTitle;
+        root.Id("settings-window", windowTitle);
+        caption.Text = L10n.Get("Settings_Caption");
+        searchBox.PlaceholderText = L10n.Get("Settings_SearchPlaceholder");
+        searchBox.Id("settings-search", L10n.Get("Settings_SearchPlaceholder"));
+        root.FlowDirection = L10n.IsRtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        UpdateTitleBarInsets();
+        foreach (var item in navigation.MenuItems.OfType<NavigationViewItem>())
+        {
+            if (item.Tag is SettingsTab tab) item.Content = tab.Title();
+        }
+        Render();
+    }
+
     private void OnSettingChanged(string key)
     {
         if (key == SettingKey.Appearance) root.RequestedTheme = shell.Root.RequestedTheme;
-        if (key is SettingKey.AppIcon or SettingKey.AppIconLook) AppIcon.Apply(this, Settings);
+        if (key == SettingKey.AppLanguage)
+        {
+            DispatcherQueue.TryEnqueue(ApplyLanguage);
+            return;
+        }
+        if (key is SettingKey.AppIcon or SettingKey.AppIconLook)
+        {
+            AppIcon.Apply(this, Settings);
+            titleBarIcon.Source = AppIcon.Source(Settings);
+        }
         if (key is SettingKey.LastBackupAt or SettingKey.BoardPrefs || BoardSettings.IsKey(key))
             DispatcherQueue.TryEnqueue(Render);
     }
@@ -227,7 +324,8 @@ public sealed class SettingsWindow : Window
             return;
         }
         var tab = Settings.Choice(SettingKey.SettingsTab, SettingsTab.General);
-        var column = Ui.Column(4, Ui.Title(tab.ToString()).Margin(0, 0, 0, 20));
+        var column = Ui.Column(4, Ui.Title(tab.Title()).Margin(0, 0, 0, 20));
+        column.MaxWidth = 1000;
         foreach (var element in tab switch
         {
             SettingsTab.General => General(),
@@ -235,6 +333,7 @@ public sealed class SettingsWindow : Window
             SettingsTab.Sidebar => SidebarPage(),
             SettingsTab.Board => Board(),
             SettingsTab.Data => Data(),
+            SettingsTab.Connectors => new FrameworkElement[] { new ConnectorPanel(Model.Store, this) },
             _ => IconPage(),
         })
         {
@@ -253,10 +352,11 @@ public sealed class SettingsWindow : Window
     private void RenderSearchResults(string query)
     {
         var matches = SettingEntry.Matching(query);
-        var column = Ui.Column(6, Ui.Title("Search results").Margin(0, 0, 0, 16));
+        var column = Ui.Column(6, Ui.Title(L10n.Get("Settings_SearchResults")).Margin(0, 0, 0, 16));
+        column.MaxWidth = 1000;
         if (matches.Count == 0)
         {
-            column.Children.Add(Ui.Text($"No settings match “{query}”.", 14, null, Ui.TextSecondary));
+            column.Children.Add(Ui.Text(L10n.Format("Settings_NoResults", query), 14, null, Ui.TextSecondary));
         }
         else
         {
@@ -266,7 +366,7 @@ public sealed class SettingsWindow : Window
                 var row = Ui.Columns("auto,*,auto",
                     Ui.Icon(SettingEntry.PaneGlyph(entry.Pane), 16, Ui.TextSecondary).Margin(0, 0, 14, 0),
                     Ui.Column(2, Ui.Text(entry.Title, 14, FontWeights.SemiBold), subtitle),
-                    Ui.Icon("\uE76C", 12, Ui.TextTertiary));
+                    Ui.Icon(L10n.Chevron(), 12, Ui.TextTertiary));
                 var button = new Button
                 {
                     Content = row,
@@ -348,9 +448,27 @@ public sealed class SettingsWindow : Window
 
     private ToggleSwitch Switch(string key, string id)
     {
-        var toggle = new ToggleSwitch { IsOn = Settings.Bool(key), OnContent = "On", OffContent = "Off", MinWidth = 0 }.Id(id);
+        var toggle = new ToggleSwitch { IsOn = Settings.Bool(key), OnContent = L10n.Get("Common_On"), OffContent = L10n.Get("Common_Off"), MinWidth = 0 }.Id(id);
         toggle.Toggled += (_, _) => Settings.Set(key, toggle.IsOn);
         return toggle;
+    }
+
+    private ComboBox LanguageChoice()
+    {
+        var box = new ComboBox { MinWidth = 168, MaxWidth = 240 }.Id("setting-language");
+        var current = Settings.String(SettingKey.AppLanguage);
+        if (string.IsNullOrWhiteSpace(current)) current = L10n.SystemTag;
+        foreach (var option in L10n.Supported)
+        {
+            var item = new ComboBoxItem { Content = L10n.OptionLabel(option), Tag = option.Tag };
+            box.Items.Add(item);
+            if (string.Equals(option.Tag, current, StringComparison.OrdinalIgnoreCase)) box.SelectedItem = item;
+        }
+        box.SelectionChanged += (_, _) =>
+        {
+            if (box.SelectedItem is ComboBoxItem { Tag: string tag }) Settings.Set(SettingKey.AppLanguage, tag);
+        };
+        return box;
     }
 
     private ComboBox Choice<T>(string key, T fallback, Func<T, string> title, string id) where T : struct, Enum
@@ -383,29 +501,32 @@ public sealed class SettingsWindow : Window
         return Ui.Row(8, slider, value);
     }
 
-    private static string Pixels(double value) => string.Create(CultureInfo.CurrentCulture, $"{Math.Round(value)} px");
+    private static string Pixels(double value) => L10n.Format("Settings_Pixels", Math.Round(value));
 
 
     private IEnumerable<FrameworkElement> General()
     {
+        yield return Card(SettingEntry.AppLanguage, L10n.Get("Setting_Language_Desc"), LanguageChoice(), "\uE774");
         yield return Card(SettingEntry.LaunchPage, null, Choice(SettingKey.LaunchPage, LaunchPage.LastProject, value => value.Title(), "setting-launch-page"), "");
         yield return Card(SettingEntry.NewTaskPosition, null, Choice(SettingKey.NewTaskPosition, NewTaskPosition.Bottom, value => value.Title(), "setting-new-task-position"), "");
         yield return Card(SettingEntry.ConfirmDeletes, null, Switch(SettingKey.ConfirmDeletes, "setting-confirm-deletes"), "");
-        yield return Heading("Agents");
-        var path = new ToggleSwitch { IsOn = CommandPath.IsInstalled(), OnContent = "On", OffContent = "Off", MinWidth = 0 }.Id("setting-command-path");
+        yield return Card(SettingEntry.DismissDialogsOnOutsideClick, "Click the dimmed backdrop to dismiss dialogs and overlays.",
+            Switch(SettingKey.DismissDialogsOnOutsideClick, "setting-dismiss-dialogs-outside"), "\uE8BB");
+        yield return Heading(SettingEntry.AgentsSection);
+        var path = new ToggleSwitch { IsOn = CommandPath.IsInstalled(), OnContent = L10n.Get("Common_On"), OffContent = L10n.Get("Common_Off"), MinWidth = 0 }.Id("setting-command-path");
         path.Toggled += (_, _) =>
         {
             var done = path.IsOn ? CommandPath.Install() : CommandPath.Uninstall();
-            if (!done) shell.ShowError("Your PATH could not be changed.");
+            if (!done) shell.ShowError(L10n.Get("Common_PathUpdateFailed"));
             path.IsOn = CommandPath.IsInstalled();
         };
         yield return Card(SettingEntry.CommandPath,
-            $"Lets agents and terminals run the openboard command and its MCP server (openboard mcp). Folder: {CommandPath.Folder}",
+            L10n.Format("Setting_CommandPath_Desc", L10n.Ltr(CommandPath.Folder)),
             path, "");
         var copyWin = CopyMcpButton("Windows", () => McpCommand.Windows(CommandPath.Executable), "setting-copy-mcp-windows");
         var copyWsl = CopyMcpButton("WSL", () => McpCommand.Wsl(CommandPath.Executable), "setting-copy-mcp-wsl");
         yield return Card(SettingEntry.CopyMcpCommand,
-            "Copies the command to connect Claude Code to OpenBoard's MCP server on Windows or from WSL.",
+            L10n.Get("Setting_CopyMcpCommand_Desc"),
             Ui.Row(8, copyWin, copyWsl), "");
     }
 
@@ -417,7 +538,7 @@ public sealed class SettingsWindow : Window
             var package = new DataPackage();
             package.SetText(build());
             Clipboard.SetContent(package);
-            button.Content = Ui.Row(8, Ui.Icon("", 14), Ui.Text("Copied", 14));
+            button.Content = Ui.Row(8, Ui.Icon("", 14), Ui.Text(L10n.Get("Common_Copied"), 14));
             await Task.Delay(1500);
             button.Content = Ui.Row(8, Ui.Icon("", 14), Ui.Text(label, 14));
         }, glyph: "").Id(id);
@@ -426,7 +547,7 @@ public sealed class SettingsWindow : Window
 
     private IEnumerable<FrameworkElement> Appearance()
     {
-        yield return Card(SettingEntry.Appearance, "Light, dark, or the same as Windows.", Choice(SettingKey.Appearance, AppAppearance.System, value => value.Title(), "setting-appearance"), "");
+        yield return Card(SettingEntry.Appearance, L10n.Get("Setting_Appearance_Desc"), Choice(SettingKey.Appearance, AppAppearance.System, value => value.Title(), "setting-appearance"), "");
         var accents = new FlowPanel { Spacing = 6 };
         var current = Settings.Choice(SettingKey.Accent, AccentChoice.System);
         foreach (var choice in Enum.GetValues<AccentChoice>())
@@ -450,17 +571,17 @@ public sealed class SettingsWindow : Window
             };
             accents.Children.Add(button);
         }
-        yield return Card(SettingEntry.Accent, "Choose a color for buttons and selection highlights. The first swatch follows Windows.", accents, "", stacked: true);
+        yield return Card(SettingEntry.Accent, L10n.Get("Setting_Accent_Desc"), accents, "", stacked: true);
         var densityNote = Model.SpaceProject is { } densityProject
-            ? $"Spacing on {densityProject.Name} board cards."
-            : "Spacing on board cards.";
+            ? L10n.Format("Setting_Density_DescProject", densityProject.Name)
+            : L10n.Get("Setting_Density_DescDefault");
         yield return Card(SettingEntry.Density, densityNote, Choice(SettingKey.Density, CardDensity.Comfortable, value => value.Title(), "setting-density"), "");
-        yield return Card(SettingEntry.TintedOverlays, "Experimental appearance for the search palette and menus.", Switch(SettingKey.TintedOverlays, "setting-tinted-overlays"), "");
-        yield return Heading("Page frame");
+        yield return Card(SettingEntry.TintedOverlays, L10n.Get("Setting_TintedOverlays_Desc"), Switch(SettingKey.TintedOverlays, "setting-tinted-overlays"), "");
+        yield return Heading(SettingEntry.PageFrameSection);
         var frame = Settings.Bool(SettingKey.PageFrame);
         var toggle = Switch(SettingKey.PageFrame, "setting-page-frame");
         toggle.Toggled += (_, _) => Render();
-        yield return Card(SettingEntry.PageFrame, "The page sits on a rounded card with the project's theme around it. Ctrl+Alt+F turns it on or off.", toggle, "");
+        yield return Card(SettingEntry.PageFrame, L10n.Get("Setting_PageFrame_Desc"), toggle, "");
         yield return Card(SettingEntry.PageFrameWidth, null, NumberSlider(SettingKey.PageFrameWidth, PageFrame.MinWidth, PageFrame.MaxWidth, "setting-frame-width", frame), enabled: frame);
         yield return Card(SettingEntry.PageCornerRadius, null, NumberSlider(SettingKey.PageCornerRadius, PageFrame.MinCorner, PageFrame.MaxCorner, "setting-page-corners", frame), enabled: frame);
         yield return Card(SettingEntry.PageFrameInFullScreen, null, Choice(SettingKey.PageFrameInFullScreen, FullScreenFrame.Keep, value => value.Title(), "setting-frame-full-screen"), enabled: frame);
@@ -469,58 +590,57 @@ public sealed class SettingsWindow : Window
     private IEnumerable<FrameworkElement> SidebarPage()
     {
         yield return Card(SettingEntry.SidebarAutoHides, null, Switch(SettingKey.SidebarAutoHides, "setting-sidebar-auto-hides"), "");
-        yield return Card(SettingEntry.ThemeTint, "Where a project's colors show.", Choice(SettingKey.ThemeTint, ThemeTint.Window, value => value.Title(), "setting-theme-tint"), "");
-        yield return Card(SettingEntry.SwipeBetweenProjects, "Hold Shift while scrolling, or swipe sideways over the sidebar on a precision touchpad.", Switch(SettingKey.SwipeBetweenProjects, "setting-swipe"), "");
+        yield return Card(SettingEntry.ThemeTint, L10n.Get("Setting_ThemeTint_Desc"), Choice(SettingKey.ThemeTint, ThemeTint.Window, value => value.Title(), "setting-theme-tint"), "");
+        yield return Card(SettingEntry.SwipeBetweenProjects, L10n.Get("Setting_SwipeBetweenProjects_Desc"), Switch(SettingKey.SwipeBetweenProjects, "setting-swipe"), "");
         yield return Card(SettingEntry.SidebarShowsPlanning, null, Switch(SettingKey.SidebarShowsPlanning, "setting-sidebar-planning"), "");
-        yield return Footnote("Each project has its own color, gradient, intensity, and grain in Project Settings. Pin tasks and modules to a project's page from their menus, and click a section title to fold it. Click a project's dot at the bottom of the sidebar, press Ctrl+Alt+← or Ctrl+Alt+→, or Alt+1 to Alt+9 to switch.");
+        yield return Footnote(L10n.Get("Setting_SidebarFootnote"));
     }
 
     private IEnumerable<FrameworkElement> Board()
     {
         if (Model.SpaceProject is { } boardProject)
-            yield return Footnote($"These board options apply to {boardProject.Name}.");
-        yield return Card(SettingEntry.CardStyle, "Acrylic cards let the project's theme show through the board.", Choice(SettingKey.CardStyle, CardStyle.Glass, value => value.Title(), "setting-card-style"), "");
-        yield return Heading("Show on cards");
+            yield return Footnote(L10n.Format("Setting_BoardScopeFootnote", boardProject.Name));
+        yield return Card(SettingEntry.CardStyle, L10n.Get("Setting_CardStyle_Desc"), Choice(SettingKey.CardStyle, CardStyle.Glass, value => value.Title(), "setting-card-style"), "");
+        yield return Heading(SettingEntry.ShowOnCardsSection);
         yield return Card(SettingEntry.ShowTaskId, null, Switch(SettingKey.ShowTaskId, "setting-show-id"));
         yield return Card(SettingEntry.ShowPriority, null, Switch(SettingKey.ShowPriority, "setting-show-priority"));
         yield return Card(SettingEntry.ShowLabels, null, Switch(SettingKey.ShowLabels, "setting-show-labels"));
         yield return Card(SettingEntry.ShowDueDate, null, Switch(SettingKey.ShowDueDate, "setting-show-due"));
         yield return Card(SettingEntry.ShowModule, null, Switch(SettingKey.ShowModule, "setting-show-module"));
-        yield return Heading("Lanes");
+        yield return Heading(SettingEntry.LanesSection);
         yield return Card(SettingEntry.ShowBacklogColumn, null, Switch(SettingKey.ShowBacklogColumn, "setting-show-backlog"));
-        yield return Card(SettingEntry.DoneDisplay, "Collapse Done lanes into a compact rail or hide them from the board and list.",
+        yield return Card(SettingEntry.DoneDisplay, L10n.Get("Setting_DoneDisplay_Desc"),
             Choice(SettingKey.DoneDisplay, DoneDisplay.Expanded, value => value.Title(), "setting-done-display"));
-        yield return Card(SettingEntry.DoneWindow, "Older finished tasks stay in your data and in exports; they are only hidden from the board.",
+        yield return Card(SettingEntry.DoneWindow, L10n.Get("Setting_DoneWindow_Desc"),
             Choice(SettingKey.DoneWindow, DoneWindow.Month, value => value.Title(), "setting-done-window"));
     }
 
     private IEnumerable<FrameworkElement> Data()
     {
-        var reveal = Ui.Button("Show in File Explorer", () => Explorer.Select(Model.StorePath)).Id("setting-show-data");
-        yield return Card(SettingEntry.DataFile, Model.StorePath, reveal, "");
-        yield return Heading("Backups");
-        yield return Card(SettingEntry.AutomaticBackups, $"Backups are JSON exports kept next to your data. The newest {Backups.Kept} are kept.",
+        var reveal = Ui.Button(L10n.Get("Setting_ShowInExplorer"), () => Explorer.Select(Model.StorePath)).Id("setting-show-data");
+        yield return Card(SettingEntry.DataFile, L10n.Ltr(Model.StorePath), reveal, "");
+        yield return Heading(SettingEntry.BackupsSection);
+        yield return Card(SettingEntry.AutomaticBackups, L10n.Format("Setting_AutomaticBackups_Desc", L10n.Number(Backups.Kept)),
             Switch(SettingKey.AutomaticBackups, "setting-backups"), "");
-        var attachments = Card(SettingEntry.BackUpAttachments, "Also keeps a copy of each attached file.",
+        var attachments = Card(SettingEntry.BackUpAttachments, L10n.Get("Setting_BackUpAttachments_Desc"),
             Switch(SettingKey.BackUpAttachments, "setting-backup-attachments"));
-        ToolTipService.SetToolTip(attachments, "Importing a backup then brings back files you deleted. The copy of a deleted file "
-            + "is kept until the last backup that includes it is removed.");
+        ToolTipService.SetToolTip(attachments, L10n.Get("Setting_BackUpAttachments_Tip"));
         yield return attachments;
-        var last = Backups.LastBackup(Settings) is { } when ? when.ToString("g", CultureInfo.CurrentCulture) : "Never";
-        var show = Ui.Button("Show Backups", () =>
+        var last = Backups.LastBackup(Settings) is { } when ? when.ToString("g", L10n.FormatCulture) : L10n.Get("Setting_Never");
+        var show = Ui.Button(L10n.Get("Setting_ShowBackups"), () =>
         {
             var folder = Backups.Folder(Model.StorePath);
             Directory.CreateDirectory(folder);
             Explorer.Open(folder);
         }).Id("setting-show-backups");
         // The new time of the last backup draws the page again (OnSettingChanged).
-        var now = Ui.Button("Back Up Now", () => _ = Backups.BackUpAsync(Model.StorePath, Settings,
+        var now = Ui.Button(L10n.Get("Setting_BackUpNow"), () => _ = Backups.BackUpAsync(Model.StorePath, Settings,
             message => shell.DispatcherQueue.TryEnqueue(() => Model.ErrorMessage = message)), accent: true).Id("setting-back-up-now");
         yield return Card(SettingEntry.LastBackup, last, Ui.Row(8, show, now));
-        yield return Heading("Move your data");
-        var import = Ui.Button("Import…", () => _ = DataTransfer.Import(shell, this)).Id("setting-import");
-        var export = Ui.Button("Export…", () => _ = DataTransfer.Export(shell, this)).Id("setting-export");
-        yield return Card(SettingEntry.Transfer, "Move your data to another computer or keep a copy anywhere. The file is the same JSON the Mac app reads.", Ui.Row(8, import, export), "");
+        yield return Heading(SettingEntry.MoveDataSection);
+        var import = Ui.Button(L10n.Get("Cmd_Import"), () => _ = DataTransfer.Import(shell, this)).Id("setting-import");
+        var export = Ui.Button(L10n.Get("Cmd_Export"), () => _ = DataTransfer.Export(shell, this)).Id("setting-export");
+        yield return Card(SettingEntry.Transfer, L10n.Get("Setting_Transfer_Desc"), Ui.Row(8, import, export), "");
     }
 
     private IEnumerable<FrameworkElement> IconPage()
@@ -528,7 +648,7 @@ public sealed class SettingsWindow : Window
         var look = Settings.Choice(SettingKey.AppIconLook, AppIconLook.Light);
         var lookBox = Choice(SettingKey.AppIconLook, AppIconLook.Light, value => value.Title(), "setting-icon-look");
         lookBox.SelectionChanged += (_, _) => DispatcherQueue.TryEnqueue(Render);
-        yield return Card(SettingEntry.AppIconLook, "A white or a black tile. It keeps its look in light and dark mode.", lookBox, "");
+        yield return Card(SettingEntry.AppIconLook, L10n.Get("Setting_AppIconLook_Desc"), lookBox, "");
         var chosen = Settings.Choice(SettingKey.AppIcon, AppIconStyle.Columns);
         var grid = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 104, ItemHeight = 108 };
         foreach (var style in Enum.GetValues<AppIconStyle>())
@@ -558,7 +678,7 @@ public sealed class SettingsWindow : Window
             };
             grid.Children.Add(button);
         }
-        yield return Heading("App icon");
+        yield return Heading(SettingEntry.AppIconSection);
         var iconCard = Ui.Card(grid, 16, 4);
         if (revealedSettingId == SettingEntry.AppIcon.Id)
         {
@@ -568,15 +688,26 @@ public sealed class SettingsWindow : Window
         }
         settingCards[SettingEntry.AppIcon.Id] = iconCard;
         yield return iconCard;
-        yield return Footnote("The title bar and taskbar icon change right away.");
+        yield return Footnote(L10n.Get("Setting_AppIconFootnote"));
     }
 }
 
-internal static class WindowSizing
+internal static partial class WindowSizing
 {
     // Match the Mac Settings window: 880×700 default, resizable.
     private const int DefaultWidth = 880;
     private const int DefaultHeight = 700;
+    private const int GwlpHwndParent = -8;
+
+    public static bool AttachOwner(Window window, Window owner)
+    {
+        var child = WinRT.Interop.WindowNative.GetWindowHandle(window);
+        var parent = WinRT.Interop.WindowNative.GetWindowHandle(owner);
+        if (child == nint.Zero || parent == nint.Zero) return false;
+        SetLastError(0);
+        var previous = SetWindowLongPtr(child, GwlpHwndParent, parent);
+        return OwnedWindowPolicy.IsOwnershipAttached(previous, Marshal.GetLastPInvokeError());
+    }
 
     public static void PlaceSettings(Window window, Window owner)
     {
@@ -594,12 +725,19 @@ internal static class WindowSizing
             if (presenter.State != OverlappedPresenterState.Restored) presenter.Restore();
             presenter.IsResizable = true;
             presenter.IsMaximizable = true;
+            presenter.IsMinimizable = false;
         }
 
         var x = display.X + Math.Max(0, (display.Width - width) / 2);
         var y = display.Y + Math.Max(0, (display.Height - height) / 2);
         target.MoveAndResize(new RectInt32(x, y, width, height));
     }
+
+    [LibraryImport("kernel32.dll")]
+    private static partial void SetLastError(uint dwErrCode);
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
+    private static partial nint SetWindowLongPtr(nint hwnd, int index, nint newLong);
 }
 
 public static class Explorer

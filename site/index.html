@@ -30,13 +30,13 @@
     <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4z"/></g></symbol>
     <symbol id="i-archive" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></g></symbol>
     <symbol id="i-backup" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></g></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m20 11.5-8.2 8.2a5 5 0 0 1-7-7L13 4.4a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.5"/></g></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></g></symbol>
     <symbol id="i-swap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3"/></g></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></g></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></g></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></g></symbol>
     <symbol id="i-keys" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></g></symbol>
-    <symbol id="i-glass" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="5"/><path d="M7 10.5c1-1 2.5-1.5 4-1.5"/></g></symbol>
-    <symbol id="i-apps" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></g></symbol>
   </svg>
 
   <section class="dark hero" id="top">
@@ -68,7 +68,7 @@
     <div class="facts">
       <div><b>Free and open source</b><span>MIT license, no account needed</span></div>
       <div><b>Built native</b><span>Three desktop apps, one Rust core</span></div>
-      <div><b>On your computer</b><span>One SQLite file, export it as JSON</span></div>
+      <div><b>On your computer</b><span>A SQLite file and your attachments</span></div>
       <div><b>Agents welcome</b><span>A command and an MCP server built in</span></div>
     </div>
 
@@ -111,7 +111,7 @@
       <div class="row-copy">
         <p class="eyebrow">Task panel <kbd>⌘O</kbd></p>
         <h2>Every change, written down.</h2>
-        <p>The selected work item opens beside the board in the task panel. Set its status, type, priority, labels, due date, and module; write notes in Markdown that formats as you type, code blocks included; then read its History, one line per change.</p>
+        <p>The selected work item opens beside the board in the task panel. Set its status, type, priority, labels, due date, and module; write notes in Markdown that formats as you type, code blocks included; attach files; then read its History, one line per change.</p>
       </div>
       <div class="row-media frame-mint"><video data-clip="history" data-clip-theme="light" data-clip-label="Raising a priority, then reading the History tab"></video></div>
     </section>
@@ -191,7 +191,7 @@
         <article class="card">
           <div class="card-media frame-sky"><video data-clip="agent" data-clip-theme="light" data-clip-label="An agent adding a work item from a terminal"></video></div>
           <h3>Your agents, on your board.</h3>
-          <p>Claude, Codex, or any agent reads and changes work items with the <code>openboard</code> command or its MCP server, by the names you see. The board updates within a second, History records it, and agents archive instead of delete.</p>
+          <p>Claude, Codex, or any agent reads and changes work items with the <code>openboard</code> command or its MCP server, by the names you see. The board updates within a second, History records it, and agents archive instead of delete. They can log time and run a timer too.</p>
         </article>
         <article class="card">
           <div class="card-media frame-lilac"><video data-clip="icon" data-clip-theme="light" data-clip-label="Picking a project icon, then an emoji"></video></div>
@@ -207,13 +207,13 @@
       <div class="band-copy">
         <p class="eyebrow eyebrow-light">Your data</p>
         <h2><span class="sans">Yours before you</span> <span class="serif">change a thing.</span></h2>
-        <p>Your board lives in a SQLite file on your computer. You can work offline from the first launch. Optional connectors run separately and can sync with services you choose.</p>
+        <p>Your board lives in a SQLite file on your computer, with attached files in a folder beside it. You can work offline from the first launch. Optional connectors run separately and can sync with services you choose.</p>
         <ul class="checks">
           <li><svg><use href="#i-check"/></svg><b>No account</b><span>Nothing to sign up for, ever</span></li>
           <li><svg><use href="#i-check"/></svg><b>Works offline</b><span>No server required</span></li>
-          <li><svg><use href="#i-check"/></svg><b>One file</b><span>A local SQLite database</span></li>
+          <li><svg><use href="#i-check"/></svg><b>Local files</b><span>A SQLite database and your attachments</span></li>
           <li><svg><use href="#i-check"/></svg><b>Export anytime</b><span>All of it, or one project, as JSON</span></li>
-          <li><svg><use href="#i-check"/></svg><b>Daily backups</b><span>A JSON copy each day, kept quietly</span></li>
+          <li><svg><use href="#i-check"/></svg><b>Daily backups</b><span>A copy each day, attachments included</span></li>
           <li><svg><use href="#i-check"/></svg><b>Archive, not delete</b><span>Off the board, history kept, back in a click</span></li>
           <li><svg><use href="#i-check"/></svg><b>History</b><span>Every edit, with the time it happened</span></li>
           <li><svg><use href="#i-check"/></svg><b>Import</b><span>Merged with what you have, or replacing it</span></li>
@@ -236,10 +236,10 @@
         <div><svg><use href="#i-archive"/></svg><b>Archive</b><span>Done with it? It leaves the board and waits, history and all.</span></div>
         <div><svg><use href="#i-list"/></svg><b>List or Kanban</b><span>The same work items as lanes or rows, with filters and display options.</span></div>
         <div><svg><use href="#i-moon"/></svg><b>Light and dark</b><span>The app, each project's sidebar, and the Dock icon each pick their own.</span></div>
-        <div><svg><use href="#i-keys"/></svg><b>Keyboard everywhere</b><span>Every action has a menu item and a shortcut.</span></div>
-        <div><svg><use href="#i-glass"/></svg><b>Liquid Glass</b><span>Buttons, menus, and panels in the look of macOS 26.</span></div>
-        <div><svg><use href="#i-apps"/></svg><b>Ten app icons</b><span>Black and white, in a light or dark look, chosen in Settings.</span></div>
-        <div><svg><use href="#i-backup"/></svg><b>Right where you left it</b><span>The window, the project, and the tab you had open come back.</span></div>
+        <div><svg><use href="#i-keys"/></svg><b>Keyboard everywhere</b><span>Shortcuts for the things you do all day.</span></div>
+        <div><svg><use href="#i-backup"/></svg><b>Right where you left it</b><span>The window and the project you had open come back.</span></div>
+        <div><svg><use href="#i-clip"/></svg><b>Attachments</b><span>Drop files on a work item; they're kept on your computer.</span></div>
+        <div><svg><use href="#i-globe"/></svg><b>Your language</b><span>English, Brazilian Portuguese, Ukrainian, and Vietnamese; on Windows also Arabic, Spanish, and Simplified Chinese.</span></div>
       </div>
     </section>
 
@@ -247,9 +247,9 @@
       <p class="eyebrow">Benchmark</p>
       <h2>Light enough to <span class="serif">leave open all day.</span></h2>
       <div class="bench-grid">
-        <div><b data-fact="appSize">5.9 MB</b><span>the whole app</span></div>
-        <div><b data-fact="idleCpu">0.05%</b><span>CPU when idle</span></div>
-        <div><b data-fact="idleRam">46 MB</b><span>memory when idle</span></div>
+        <div><b data-fact="appSize">8.0 MB</b><span>the whole app</span></div>
+        <div><b data-fact="idleCpu">0.07%</b><span>CPU when idle</span></div>
+        <div><b data-fact="idleRam">52 MB</b><span>memory when idle</span></div>
         <div><b data-fact="accounts">0</b><span>accounts to make</span></div>
       </div>
       <p class="bench-note">Mac app tested on a MacBook Air with M1 and 16 GB of RAM, with sample data; CPU and memory measured a minute after launch.</p>
@@ -288,7 +288,7 @@ openboard help</pre>
         <dt>Where does my data live?</dt><dd>Look for <code>OpenBoard.sqlite</code> in <code>~/Library/Application Support/OpenBoard/</code> on macOS, <code>%APPDATA%\OpenBoard</code> on Windows, or <code>~/.local/share/OpenBoard/</code> on Linux. You can export your board as JSON.</dd>
         <dt>How do agents use it?</dt><dd>Run <code>openboard help</code>, or add the MCP server: <code>claude mcp add openboard -- openboard mcp</code>. The guide is built into the command, so any agent can read it.</dd>
         <dt>Does it update itself?</dt><dd>That comes in a later release. For now, download the new version and replace the app; your data stays put.</dd>
-        <dt>Does it work with a team?</dt><dd>No, on purpose: it's for one person's projects. Share a project by exporting it as JSON.</dd>
+        <dt>Does it work with a team?</dt><dd>No, on purpose: it's for one person's projects. Share a project by exporting it as JSON; attached files aren't inside it.</dd>
       </dl>
     </section>
   </main>

@@ -46,24 +46,31 @@ enum DataTransfer {
         else { return }
 
         let done = NSAlert()
-        done.messageText = "Import Complete"
-        done.informativeText = "Imported \(counted(summary.projects, "project")) and \(counted(summary.tasks, "task"))."
+        done.messageText = String(localized: "Import Complete")
+        done.informativeText = switch (summary.projects, summary.tasks) {
+        case (1, 1): String(localized: "Imported \(summary.projects) project and \(summary.tasks) task.")
+        case (1, _): String(localized: "Imported \(summary.projects) project and \(summary.tasks) tasks.")
+        case (_, 1): String(localized: "Imported \(summary.projects) projects and \(summary.tasks) task.")
+        default: String(localized: "Imported \(summary.projects) projects and \(summary.tasks) tasks.")
+        }
         if let missing = model.restoreAttachments(importedFrom: url)?.missing, missing > 0 {
-            done.informativeText += " \(counted(missing, "attached file")) couldn’t be found."
+            done.informativeText += missing == 1
+                ? String(localized: " \(missing) attached file couldn’t be found.")
+                : String(localized: " \(missing) attached files couldn’t be found.")
         }
         done.runModal()
     }
 
     private static func askImportMode(fileName: String) -> ImportMode? {
         let alert = NSAlert()
-        alert.messageText = "Import “\(fileName)”?"
-        alert.informativeText = """
+        alert.messageText = String(localized: "Import “\(fileName)”?")
+        alert.informativeText = String(localized: """
             Merge adds the file’s projects and tasks and updates the ones you already have. \
             Replace All deletes your current data first.
-            """
-        alert.addButton(withTitle: "Merge")
-        alert.addButton(withTitle: "Replace All")
-        alert.addButton(withTitle: "Cancel")
+            """)
+        alert.addButton(withTitle: String(localized: "Merge"))
+        alert.addButton(withTitle: String(localized: "Replace All"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         alert.buttons[1].hasDestructiveAction = true
         return switch alert.runModal() {
         case .alertFirstButtonReturn: .merge

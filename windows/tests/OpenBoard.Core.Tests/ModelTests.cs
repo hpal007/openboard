@@ -6,6 +6,315 @@ namespace OpenBoard.Core.Tests;
 public class ModelTests
 {
     [Fact]
+    public void HeldDragCancelsWithoutWritingWhenProjectChanges()
+    {
+        using var temp = new TempStore(seeded: true);
+        var model = temp.Model();
+        var (web, other) = (model.Projects[0], model.Projects[1]);
+        model.Destination = Destination.Project(web.Id);
+        var targetLane = model.Lanes.First(item => model.TasksIn(item).Count >= 2);
+        var task = model.Tasks.First(item => item.LaneId != targetLane.Id);
+        var originalLaneId = task.LaneId;
+
+        var session = new BoardDragSession
+        {
+            Task = task,
+            TargetLaneId = targetLane.Id,
+            Slot = 1,
+            Lifted = true,
+        };
+
+        // Project switches before release (Landing == false): drag must cancel without writing.
+        model.Destination = Destination.Project(other.Id);
+        session.LeaveProject();
+        session.Finish();
+
+        Assert.Null(model.ErrorMessage);
+        Assert.False(session.Committed);
+        Assert.All(model.Tasks, item => Assert.Equal(other.Id, item.ProjectId));
+        Assert.Equal(originalLaneId, temp.Store.Tasks(web.Id).First(item => item.Id == task.Id).LaneId);
+    }
+
+    [Fact]
+    public void ReleasedPriorityModuleAndLabelDropsPersistAcrossImmediateProjectSwitch()
+    {
+        using var temp = new TempStore(seeded: true);
+        var model = temp.Model();
+        var (web, other) = (model.Projects[0], model.Projects[1]);
+        model.Destination = Destination.Project(web.Id);
+        var targetLane = model.Lanes.First(item => item.Status == TaskStatus.Todo);
+        var sourceLane = model.Lanes.First(item => item.Id != targetLane.Id && item.Status != TaskStatus.Done);
+
+        // 1. Priority drop + immediate project switch persists BOTH priority and lane/slot.
+        var prioTask = temp.Store.CreateTask(sourceLane.Id, "Drag Prio", false);
+        temp.Store.UpdateTask(prioTask with { Priority = Priority.Low });
+        model.Reload();
+        var freshPrio = model.Tasks.First(item => item.Id == prioTask.Id);
+        var urgentCell = model.TasksIn(targetLane).Where(item => item.Priority == Priority.Urgent).Select(item => item.Id).ToList();
+        var prioSession = new BoardDragSession
+        {
+            Task = freshPrio,
+            TargetLaneId = targetLane.Id,
+            TargetSwimlane = new BoardSwimlaneTarget(SwimlaneGroup.Priority, "urgent", Priority.Urgent),
+            TargetCellIds = urgentCell,
+            Slot = 0,
+            Lifted = true,
+        };
+        Assert.True(prioSession.Land(model, model.Settings, hasLaneView: true));
+        Assert.False(prioSession.Land(model, model.Settings, hasLaneView: true)); // duplicate Land is a no-op
+        model.Destination = Destination.Project(other.Id);
+        prioSession.LeaveProject();
+        prioSession.Finish();
+
+        var savedPrio = temp.Store.Tasks(web.Id).First(item => item.Id == prioTask.Id);
+        Assert.Equal(targetLane.Id, savedPrio.LaneId);
+        Assert.Equal(Priority.Urgent, savedPrio.Priority);
+        Assert.All(model.Tasks, item => Assert.Equal(other.Id, item.ProjectId));
+
+        // 2. Module drop + immediate project switch persists BOTH module and lane.
+        model.Destination = Destination.Project(web.Id);
+        var module = model.Modules.First();
+        var modTask = temp.Store.CreateTask(sourceLane.Id, "Drag Mod", false);
+        model.Reload();
+        var freshMod = model.Tasks.First(item => item.Id == modTask.Id);
+        var modSession = new BoardDragSession
+        {
+            Task = freshMod,
+            TargetLaneId = targetLane.Id,
+            TargetSwimlane = new BoardSwimlaneTarget(SwimlaneGroup.Module, module.Id, null),
+            TargetCellIds = model.TasksIn(targetLane).Where(item => item.ModuleId == module.Id).Select(item => item.Id).ToList(),
+            Slot = 0,
+            Lifted = true,
+        };
+        Assert.True(modSession.Land(model, model.Settings, hasLaneView: true));
+        model.Destination = Destination.Project(other.Id);
+        modSession.LeaveProject();
+
+        var savedMod = temp.Store.Tasks(web.Id).First(item => item.Id == modTask.Id);
+        Assert.Equal(targetLane.Id, savedMod.LaneId);
+        Assert.Equal(module.Id, savedMod.ModuleId);
+
+        // 3. Multi-label drop preserves unrelated labels and persists across project switch.
+        model.Destination = Destination.Project(web.Id);
+        var labelA = model.Labels[0];
+        var labelB = model.Labels[1];
+        var labelC = model.Labels.Count > 2 ? model.Labels[2] : temp.Store.CreateLabel(web.Id, "Extra", "blue");
+        var lblTask = temp.Store.CreateTask(sourceLane.Id, "Drag Label", false);
+        temp.Store.SetTaskLabels(lblTask.Id, [labelA.Id, labelC.Id]);
+        model.Reload();
+        var freshLbl = model.Tasks.First(item => item.Id == lblTask.Id);
+        var lblSession = new BoardDragSession
+        {
+            Task = freshLbl,
+            TargetLaneId = targetLane.Id,
+            SourceSwimlane = new BoardSwimlaneTarget(SwimlaneGroup.Label, labelA.Id, null),
+            TargetSwimlane = new BoardSwimlaneTarget(SwimlaneGroup.Label, labelB.Id, null),
+            TargetCellIds = model.TasksIn(targetLane).Where(item => item.LabelIds.Contains(labelB.Id)).Select(item => item.Id).ToList(),
+            Slot = 0,
+            Lifted = true,
+        };
+        Assert.True(lblSession.Land(model, model.Settings, hasLaneView: true));
+        model.Destination = Destination.Project(other.Id);
+        lblSession.LeaveProject();
+
+        var savedLbl = temp.Store.Tasks(web.Id).First(item => item.Id == lblTask.Id);
+        Assert.Equal(targetLane.Id, savedLbl.LaneId);
+        Assert.DoesNotContain(labelA.Id, savedLbl.LabelIds);
+        Assert.Contains(labelB.Id, savedLbl.LabelIds);
+        Assert.Contains(labelC.Id, savedLbl.LabelIds);
+    }
+
+    [Fact]
+    public void NormalAndSwimlaneSessionDropsPreserveOrderingCollapsedDoneAndUnchangedNoOp()
+    {
+        using var temp = new TempStore(seeded: true);
+        var model = temp.Model();
+        model.Destination = Destination.Project(model.Projects[0].Id);
+        var targetLane = model.Lanes.First(item => model.TasksIn(item).Count >= 2);
+        var existing = model.TasksIn(targetLane)[0];
+
+        var unchanged = new BoardDragSession
+        {
+            Task = existing,
+            TargetLaneId = targetLane.Id,
+            Slot = 0,
+            Lifted = true,
+        };
+        Assert.True(unchanged.Land(model, model.Settings, hasLaneView: true));
+        Assert.False(unchanged.Committed);
+
+        var moved = model.Tasks.First(item => item.LaneId != targetLane.Id);
+        var session = new BoardDragSession
+        {
+            Task = moved,
+            TargetLaneId = targetLane.Id,
+            Slot = 1,
+            Lifted = true,
+        };
+        Assert.True(session.Land(model, model.Settings, hasLaneView: true));
+        Assert.True(session.Committed);
+        session.Finish();
+        Assert.Equal(moved.Id, model.TasksIn(targetLane)[1].Id);
+
+        // Collapsed Done target preserves top-of-lane insertion on cross-lane drop.
+        var doneLane = model.Lanes.First(item => item.Status == TaskStatus.Done);
+        var freshMoved = model.Tasks.First(item => item.Id == moved.Id);
+        var collapsedSession = new BoardDragSession
+        {
+            Task = freshMoved,
+            TargetLaneId = doneLane.Id,
+            TargetSwimlane = new BoardSwimlaneTarget(SwimlaneGroup.Priority, "high", Priority.High),
+            DroppedOnCollapsed = true,
+            Slot = 0,
+            Lifted = true,
+        };
+        Assert.True(collapsedSession.Land(model, model.Settings, hasLaneView: true));
+        Assert.Equal(moved.Id, model.TasksIn(doneLane)[0].Id);
+    }
+
+    [Theory]
+    [InlineData("a", 1, 3)]
+    [InlineData("b", 0, 1)]
+    [InlineData("a", 0, 1)]
+    [InlineData("x", 1, 2)]
+    [InlineData("new", 2, 4)]
+    [InlineData("new", 99, 4)]
+    [InlineData("a", -1, 1)]
+    [InlineData("x", -1, 1)]
+    public void SwimlaneSlotsRespectOtherRows(string id, int slot, int expected)
+    {
+        Assert.Equal(expected, AppModel.SwimlaneIndex(["first", "a", "x", "b", "last"], ["a", "b"], id, slot));
+    }
+
+    [Fact]
+    public void SwimlaneIndexHandlesEmptyMovingOnlyAndFilteredCells()
+    {
+        // Empty cell in the same lane keeps original index; cross-lane appends to the end.
+        Assert.Equal(1, AppModel.SwimlaneIndex(["first", "a", "last"], [], "a", 0));
+        Assert.Equal(3, AppModel.SwimlaneIndex(["first", "a", "last"], [], "new", 0));
+
+        // Moving-only cell stays at its original index even with oversized slot.
+        Assert.Equal(1, AppModel.SwimlaneIndex(["first", "a", "last"], ["a"], "a", 0));
+        Assert.Equal(1, AppModel.SwimlaneIndex(["first", "a", "last"], ["a"], "a", 5));
+
+        // Filtered-out tasks (e.g. Done tasks outside DoneWindow) stay undisturbed when anchoring to visible cards.
+        Assert.Equal(3, AppModel.SwimlaneIndex(["old-done", "a", "hidden-done", "b"], ["a", "b"], "new", 1));
+        Assert.Equal(4, AppModel.SwimlaneIndex(["old-done", "a", "hidden-done", "b"], ["a", "b"], "new", 2));
+    }
+
+    [Fact]
+    public void MoveTaskInSwimlanePersistsOrderAndAbortsWhenReassignmentFails()
+    {
+        using var temp = new TempStore(seeded: true);
+        var model = temp.Model();
+        var project = model.Projects[0];
+        model.Destination = Destination.Project(project.Id);
+
+        var lane = model.Lanes.First(item => item.Status == TaskStatus.Todo);
+        var t1 = temp.Store.CreateTask(lane.Id, "Swim A", false);
+        var t2 = temp.Store.CreateTask(lane.Id, "Swim B", false);
+        var t3 = temp.Store.CreateTask(lane.Id, "Swim C", false);
+        temp.Store.UpdateTask(t1 with { Priority = Priority.High });
+        temp.Store.UpdateTask(t2 with { Priority = Priority.Low });
+        temp.Store.UpdateTask(t3 with { Priority = Priority.High });
+        model.Reload();
+
+        var fresh1 = model.Tasks.First(item => item.Id == t1.Id);
+        var fresh3 = model.Tasks.First(item => item.Id == t3.Id);
+        var highCell = model.TasksIn(lane).Where(item => item.Priority == Priority.High).Select(item => item.Id).ToList();
+        var highCount = highCell.Count;
+
+        // Reorder within the High priority row in the same lane and verify persistence after reload.
+        var ok = model.MoveTaskInSwimlane(fresh1, lane, highCell, highCount - 1, SwimlaneGroup.Priority, Priority.High, null, null);
+        Assert.True(ok);
+        model.Reload();
+        var afterHigh = model.TasksIn(lane).Where(item => item.Priority == Priority.High).Select(item => item.Id).ToList();
+        Assert.True(afterHigh.IndexOf(t1.Id) > afterHigh.IndexOf(t3.Id));
+
+        // Overlapping labels: moving a multi-label task from one label row to another drops only the source label.
+        var labelA = model.Labels[0];
+        var labelB = model.Labels[1];
+        temp.Store.SetTaskLabels(t1.Id, [labelA.Id, labelB.Id]);
+        model.Reload();
+        var multi = model.Tasks.First(item => item.Id == t1.Id);
+        var labelBCell = model.TasksIn(lane).Where(item => item.LabelIds.Contains(labelB.Id)).Select(item => item.Id).ToList();
+        Assert.True(model.MoveTaskInSwimlane(multi, lane, labelBCell, 0, SwimlaneGroup.Label, null, labelA.Id, labelB.Id));
+        var updatedMulti = temp.Store.Tasks(project.Id).First(item => item.Id == t1.Id);
+        Assert.DoesNotContain(labelA.Id, updatedMulti.LabelIds);
+        Assert.Contains(labelB.Id, updatedMulti.LabelIds);
+
+        // Collapsed Done target moves cross-lane task to top of Done lane (index 0).
+        var doneLane = model.Lanes.First(item => item.Status == TaskStatus.Done);
+        var collapsedOk = model.MoveTaskInSwimlane(fresh3, doneLane, [], 0, SwimlaneGroup.Priority, Priority.High, null, null, collapsedTarget: true);
+        Assert.True(collapsedOk);
+        Assert.Equal(t3.Id, model.TasksIn(doneLane)[0].Id);
+
+        // Failed reassignment (invalid module ID) must abort before moving the task.
+        var fresh2 = model.Tasks.First(item => item.Id == t2.Id);
+        var otherLane = model.Lanes.First(item => item.Id != lane.Id && item.Status != TaskStatus.Done);
+        var failed = model.MoveTaskInSwimlane(fresh2, otherLane, [], 0, SwimlaneGroup.Module, null, null, "nonexistent-module-id");
+        Assert.False(failed);
+        Assert.Equal(lane.Id, temp.Store.Tasks(project.Id).First(item => item.Id == t2.Id).LaneId);
+
+        // Failed lane move after reassignment must roll back the grouping field and reload cleanly.
+        var bogusLane = new Lane { Id = "missing-lane", ProjectId = project.Id, Name = "Missing", Status = TaskStatus.Doing };
+        var moveFailed = model.MoveTaskInSwimlane(fresh2, bogusLane, [], 0, SwimlaneGroup.Priority, Priority.Urgent, null, null);
+        Assert.False(moveFailed);
+        Assert.Equal(Priority.Low, temp.Store.Tasks(project.Id).First(item => item.Id == t2.Id).Priority);
+        Assert.Equal(lane.Id, temp.Store.Tasks(project.Id).First(item => item.Id == t2.Id).LaneId);
+    }
+
+    [Fact]
+    public void AddsSubtasksOnlyWhenTheirParentExists()
+    {
+        using var temp = new TempStore(seeded: true);
+        var model = temp.Model();
+        var parent = model.Tasks.First();
+        model.Open(parent);
+        Assert.True(model.AddSubtask(parent, "  Write copy  "));
+        var child = Assert.Single(model.SubtasksOf(parent));
+        Assert.Equal("Write copy", child.Title);
+        Assert.Equal(parent.Id, model.ParentOf(child)?.Id);
+        Assert.Equal((0, 1), model.SubtaskProgress(parent));
+        model.MoveTask(child.Id, model.Lanes.First(lane => lane.Status == TaskStatus.Done), 0);
+        Assert.Equal((1, 1), model.SubtaskProgress(parent));
+        Assert.Equal((0, 0), model.SubtaskProgress(child));
+        // A parent changed in the panel, not by a reload, counts at once.
+        var second = model.Tasks.First(item => item.Id != parent.Id && item.Id != child.Id && item.Status != TaskStatus.Done);
+        model.Save(second with { ParentId = parent.Id }, second);
+        Assert.Equal((1, 2), model.SubtaskProgress(parent));
+        var linked = model.Tasks.First(item => item.Id == second.Id);
+        model.Save(linked with { ParentId = null }, linked);
+        Assert.Equal((1, 1), model.SubtaskProgress(parent));
+
+        model.ArchiveTask(parent);
+        Assert.Equal(parent.Id, model.ParentOf(model.Tasks.First(item => item.Id == child.Id))?.Id);
+        model.RestoreTask(parent);
+        var count = temp.Store.Tasks(parent.ProjectId).Count;
+        Assert.False(model.AddSubtask(parent with { Id = "missing" }, "Orphan"));
+        Assert.Equal(count, temp.Store.Tasks(parent.ProjectId).Count);
+    }
+
+    [Fact]
+    public void ArchivedModuleKeepsItsTasksAndRestoresItsPin()
+    {
+        using var temp = new TempStore(seeded: true);
+        var model = temp.Model();
+        var task = model.Tasks.First(item => item.ModuleId is not null);
+        model.Open(task);
+        var module = model.ModuleOf(task)!;
+        if (!model.IsPinned(PinKind.Module, module.Id, module.ProjectId)) model.PinItem(PinKind.Module, module.Id);
+        model.ModuleFilter = module.Id;
+        model.SetModuleArchived(module, true);
+        Assert.Null(model.ModuleFilter);
+        Assert.True(model.Modules.Single(m => m.Id == module.Id).Archived);
+        Assert.Equal(module.Id, model.Tasks.Single(t => t.Id == task.Id).ModuleId);
+        Assert.DoesNotContain(model.PinnedItems(module.ProjectId), p => p.Pin.ItemId == module.Id);
+        model.SetModuleArchived(module, false);
+        Assert.Contains(model.PinnedItems(module.ProjectId), p => p.Pin.ItemId == module.Id);
+    }
+
+    [Fact]
     public void OpensTheLastProjectOnLaunch()
     {
         using var temp = new TempStore(seeded: true);
@@ -120,8 +429,8 @@ public class ModelTests
         Assert.Equal(web.Id, firstDraft.ProjectId);
         Assert.Equal(review.Id, firstDraft.LaneId);
         Assert.Equal(launch.Id, firstDraft.ModuleId);
-        Assert.Equal(Priority.None, firstDraft.Priority);
-        Assert.Empty(firstDraft.LabelIds);
+        Assert.Equal(Priority.Urgent, firstDraft.Priority);
+        Assert.Equal(new[] { model.Labels[0].Id }, firstDraft.LabelIds);
         Assert.Equal(TaskKind.Task, firstDraft.Kind);
 
         model.BeginTaskFromLane(review, openDetails: true);
@@ -499,5 +808,104 @@ public class ModelTests
         model.RestoreChange(created);
         Assert.Equal(Priority.High, model.Tasks.First(item => item.Id == task.Id).Priority);
         Assert.Null(model.ErrorMessage);
+    }
+
+    [Fact]
+    public void OnboardingClassifiesFreshVsExistingAndRoutesFlows()
+    {
+        var fresh = new Onboarding.LaunchProfile(StoreExistedBeforeOpen: false, SettingsExistedBeforeLoad: false, IsSeededTest: false);
+        var existingStore = new Onboarding.LaunchProfile(StoreExistedBeforeOpen: true, SettingsExistedBeforeLoad: false, IsSeededTest: false);
+        var existingSettings = new Onboarding.LaunchProfile(StoreExistedBeforeOpen: false, SettingsExistedBeforeLoad: true, IsSeededTest: false);
+        var seeded = new Onboarding.LaunchProfile(StoreExistedBeforeOpen: false, SettingsExistedBeforeLoad: false, IsSeededTest: true);
+
+        // Fresh empty profile shows welcome; cancel returns to welcome without persisting completion.
+        using (var temp = new TempStore(seeded: false))
+        {
+            var settings = AppSettings.InMemory();
+            var model = new AppModel(temp.Store, temp.Path, settings, fresh, supportsDefaultGrain: true);
+            Assert.True(model.IsShowingWelcome);
+            Assert.Equal(0, settings.Double(SettingKey.OnboardingVersion));
+
+            model.StartProjectFromWelcome();
+            Assert.False(model.IsShowingWelcome);
+            Assert.NotNull(model.ProjectDraft);
+            Assert.Equal(Onboarding.DefaultProjectGrain, model.ProjectDraft!.ThemeGrain);
+
+            model.CancelNewProject();
+            Assert.True(model.IsShowingWelcome);
+            Assert.Null(model.ProjectDraft);
+            Assert.Empty(temp.Store.Projects(true));
+            Assert.Equal(0, settings.Double(SettingKey.OnboardingVersion));
+
+            // Create from welcome lands directly on the Board and persists onboarding completion.
+            model.StartProjectFromWelcome();
+            model.DraftKeyEdited = true;
+            model.EditDraft(draft => draft with { Name = "First Space", Key = "1" });
+            Assert.NotNull(model.DraftKeyError);
+            model.EditDraft(draft => draft with { Key = "A!" });
+            Assert.NotNull(model.DraftKeyError);
+            model.EditDraft(draft => draft with { Key = "SPACE" });
+            Assert.Null(model.DraftKeyError);
+            Assert.True(model.CreateDraftProject());
+            Assert.False(model.IsShowingWelcome);
+            Assert.Equal(ProjectTab.WorkItems, model.ProjectTab);
+            Assert.Equal(Onboarding.CurrentVersion, settings.Double(SettingKey.OnboardingVersion));
+            Assert.Equal(Onboarding.DefaultProjectGrain, model.SelectedProject!.ThemeGrain);
+            Assert.Equal("SPACE", model.SelectedProject.Key);
+            Assert.True(model.ShowFirstTaskAction);
+            Assert.Empty(model.Tasks);
+            temp.Store.CreateTask(model.Lanes[1].Id, "First task", false);
+            model.ReloadTasks();
+            Assert.False(model.ShowFirstTaskAction);
+        }
+
+        // Low-end system disables default grain on new project drafts.
+        using (var temp = new TempStore(seeded: false))
+        {
+            var settings = AppSettings.InMemory();
+            var model = new AppModel(temp.Store, temp.Path, settings, fresh, supportsDefaultGrain: false);
+            model.StartProjectFromWelcome();
+            Assert.Equal(0, model.ProjectDraft!.ThemeGrain);
+            model.CancelNewProject();
+            model.SkipWelcome();
+            Assert.False(model.IsShowingWelcome);
+            Assert.True(model.Destination.IsHome);
+            Assert.Equal(Onboarding.CurrentVersion, settings.Double(SettingKey.OnboardingVersion));
+
+            // Relaunch after skip does not show welcome again.
+            var relaunched = new AppModel(temp.Store, temp.Path, settings, fresh, supportsDefaultGrain: false);
+            Assert.False(relaunched.IsShowingWelcome);
+        }
+
+        // Existing store, existing settings, seeded tests, and archived-only stores never show welcome.
+        using (var temp = new TempStore(seeded: false))
+        {
+            Assert.False(new AppModel(temp.Store, temp.Path, AppSettings.InMemory(), existingStore).IsShowingWelcome);
+            Assert.False(new AppModel(temp.Store, temp.Path, AppSettings.InMemory(), existingSettings).IsShowingWelcome);
+            Assert.False(new AppModel(temp.Store, temp.Path, AppSettings.InMemory(), seeded).IsShowingWelcome);
+
+            var archived = temp.Store.CreateProject("Old Project");
+            temp.Store.SetProjectArchived(archived.Id, true);
+            Assert.False(new AppModel(temp.Store, temp.Path, AppSettings.InMemory(), fresh).IsShowingWelcome);
+        }
+
+        // Import failure keeps welcome recoverable; valid import completes onboarding and opens Board.
+        string validExport;
+        using (var src = new TempStore(seeded: true)) validExport = src.Store.ExportJson();
+        using (var temp = new TempStore(seeded: false))
+        {
+            var settings = AppSettings.InMemory();
+            var model = new AppModel(temp.Store, temp.Path, settings, fresh);
+            Assert.True(model.IsShowingWelcome);
+            Assert.Null(model.ImportJson("{not valid json", ImportMode.Merge));
+            Assert.True(model.IsShowingWelcome);
+            Assert.Equal(0, settings.Double(SettingKey.OnboardingVersion));
+
+            var summary = model.ImportJson(validExport, ImportMode.Merge);
+            Assert.NotNull(summary);
+            Assert.False(model.IsShowingWelcome);
+            Assert.Equal(ProjectTab.WorkItems, model.ProjectTab);
+            Assert.Equal(Onboarding.CurrentVersion, settings.Double(SettingKey.OnboardingVersion));
+        }
     }
 }

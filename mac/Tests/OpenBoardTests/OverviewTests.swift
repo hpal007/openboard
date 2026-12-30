@@ -98,15 +98,88 @@ final class OverviewTests: XCTestCase {
     @MainActor func testChoosingPictures() {
         var choice = TilePictureChoice.standard
         XCTAssertEqual(TilePictureChoice(rawValue: choice.rawValue), choice)
-        for name in choice[.bug] { choice.toggle(name, for: .bug) }
-        // One always stays.
-        XCTAssertEqual(choice[.bug], ["bug"])
-        choice.toggle("robot", for: .bug)
-        XCTAssertEqual(choice[.bug], ["bug", "robot"])
-        XCTAssertEqual(choice[.task], TilePictureChoice.standard[.task])
+        XCTAssertTrue(choice.takesTurns(.bug))
+        // One Picture: a click makes it the one.
+        choice.setTakesTurns(false, for: .bug)
+        XCTAssertEqual(choice[.bug], ["beetle"])
+        choice.choose("robot", for: .bug)
+        XCTAssertEqual(choice[.bug], ["robot"])
         XCTAssertEqual(TilePictureChoice(rawValue: choice.rawValue), choice)
+        // Each keeps its pictures while the other shows.
+        choice.setTakesTurns(true, for: .bug)
+        XCTAssertEqual(choice[.bug], ["beetle", "honeybee", "bug"])
+        XCTAssertEqual(TilePictureChoice(rawValue: choice.rawValue), choice)
+        // Taking turns, a click adds a picture at the end or takes it away.
+        choice.choose("fire", for: .bug)
+        choice.choose("beetle", for: .bug)
+        XCTAssertEqual(choice[.bug], ["honeybee", "bug", "fire"])
+        choice.setTakesTurns(false, for: .bug)
+        XCTAssertEqual(choice[.bug], ["robot"])
+        choice.setTakesTurns(true, for: .bug)
+        // Taking away the last one goes back to One Picture, with that one.
+        for name in ["honeybee", "bug", "fire"] { choice.choose(name, for: .bug) }
+        XCTAssertEqual(choice[.bug], ["fire"])
+        XCTAssertFalse(choice.takesTurns(.bug))
+        XCTAssertEqual(TilePictureChoice(rawValue: choice.rawValue), choice)
+        XCTAssertEqual(choice[.task], TilePictureChoice.standard[.task])
+        // Saved before there was a choice: several pictures took turns, one was the one.
+        let old = TilePictureChoice(rawValue: "memo,rocket+gear,gear,bug")
+        XCTAssertEqual(old?.takesTurns(.feature), true)
+        XCTAssertEqual(old?[.feature], ["rocket", "gear"])
+        XCTAssertEqual(old?.takesTurns(.task), false)
+        XCTAssertEqual(old?[.task], ["memo"])
         XCTAssertNil(TilePictureChoice(rawValue: "memo,rocket"))
-        XCTAssertNil(TilePictureChoice(rawValue: "memo,rocket,gear,no_such_picture"))
+        // A kind whose pictures are all unknown gets the standard ones; the others keep theirs.
+        let unknown = TilePictureChoice(rawValue: "memo,rocket,gear,no_such_picture")
+        XCTAssertEqual(unknown?[.bug], TilePictureChoice.standard[.bug])
+        XCTAssertEqual(unknown?[.feature], ["rocket"])
+        XCTAssertEqual(TilePictureChoice(rawValue: "1|memo|memo,n||,1|gear|gear,1|bug|bug")?[.feature], TilePictureChoice.standard[.feature])
+    }
+
+    @MainActor func testPicturesGoRoundEvenly() throws {
+        let store = try ProjectStore.open(path: ":memory:")
+        let project = try store.createProject(name: "Turns")
+        let lane = try XCTUnwrap(try store.lanes(projectId: project.id).first { $0.status == .todo })
+        // Four bugs whose numbers all leave the same remainder by four, with tasks between them.
+        var bugs: [TaskItem] = []
+        for index in 0..<16 {
+            var task = try store.createTask(laneId: lane.id, title: "Item \(index)", atTop: false)
+            if index % 4 == 1 {
+                task.kind = .bug
+                task = try store.updateTask(task: task)
+                bugs.append(task)
+            }
+        }
+        var choice = TilePictureChoice.standard
+        choice.choose("lady_beetle", for: .bug)
+        let turns = TileTurns(try store.tasks(projectId: project.id))
+        let look = TileLook(pictures: choice)
+        let pictures = bugs.map { look.pictureName(.bug, turn: turns.turn(of: $0)) }
+        XCTAssertEqual(pictures, ["beetle", "honeybee", "bug", "lady_beetle"])
+        XCTAssertNil(TileLook(art: .shapes).pictureName(.bug, turn: 0), "shapes have no picture")
+    }
+
+    @MainActor func testArchivedItemsKeepTheirTurn() throws {
+        _ = NSApplication.shared
+        let store = try ProjectStore.open(path: ":memory:")
+        let suite = "OpenBoard-turns-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let project = try store.createProject(name: "Turns")
+        let lane = try XCTUnwrap(try store.lanes(projectId: project.id).first { $0.status == .todo })
+        let first = try store.createTask(laneId: lane.id, title: "First", atTop: false)
+        let second = try store.createTask(laneId: lane.id, title: "Second", atTop: false)
+        let model = AppModel(store: store, storePath: ":memory:", defaults: defaults)
+        model.destination = .project(project.id)
+        model.reload()
+        XCTAssertEqual(model.tileTurns(for: project).turn(of: second), 1)
+        // Archived, the first still counts: the second keeps its picture.
+        _ = try store.archiveTask(id: first.id)
+        model.reload()
+        XCTAssertEqual(model.tileTurns(for: project).turn(of: second), 1)
+        // Deleted for good, it no longer does.
+        model.deleteTask(first)
+        XCTAssertEqual(model.tileTurns(for: project).turn(of: second), 0)
     }
 
     @MainActor func testTilesFitAndFindThePointer() {

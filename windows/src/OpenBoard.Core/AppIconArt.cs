@@ -163,6 +163,46 @@ public static class AppIconArt
         return output.ToArray();
     }
 
+    public static string FileName(AppIconStyle style, AppIconLook look) =>
+        $"{AppSettings.RawValue(style)}-{AppSettings.RawValue(look)}.ico";
+
+    /// Writes the icon file once using a unique temporary file so concurrent processes cannot race on a shared .tmp path.
+    public static string EnsureIconFile(string folder, AppIconStyle style, AppIconLook look)
+    {
+        Directory.CreateDirectory(folder);
+        var name = FileName(style, look);
+        var file = Path.Combine(folder, name);
+        if (File.Exists(file)) return file;
+
+        var temp = Path.Combine(folder, $"{name}.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            File.WriteAllBytes(temp, Ico(style, look));
+            try
+            {
+                File.Move(temp, file, overwrite: false);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException && File.Exists(file))
+            {
+                // Another writer published the icon concurrently.
+            }
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+        return file;
+    }
+
     public static byte[] Ico(AppIconStyle style, AppIconLook look)
     {
         int[] sizes = { 16, 20, 24, 32, 40, 48, 64, 256 };

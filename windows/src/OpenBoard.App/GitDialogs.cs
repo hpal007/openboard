@@ -12,13 +12,13 @@ internal static class GitDialogs
     {
         var model = shell.Model;
         if (model.Attempt(() => model.Store.Repository(project.Id)) is not { } current) return;
-        var path = new TextBox { Header = "Local working tree", Text = current, PlaceholderText = @"C:\Projects\example" }.Id("repository-path");
+        var path = new TextBox { Header = L10n.Get("Git_WorkingTree"), FlowDirection = FlowDirection.LeftToRight, Text = current, PlaceholderText = @"C:\Projects\example" }.Id("repository-path");
         var error = Ui.Text("", wrap: true);
         var dialog = new ContentDialog
         {
-            Title = $"Git repository for {project.Name}",
-            Content = Ui.Column(8, path, Ui.Caption("Leave blank to unlink. This path stays on this computer."), error),
-            PrimaryButtonText = "Save", CloseButtonText = "Cancel",
+            Title = L10n.Format("Git_RepositoryTitle", project.Name),
+            Content = Ui.Column(8, path, Ui.Caption(L10n.Get("Git_RepositoryHint")), error),
+            PrimaryButtonText = L10n.Get("Common_Save"), CloseButtonText = L10n.Get("Common_Cancel"),
         };
         dialog.PrimaryButtonClick += (_, e) =>
         {
@@ -31,10 +31,10 @@ internal static class GitDialogs
     public static void RenderCommit(MainWindow shell, StackPanel panel, TaskItem task)
     {
         panel.Children.Clear();
-        var edit = Ui.Button(task.CommitId is null ? "Link commit…" : "Change…", () => _ = Edit(shell, task)).Id("panel-commit-edit");
-        panel.Children.Add(Ui.Columns("*,auto", Ui.BodyStrong("Git commit"), edit));
+        var edit = Ui.Button(task.CommitId is null ? L10n.Get("Git_LinkCommit") : L10n.Get("Git_ChangeCommit"), () => _ = Edit(shell, task)).Id("panel-commit-edit");
+        panel.Children.Add(Ui.Columns("*,auto", Ui.BodyStrong(L10n.Get("Git_Commit")), edit));
         if (task.CommitId is not { } id) return;
-        var copy = Ui.IconButton("", "Copy full commit ID", () =>
+        var copy = Ui.IconButton("", L10n.Get("Git_CopyCommit"), () =>
         {
             var data = new DataPackage();
             data.SetText(id);
@@ -47,13 +47,13 @@ internal static class GitDialogs
 
     private static async Task Edit(MainWindow shell, TaskItem task)
     {
-        var input = new TextBox { Header = "Commit ID", Text = task.CommitId ?? "", PlaceholderText = "Short or full hash" }.Id("commit-id");
+        var input = new TextBox { Header = L10n.Get("Git_CommitId"), Text = task.CommitId ?? "", PlaceholderText = L10n.Get("Git_CommitPlaceholder") }.Id("commit-id");
         var error = Ui.Text("", wrap: true);
         var dialog = new ContentDialog
         {
-            Title = "Link Git commit",
-            Content = Ui.Column(8, input, Ui.Text("Choose the local working tree from the project’s Git Repository menu.", wrap: true), error),
-            PrimaryButtonText = "Save", SecondaryButtonText = task.CommitId is null ? "" : "Unlink", CloseButtonText = "Cancel",
+            Title = L10n.Get("Git_LinkCommitTitle"),
+            Content = Ui.Column(8, input, Ui.Text(L10n.Get("Git_LinkCommitHint"), wrap: true), error),
+            PrimaryButtonText = L10n.Get("Common_Save"), SecondaryButtonText = task.CommitId is null ? "" : L10n.Get("Git_Unlink"), CloseButtonText = L10n.Get("Common_Cancel"),
         };
         void Save(string? id, ContentDialogButtonClickEventArgs e)
         {
@@ -62,7 +62,7 @@ internal static class GitDialogs
         }
         dialog.PrimaryButtonClick += (_, e) =>
         {
-            if (string.IsNullOrWhiteSpace(input.Text)) { error.Text = "Enter a commit ID."; e.Cancel = true; return; }
+            if (string.IsNullOrWhiteSpace(input.Text)) { error.Text = L10n.Get("Git_EnterCommit"); e.Cancel = true; return; }
             Save(input.Text.Trim(), e);
         };
         dialog.SecondaryButtonClick += (_, e) => Save(null, e);
@@ -80,10 +80,10 @@ internal static class GitDialogs
         scroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
         scroll.HorizontalScrollMode = ScrollMode.Enabled;
         scroll.MaxHeight = 480;
-        var dialog = new ContentDialog { Title = id[..Math.Min(7, id.Length)], Content = scroll, CloseButtonText = "Close" };
+        var dialog = new ContentDialog { Title = id[..Math.Min(7, id.Length)], Content = scroll, CloseButtonText = L10n.Get("Common_Close") };
         if (Uri.TryCreate(details.GithubUrl, UriKind.Absolute, out var url) && url.Scheme == "https" && url.Host == "github.com")
         {
-            dialog.PrimaryButtonText = "Open on GitHub";
+            dialog.PrimaryButtonText = L10n.Get("Git_OpenOnGitHub");
             if (await shell.ShowDialog(dialog) == ContentDialogResult.Primary) await Launcher.LaunchUriAsync(url);
         }
         else await shell.ShowDialog(dialog);

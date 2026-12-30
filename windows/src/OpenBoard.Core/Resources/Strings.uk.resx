@@ -1,0 +1,2146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common_AppName" xml:space="preserve">
+    <value>OpenBoard</value>
+  </data>
+  <data name="Common_Add" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>Копіювати</value>
+  </data>
+  <data name="Common_Copied" xml:space="preserve">
+    <value>Скопійовано</value>
+  </data>
+  <data name="Common_Create" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Видалити</value>
+  </data>
+  <data name="Common_DeleteEllipsis" xml:space="preserve">
+    <value>Видалити…</value>
+  </data>
+  <data name="Common_Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Common_EditEllipsis" xml:space="preserve">
+    <value>Редагувати…</value>
+  </data>
+  <data name="Common_More" xml:space="preserve">
+    <value>Більше</value>
+  </data>
+  <data name="Common_Name" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="Common_Description" xml:space="preserve">
+    <value>Опис</value>
+  </data>
+  <data name="Common_None" xml:space="preserve">
+    <value>Немає</value>
+  </data>
+  <data name="Common_OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Common_On" xml:space="preserve">
+    <value>Увімкнено</value>
+  </data>
+  <data name="Common_Off" xml:space="preserve">
+    <value>Вимкнено</value>
+  </data>
+  <data name="Common_OpenEllipsis" xml:space="preserve">
+    <value>Відкрити…</value>
+  </data>
+  <data name="Common_Rename" xml:space="preserve">
+    <value>Перейменувати</value>
+  </data>
+  <data name="Common_RenameEllipsis" xml:space="preserve">
+    <value>Перейменувати…</value>
+  </data>
+  <data name="Common_Restore" xml:space="preserve">
+    <value>Відновити</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="Common_Search" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="Common_ErrorTitle" xml:space="preserve">
+    <value>Щось пішло не так</value>
+  </data>
+  <data name="Common_DataOpenFailed" xml:space="preserve">
+    <value>Не вдалося відкрити ваші дані.</value>
+  </data>
+  <data name="Common_EmptyStoreAnswer" xml:space="preserve">
+    <value>Сховище даних нічого не відповіло.</value>
+  </data>
+  <data name="Common_PathUpdateFailed" xml:space="preserve">
+    <value>Не вдалося змінити PATH.</value>
+  </data>
+  <data name="Common_ProjectNeedsName" xml:space="preserve">
+    <value>Проєкту потрібна назва.</value>
+  </data>
+  <data name="Day_Today" xml:space="preserve">
+    <value>Сьогодні</value>
+  </data>
+  <data name="Day_Tomorrow" xml:space="preserve">
+    <value>Завтра</value>
+  </data>
+  <data name="Day_Yesterday" xml:space="preserve">
+    <value>Учора</value>
+  </data>
+  <data name="Day_InAWeek" xml:space="preserve">
+    <value>Через тиждень</value>
+  </data>
+  <data name="Day_InTwoWeeks" xml:space="preserve">
+    <value>Через два тижні</value>
+  </data>
+  <data name="Day_Relative_Now" xml:space="preserve">
+    <value>щойно</value>
+  </data>
+  <data name="Day_Relative_Yesterday" xml:space="preserve">
+    <value>учора</value>
+  </data>
+  <data name="Day_Relative_LastWeek" xml:space="preserve">
+    <value>минулого тижня</value>
+  </data>
+  <data name="Day_Relative_LastMonth" xml:space="preserve">
+    <value>минулого місяця</value>
+  </data>
+  <data name="Day_Relative_LastYear" xml:space="preserve">
+    <value>минулого року</value>
+  </data>
+  <data name="Day_Greeting_Morning" xml:space="preserve">
+    <value>Доброго ранку</value>
+  </data>
+  <data name="Day_Greeting_Afternoon" xml:space="preserve">
+    <value>Добрий день</value>
+  </data>
+  <data name="Day_Greeting_Evening" xml:space="preserve">
+    <value>Добрий вечір</value>
+  </data>
+  <data name="TimeAgo_Minute_Zero" xml:space="preserve">
+    <value>{0} хвилин тому</value>
+  </data>
+  <data name="TimeAgo_Minute_One" xml:space="preserve">
+    <value>{0} хвилину тому</value>
+  </data>
+  <data name="TimeAgo_Minute_Two" xml:space="preserve">
+    <value>{0} хвилини тому</value>
+  </data>
+  <data name="TimeAgo_Minute_Few" xml:space="preserve">
+    <value>{0} хвилини тому</value>
+  </data>
+  <data name="TimeAgo_Minute_Many" xml:space="preserve">
+    <value>{0} хвилин тому</value>
+  </data>
+  <data name="TimeAgo_Minute_Other" xml:space="preserve">
+    <value>{0} хвилини тому</value>
+  </data>
+  <data name="TimeAgo_Hour_Zero" xml:space="preserve">
+    <value>{0} годин тому</value>
+  </data>
+  <data name="TimeAgo_Hour_One" xml:space="preserve">
+    <value>{0} годину тому</value>
+  </data>
+  <data name="TimeAgo_Hour_Two" xml:space="preserve">
+    <value>{0} години тому</value>
+  </data>
+  <data name="TimeAgo_Hour_Few" xml:space="preserve">
+    <value>{0} години тому</value>
+  </data>
+  <data name="TimeAgo_Hour_Many" xml:space="preserve">
+    <value>{0} годин тому</value>
+  </data>
+  <data name="TimeAgo_Hour_Other" xml:space="preserve">
+    <value>{0} години тому</value>
+  </data>
+  <data name="TimeAgo_Day_Zero" xml:space="preserve">
+    <value>{0} днів тому</value>
+  </data>
+  <data name="TimeAgo_Day_One" xml:space="preserve">
+    <value>{0} день тому</value>
+  </data>
+  <data name="TimeAgo_Day_Two" xml:space="preserve">
+    <value>{0} дні тому</value>
+  </data>
+  <data name="TimeAgo_Day_Few" xml:space="preserve">
+    <value>{0} дні тому</value>
+  </data>
+  <data name="TimeAgo_Day_Many" xml:space="preserve">
+    <value>{0} днів тому</value>
+  </data>
+  <data name="TimeAgo_Day_Other" xml:space="preserve">
+    <value>{0} дня тому</value>
+  </data>
+  <data name="TimeAgo_Week_Zero" xml:space="preserve">
+    <value>{0} тижнів тому</value>
+  </data>
+  <data name="TimeAgo_Week_One" xml:space="preserve">
+    <value>{0} тиждень тому</value>
+  </data>
+  <data name="TimeAgo_Week_Two" xml:space="preserve">
+    <value>{0} тижні тому</value>
+  </data>
+  <data name="TimeAgo_Week_Few" xml:space="preserve">
+    <value>{0} тижні тому</value>
+  </data>
+  <data name="TimeAgo_Week_Many" xml:space="preserve">
+    <value>{0} тижнів тому</value>
+  </data>
+  <data name="TimeAgo_Week_Other" xml:space="preserve">
+    <value>{0} тижня тому</value>
+  </data>
+  <data name="TimeAgo_Month_Zero" xml:space="preserve">
+    <value>{0} місяців тому</value>
+  </data>
+  <data name="TimeAgo_Month_One" xml:space="preserve">
+    <value>{0} місяць тому</value>
+  </data>
+  <data name="TimeAgo_Month_Two" xml:space="preserve">
+    <value>{0} місяці тому</value>
+  </data>
+  <data name="TimeAgo_Month_Few" xml:space="preserve">
+    <value>{0} місяці тому</value>
+  </data>
+  <data name="TimeAgo_Month_Many" xml:space="preserve">
+    <value>{0} місяців тому</value>
+  </data>
+  <data name="TimeAgo_Month_Other" xml:space="preserve">
+    <value>{0} місяця тому</value>
+  </data>
+  <data name="TimeAgo_Year_Zero" xml:space="preserve">
+    <value>{0} років тому</value>
+  </data>
+  <data name="TimeAgo_Year_One" xml:space="preserve">
+    <value>{0} рік тому</value>
+  </data>
+  <data name="TimeAgo_Year_Two" xml:space="preserve">
+    <value>{0} роки тому</value>
+  </data>
+  <data name="TimeAgo_Year_Few" xml:space="preserve">
+    <value>{0} роки тому</value>
+  </data>
+  <data name="TimeAgo_Year_Many" xml:space="preserve">
+    <value>{0} років тому</value>
+  </data>
+  <data name="TimeAgo_Year_Other" xml:space="preserve">
+    <value>{0} року тому</value>
+  </data>
+  <data name="Count_Item_Zero" xml:space="preserve">
+    <value>{0} елементів</value>
+  </data>
+  <data name="Count_Item_One" xml:space="preserve">
+    <value>{0} елемент</value>
+  </data>
+  <data name="Count_Item_Two" xml:space="preserve">
+    <value>{0} елементи</value>
+  </data>
+  <data name="Count_Item_Few" xml:space="preserve">
+    <value>{0} елементи</value>
+  </data>
+  <data name="Count_Item_Many" xml:space="preserve">
+    <value>{0} елементів</value>
+  </data>
+  <data name="Count_Item_Other" xml:space="preserve">
+    <value>{0} елемента</value>
+  </data>
+  <data name="Count_Label_Zero" xml:space="preserve">
+    <value>{0} тегів</value>
+  </data>
+  <data name="Count_Label_One" xml:space="preserve">
+    <value>{0} тег</value>
+  </data>
+  <data name="Count_Label_Two" xml:space="preserve">
+    <value>{0} теги</value>
+  </data>
+  <data name="Count_Label_Few" xml:space="preserve">
+    <value>{0} теги</value>
+  </data>
+  <data name="Count_Label_Many" xml:space="preserve">
+    <value>{0} тегів</value>
+  </data>
+  <data name="Count_Label_Other" xml:space="preserve">
+    <value>{0} тега</value>
+  </data>
+  <data name="Count_Project_Zero" xml:space="preserve">
+    <value>{0} проєктів</value>
+  </data>
+  <data name="Count_Project_One" xml:space="preserve">
+    <value>{0} проєкт</value>
+  </data>
+  <data name="Count_Project_Two" xml:space="preserve">
+    <value>{0} проєкти</value>
+  </data>
+  <data name="Count_Project_Few" xml:space="preserve">
+    <value>{0} проєкти</value>
+  </data>
+  <data name="Count_Project_Many" xml:space="preserve">
+    <value>{0} проєктів</value>
+  </data>
+  <data name="Count_Project_Other" xml:space="preserve">
+    <value>{0} проєкту</value>
+  </data>
+  <data name="Count_Task_Zero" xml:space="preserve">
+    <value>{0} завдань</value>
+  </data>
+  <data name="Count_Task_One" xml:space="preserve">
+    <value>{0} завдання</value>
+  </data>
+  <data name="Count_Task_Two" xml:space="preserve">
+    <value>{0} завдання</value>
+  </data>
+  <data name="Count_Task_Few" xml:space="preserve">
+    <value>{0} завдання</value>
+  </data>
+  <data name="Count_Task_Many" xml:space="preserve">
+    <value>{0} завдань</value>
+  </data>
+  <data name="Count_Task_Other" xml:space="preserve">
+    <value>{0} завдання</value>
+  </data>
+  <data name="Count_OpenWorkItems_Zero" xml:space="preserve">
+    <value>{0} відкритих робочих елементів</value>
+  </data>
+  <data name="Count_OpenWorkItems_One" xml:space="preserve">
+    <value>{0} відкритий робочий елемент</value>
+  </data>
+  <data name="Count_OpenWorkItems_Two" xml:space="preserve">
+    <value>{0} відкриті робочі елементи</value>
+  </data>
+  <data name="Count_OpenWorkItems_Few" xml:space="preserve">
+    <value>{0} відкриті робочі елементи</value>
+  </data>
+  <data name="Count_OpenWorkItems_Many" xml:space="preserve">
+    <value>{0} відкритих робочих елементів</value>
+  </data>
+  <data name="Count_OpenWorkItems_Other" xml:space="preserve">
+    <value>{0} відкритого робочого елемента</value>
+  </data>
+  <data name="Status_Backlog" xml:space="preserve">
+    <value>Беклог</value>
+  </data>
+  <data name="Status_Todo" xml:space="preserve">
+    <value>До виконання</value>
+  </data>
+  <data name="Status_Doing" xml:space="preserve">
+    <value>У роботі</value>
+  </data>
+  <data name="Status_Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Kind_Task" xml:space="preserve">
+    <value>Завдання</value>
+  </data>
+  <data name="Kind_Feature" xml:space="preserve">
+    <value>Функція</value>
+  </data>
+  <data name="Kind_Improvement" xml:space="preserve">
+    <value>Покращення</value>
+  </data>
+  <data name="Kind_Bug" xml:space="preserve">
+    <value>Баг</value>
+  </data>
+  <data name="Priority_Urgent" xml:space="preserve">
+    <value>Терміновий</value>
+  </data>
+  <data name="Priority_High" xml:space="preserve">
+    <value>Високий</value>
+  </data>
+  <data name="Priority_Medium" xml:space="preserve">
+    <value>Середній</value>
+  </data>
+  <data name="Priority_Low" xml:space="preserve">
+    <value>Низький</value>
+  </data>
+  <data name="Priority_None" xml:space="preserve">
+    <value>Без пріоритету</value>
+  </data>
+  <data name="AgentSession_Working" xml:space="preserve">
+    <value>Працює</value>
+  </data>
+  <data name="AgentSession_Blocked" xml:space="preserve">
+    <value>Застряг</value>
+  </data>
+  <data name="AgentSession_Idle" xml:space="preserve">
+    <value>Неактивний</value>
+  </data>
+  <data name="AgentSession_None" xml:space="preserve">
+    <value>Немає</value>
+  </data>
+  <data name="Color_Indigo" xml:space="preserve">
+    <value>Індиго</value>
+  </data>
+  <data name="Color_Blue" xml:space="preserve">
+    <value>Синій</value>
+  </data>
+  <data name="Color_Teal" xml:space="preserve">
+    <value>Бірюзовий</value>
+  </data>
+  <data name="Color_Green" xml:space="preserve">
+    <value>Зелений</value>
+  </data>
+  <data name="Color_Yellow" xml:space="preserve">
+    <value>Жовтий</value>
+  </data>
+  <data name="Color_Orange" xml:space="preserve">
+    <value>Помаранчевий</value>
+  </data>
+  <data name="Color_Red" xml:space="preserve">
+    <value>Червоний</value>
+  </data>
+  <data name="Color_Pink" xml:space="preserve">
+    <value>Рожевий</value>
+  </data>
+  <data name="Color_Purple" xml:space="preserve">
+    <value>Фіолетовий</value>
+  </data>
+  <data name="Color_Gray" xml:space="preserve">
+    <value>Сірий</value>
+  </data>
+  <data name="Color_Graphite" xml:space="preserve">
+    <value>Графітовий</value>
+  </data>
+  <data name="History_Field_Created" xml:space="preserve">
+    <value>Створено</value>
+  </data>
+  <data name="History_Field_Title" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="History_Field_Notes" xml:space="preserve">
+    <value>Нотатки</value>
+  </data>
+  <data name="History_Field_Status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="History_Field_Type" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="History_Field_Priority" xml:space="preserve">
+    <value>Пріоритет</value>
+  </data>
+  <data name="History_Field_DueDate" xml:space="preserve">
+    <value>Термін</value>
+  </data>
+  <data name="History_Field_Module" xml:space="preserve">
+    <value>Модуль</value>
+  </data>
+  <data name="History_Field_Labels" xml:space="preserve">
+    <value>Теги</value>
+  </data>
+  <data name="History_Field_Archived" xml:space="preserve">
+    <value>Архівовано</value>
+  </data>
+  <data name="History_Field_Restored" xml:space="preserve">
+    <value>Відновлено</value>
+  </data>
+  <data name="History_Field_Agent" xml:space="preserve">
+    <value>Агент</value>
+  </data>
+  <data name="History_Field_Deleted" xml:space="preserve">
+    <value>Видалено</value>
+    <comment>History field: deleted</comment>
+  </data>
+  <data name="Tab_Overview" xml:space="preserve">
+    <value>Огляд</value>
+  </data>
+  <data name="Tab_Board" xml:space="preserve">
+    <value>Дошка</value>
+  </data>
+  <data name="Tab_Modules" xml:space="preserve">
+    <value>Модулі</value>
+  </data>
+  <data name="Tab_Labels" xml:space="preserve">
+    <value>Теги</value>
+  </data>
+  <data name="Menu_File" xml:space="preserve">
+    <value>Файл</value>
+  </data>
+  <data name="Menu_View" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
+  <data name="Menu_Project" xml:space="preserve">
+    <value>Проєкт</value>
+  </data>
+  <data name="Menu_Task" xml:space="preserve">
+    <value>Завдання</value>
+  </data>
+  <data name="Menu_Help" xml:space="preserve">
+    <value>Довідка</value>
+  </data>
+  <data name="Menu_GoToProject" xml:space="preserve">
+    <value>Перейти до проєкту</value>
+  </data>
+  <data name="Cmd_NewWorkItem" xml:space="preserve">
+    <value>Новий робочий елемент…</value>
+  </data>
+  <data name="Cmd_NewProject" xml:space="preserve">
+    <value>Новий проєкт…</value>
+  </data>
+  <data name="Cmd_Import" xml:space="preserve">
+    <value>Імпортувати…</value>
+  </data>
+  <data name="Cmd_Export" xml:space="preserve">
+    <value>Експортувати…</value>
+  </data>
+  <data name="Cmd_Settings" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="Cmd_Exit" xml:space="preserve">
+    <value>Вийти</value>
+  </data>
+  <data name="Cmd_Search" xml:space="preserve">
+    <value>Пошук…</value>
+  </data>
+  <data name="Cmd_Home" xml:space="preserve">
+    <value>Головна</value>
+  </data>
+  <data name="Cmd_GoToHome" xml:space="preserve">
+    <value>Перейти на головну</value>
+  </data>
+  <data name="Cmd_NextProject" xml:space="preserve">
+    <value>Наступний проєкт</value>
+  </data>
+  <data name="Cmd_PreviousProject" xml:space="preserve">
+    <value>Попередній проєкт</value>
+  </data>
+  <data name="Cmd_AllProjects" xml:space="preserve">
+    <value>Усі проєкти…</value>
+  </data>
+  <data name="Cmd_GoToTarget" xml:space="preserve">
+    <value>Перейти: {0}</value>
+  </data>
+  <data name="Cmd_GoToProjectRange" xml:space="preserve">
+    <value>Перейти до проєкту 1–9</value>
+  </data>
+  <data name="Cmd_HidePageFrame" xml:space="preserve">
+    <value>Приховати рамку сторінки</value>
+  </data>
+  <data name="Cmd_ShowPageFrame" xml:space="preserve">
+    <value>Показати рамку сторінки</value>
+  </data>
+  <data name="Cmd_HideSidebar" xml:space="preserve">
+    <value>Приховати бічну панель</value>
+  </data>
+  <data name="Cmd_ShowSidebar" xml:space="preserve">
+    <value>Показати бічну панель</value>
+  </data>
+  <data name="Cmd_ChangeIcon" xml:space="preserve">
+    <value>Змінити іконку…</value>
+  </data>
+  <data name="Cmd_EditTheme" xml:space="preserve">
+    <value>Редагувати тему…</value>
+  </data>
+  <data name="Cmd_ProjectSettings" xml:space="preserve">
+    <value>Налаштування проєкту…</value>
+  </data>
+  <data name="Cmd_NewModule" xml:space="preserve">
+    <value>Новий модуль…</value>
+  </data>
+  <data name="Cmd_ExportProject" xml:space="preserve">
+    <value>Експортувати проєкт…</value>
+  </data>
+  <data name="Cmd_ArchivedWorkItems" xml:space="preserve">
+    <value>Архів робочих елементів…</value>
+  </data>
+  <data name="Cmd_ManageProjects" xml:space="preserve">
+    <value>Керувати проєктами…</value>
+  </data>
+  <data name="Cmd_ArchiveProject" xml:space="preserve">
+    <value>Архівувати проєкт</value>
+  </data>
+  <data name="Cmd_DeleteProject" xml:space="preserve">
+    <value>Видалити проєкт…</value>
+  </data>
+  <data name="Cmd_AddLink" xml:space="preserve">
+    <value>Додати зв’язок…</value>
+  </data>
+  <data name="Cmd_MoveNextLane" xml:space="preserve">
+    <value>Перемістити в наступну колонку</value>
+  </data>
+  <data name="Cmd_MovePreviousLane" xml:space="preserve">
+    <value>Перемістити в попередню колонку</value>
+  </data>
+  <data name="Cmd_MarkDone" xml:space="preserve">
+    <value>Позначити виконаним</value>
+  </data>
+  <data name="Cmd_ReleaseFromAgent" xml:space="preserve">
+    <value>Звільнити від агента</value>
+  </data>
+  <data name="Cmd_ArchiveTask" xml:space="preserve">
+    <value>Архівувати завдання</value>
+  </data>
+  <data name="Cmd_DeleteTask" xml:space="preserve">
+    <value>Видалити завдання…</value>
+  </data>
+  <data name="Cmd_KeyboardShortcuts" xml:space="preserve">
+    <value>Сполучення клавіш…</value>
+  </data>
+  <data name="Cmd_AgentGuide" xml:space="preserve">
+    <value>Агенти та команда openboard…</value>
+  </data>
+  <data name="Cmd_About" xml:space="preserve">
+    <value>Про OpenBoard</value>
+  </data>
+  <data name="Palette_EditThemeOf" xml:space="preserve">
+    <value>Редагувати тему проєкту «{0}»…</value>
+  </data>
+  <data name="Palette_ChangeIconOf" xml:space="preserve">
+    <value>Змінити іконку проєкту «{0}»…</value>
+  </data>
+  <data name="Palette_RenameTarget" xml:space="preserve">
+    <value>Перейменувати: {0}</value>
+  </data>
+  <data name="Palette_ProjectSettingsFor" xml:space="preserve">
+    <value>Налаштування проєкту «{0}»…</value>
+  </data>
+  <data name="Palette_NewModuleIn" xml:space="preserve">
+    <value>Новий модуль у проєкті «{0}»…</value>
+  </data>
+  <data name="Palette_ArchivedIn" xml:space="preserve">
+    <value>Архів робочих елементів: {0}…</value>
+  </data>
+  <data name="Palette_ArchiveTarget" xml:space="preserve">
+    <value>Архівувати: {0}</value>
+  </data>
+  <data name="Palette_ShowWorkItemsAs" xml:space="preserve">
+    <value>Показати робочі елементи: {0}</value>
+  </data>
+  <data name="Palette_SwitchTo" xml:space="preserve">
+    <value>Перейти до проєкту «{0}»</value>
+  </data>
+  <data name="Palette_MarkTaskDone" xml:space="preserve">
+    <value>Позначити виконаним: {0}</value>
+  </data>
+  <data name="Palette_UnpinTask" xml:space="preserve">
+    <value>Відкріпити від бічної панелі: {0}</value>
+  </data>
+  <data name="Palette_PinTask" xml:space="preserve">
+    <value>Закріпити на бічній панелі: {0}</value>
+  </data>
+  <data name="Palette_DeleteTarget" xml:space="preserve">
+    <value>Видалити: {0}…</value>
+  </data>
+  <data name="Palette_ReleaseTaskFrom" xml:space="preserve">
+    <value>Звільнити {0} від агента {1}</value>
+  </data>
+  <data name="Palette_MoveTaskTo" xml:space="preserve">
+    <value>Перемістити {0} у колонку «{1}»</value>
+  </data>
+  <data name="Palette_SetPriority" xml:space="preserve">
+    <value>Установити пріоритет {0}: {1}</value>
+  </data>
+  <data name="Search_Prompt" xml:space="preserve">
+    <value>Пошук або команда</value>
+  </data>
+  <data name="Search_ShortPrompt" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="Search_AccessibleName" xml:space="preserve">
+    <value>Пошук і команди</value>
+  </data>
+  <data name="Search_HintMove" xml:space="preserve">
+    <value>↑ ↓  Перехід</value>
+  </data>
+  <data name="Search_HintOpen" xml:space="preserve">
+    <value>Enter  Відкрити</value>
+  </data>
+  <data name="Search_HintClose" xml:space="preserve">
+    <value>Esc  Закрити</value>
+  </data>
+  <data name="Search_HintScope" xml:space="preserve">
+    <value>Шукає в усіх проєктах · виконує команди</value>
+  </data>
+  <data name="Search_TypeToSearch" xml:space="preserve">
+    <value>Введіть текст для пошуку.</value>
+  </data>
+  <data name="Search_NoMatches" xml:space="preserve">
+    <value>Нічого не знайдено за запитом «{0}».</value>
+  </data>
+  <data name="Search_SectionProjects" xml:space="preserve">
+    <value>Проєкти</value>
+  </data>
+  <data name="Search_SectionTasks" xml:space="preserve">
+    <value>Робочі елементи</value>
+  </data>
+  <data name="Search_SectionModules" xml:space="preserve">
+    <value>Модулі</value>
+  </data>
+  <data name="Search_SectionActions" xml:space="preserve">
+    <value>Дії</value>
+  </data>
+  <data name="Search_SectionSettings" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="Home_NoProjectsTitle" xml:space="preserve">
+    <value>Проєктів ще немає</value>
+  </data>
+  <data name="Home_NoProjectsMessage" xml:space="preserve">
+    <value>Створіть проєкт, щоб почати планувати, або імпортуйте дані через Файл › Імпортувати.</value>
+  </data>
+  <data name="Home_NewProject" xml:space="preserve">
+    <value>Новий проєкт</value>
+  </data>
+  <data name="Home_Overdue" xml:space="preserve">
+    <value>Прострочено</value>
+  </data>
+  <data name="Home_NothingOverdue" xml:space="preserve">
+    <value>Нічого не прострочено.</value>
+  </data>
+  <data name="Home_DueThisWeek" xml:space="preserve">
+    <value>Термін цього тижня</value>
+  </data>
+  <data name="Home_NothingDueThisWeek" xml:space="preserve">
+    <value>На цей тиждень термінів немає.</value>
+  </data>
+  <data name="Home_InProgress" xml:space="preserve">
+    <value>У роботі</value>
+  </data>
+  <data name="Home_NothingInProgress" xml:space="preserve">
+    <value>Нічого немає в роботі.</value>
+  </data>
+  <data name="Home_Projects" xml:space="preserve">
+    <value>Проєкти</value>
+  </data>
+  <data name="Home_OpenCount" xml:space="preserve">
+    <value>Відкрито: {0}</value>
+  </data>
+  <data name="Sidebar_NoProjectsTitle" xml:space="preserve">
+    <value>Немає проєктів</value>
+  </data>
+  <data name="Sidebar_NoProjectsMessage" xml:space="preserve">
+    <value>Проєкти показуються тут по одному.</value>
+  </data>
+  <data name="Sidebar_Pinned" xml:space="preserve">
+    <value>Закріплені</value>
+  </data>
+  <data name="Sidebar_Modules" xml:space="preserve">
+    <value>Модулі</value>
+  </data>
+  <data name="Sidebar_Labels" xml:space="preserve">
+    <value>Теги</value>
+  </data>
+  <data name="Sidebar_AllProjectsTip" xml:space="preserve">
+    <value>Усі проєкти (Ctrl+P)</value>
+  </data>
+  <data name="Sidebar_NewProjectTip" xml:space="preserve">
+    <value>Новий проєкт (Ctrl+Shift+N)</value>
+  </data>
+  <data name="Sidebar_ProjectOptionsTip" xml:space="preserve">
+    <value>Параметри проєкту</value>
+  </data>
+  <data name="NewProject_Title" xml:space="preserve">
+    <value>Новий проєкт</value>
+  </data>
+  <data name="NewProject_Subtitle" xml:space="preserve">
+    <value>Кожен проєкт має власну сторінку, кольори та ID завдань.</value>
+  </data>
+  <data name="NewProject_NamePlaceholder" xml:space="preserve">
+    <value>Назва проєкту</value>
+  </data>
+  <data name="NewProject_KeyHeader" xml:space="preserve">
+    <value>Ключ</value>
+  </data>
+  <data name="NewProject_KeyPlaceholder" xml:space="preserve">
+    <value>КЛЮЧ</value>
+  </data>
+  <data name="NewProject_KeyHint" xml:space="preserve">
+    <value>Завдання матимуть вигляд {0}</value>
+  </data>
+  <data name="NewProject_Icon" xml:space="preserve">
+    <value>Іконка</value>
+  </data>
+  <data name="NewProject_Theme" xml:space="preserve">
+    <value>Вибрати тему…</value>
+  </data>
+  <data name="NewProject_Create" xml:space="preserve">
+    <value>Створити проєкт</value>
+  </data>
+  <data name="ProjectList_FilterPlaceholder" xml:space="preserve">
+    <value>Знайти проєкт</value>
+  </data>
+  <data name="ProjectList_NoMatches" xml:space="preserve">
+    <value>Жоден проєкт не відповідає запиту «{0}».</value>
+  </data>
+  <data name="ProjectList_AccessibleName" xml:space="preserve">
+    <value>Усі проєкти</value>
+  </data>
+  <data name="Project_ShowAllItemsTip" xml:space="preserve">
+    <value>Показати всі робочі елементи</value>
+  </data>
+  <data name="Project_EditProject" xml:space="preserve">
+    <value>Редагувати проєкт…</value>
+  </data>
+  <data name="Project_AddWorkItem" xml:space="preserve">
+    <value>Додати робочий елемент</value>
+  </data>
+  <data name="Project_AddWorkItemTip" xml:space="preserve">
+    <value>Додати робочий елемент (Ctrl+N)</value>
+  </data>
+  <data name="Project_NewModule" xml:space="preserve">
+    <value>Новий модуль</value>
+  </data>
+  <data name="Project_EditLabels" xml:space="preserve">
+    <value>Редагувати теги</value>
+  </data>
+  <data name="Project_LayoutTip" xml:space="preserve">
+    <value>Макет</value>
+  </data>
+  <data name="Project_FiltersAccessible" xml:space="preserve">
+    <value>Фільтри</value>
+  </data>
+  <data name="Project_FilterBy" xml:space="preserve">
+    <value>Фільтрувати: {0}</value>
+  </data>
+  <data name="Project_FilterTitle" xml:space="preserve">
+    <value>Фільтр: {0}</value>
+  </data>
+  <data name="Project_ClearFilter" xml:space="preserve">
+    <value>Скинути фільтр</value>
+  </data>
+  <data name="Project_AnyModule" xml:space="preserve">
+    <value>Будь-який модуль</value>
+  </data>
+  <data name="Project_Display" xml:space="preserve">
+    <value>Відображення</value>
+  </data>
+  <data name="Project_DisplayTip" xml:space="preserve">
+    <value>Параметри відображення</value>
+  </data>
+  <data name="Project_BacklogColumn" xml:space="preserve">
+    <value>Колонка «Беклог»</value>
+  </data>
+  <data name="Project_Density" xml:space="preserve">
+    <value>Щільність</value>
+  </data>
+  <data name="Project_Swimlanes" xml:space="preserve">
+    <value>Доріжки</value>
+  </data>
+  <data name="Project_DueDates" xml:space="preserve">
+    <value>Терміни</value>
+  </data>
+  <data name="Project_Next7Days" xml:space="preserve">
+    <value>Наступні 7 днів</value>
+  </data>
+  <data name="Project_NothingDue7Days" xml:space="preserve">
+    <value>На наступні 7 днів термінів немає.</value>
+  </data>
+  <data name="Project_RecentlyCompleted" xml:space="preserve">
+    <value>Нещодавно завершені</value>
+  </data>
+  <data name="Project_NoCompletedWork" xml:space="preserve">
+    <value>Ще немає завершеної роботи.</value>
+  </data>
+  <data name="Project_Progress" xml:space="preserve">
+    <value>Прогрес</value>
+  </data>
+  <data name="Project_ProgressAccessible" xml:space="preserve">
+    <value>Прогрес проєкту</value>
+  </data>
+  <data name="Project_InProgressCount" xml:space="preserve">
+    <value>У роботі: {0}</value>
+  </data>
+  <data name="Project_CompleteRatio" xml:space="preserve">
+    <value>Виконано {0} з {1}</value>
+  </data>
+  <data name="Project_DoneRatio" xml:space="preserve">
+    <value>Виконано {0} з {1}</value>
+  </data>
+  <data name="Project_OpenBoard" xml:space="preserve">
+    <value>Відкрити дошку</value>
+  </data>
+  <data name="Project_MoreOnBoard" xml:space="preserve">
+    <value>+{0} на дошці</value>
+  </data>
+  <data name="Project_AddWorkItemToLane" xml:space="preserve">
+    <value>Додати робочий елемент у колонку «{0}»</value>
+  </data>
+  <data name="Project_WorkItemListAccessible" xml:space="preserve">
+    <value>Список робочих елементів</value>
+  </data>
+  <data name="Project_NoModulesTitle" xml:space="preserve">
+    <value>Модулів ще немає</value>
+  </data>
+  <data name="Project_NoModulesMessage" xml:space="preserve">
+    <value>Модуль об’єднує пов’язану роботу, як-от епік чи функцію, щоб було видно, як вона просувається.</value>
+  </data>
+  <data name="Project_NoDescription" xml:space="preserve">
+    <value>Немає опису.</value>
+  </data>
+  <data name="Project_ViewOnBoard" xml:space="preserve">
+    <value>Показати на дошці</value>
+  </data>
+  <data name="Project_ModulesAccessible" xml:space="preserve">
+    <value>Модулі проєкту</value>
+  </data>
+  <data name="Project_NoLabelsTitle" xml:space="preserve">
+    <value>Тегів ще немає</value>
+  </data>
+  <data name="Project_NoLabelsMessage" xml:space="preserve">
+    <value>Теги сортують роботу незалежно від модулів, як-от «Баг», «Дизайн» чи «Документація».</value>
+  </data>
+  <data name="Project_AddLabels" xml:space="preserve">
+    <value>Додати теги</value>
+  </data>
+  <data name="Project_LabelsAccessible" xml:space="preserve">
+    <value>Теги проєкту</value>
+  </data>
+  <data name="Board_NoMatchingTasks" xml:space="preserve">
+    <value>Немає відповідних завдань</value>
+  </data>
+  <data name="Board_DropTasksHere" xml:space="preserve">
+    <value>Перетягніть сюди завдання</value>
+  </data>
+  <data name="Board_NewTask" xml:space="preserve">
+    <value>Нове завдання</value>
+  </data>
+  <data name="Board_OlderHidden" xml:space="preserve">
+    <value>Приховано старіших: {0} · {1}</value>
+  </data>
+  <data name="Board_AddTaskToLane" xml:space="preserve">
+    <value>Додати завдання в колонку «{0}»</value>
+  </data>
+  <data name="Board_LaneOptions" xml:space="preserve">
+    <value>Параметри колонки</value>
+  </data>
+  <data name="Board_CountsAs" xml:space="preserve">
+    <value>Рахується як</value>
+  </data>
+  <data name="Board_CountsAsLine1" xml:space="preserve">
+    <value>Завдання в цій колонці мають такий статус</value>
+  </data>
+  <data name="Board_CountsAsLine2" xml:space="preserve">
+    <value>у прогресі, на Головній і в датах завершення.</value>
+  </data>
+  <data name="Board_MoveLaneBackward" xml:space="preserve">
+    <value>Перемістити ліворуч</value>
+  </data>
+  <data name="Board_MoveLaneForward" xml:space="preserve">
+    <value>Перемістити праворуч</value>
+  </data>
+  <data name="Board_DeleteLane" xml:space="preserve">
+    <value>Видалити колонку…</value>
+  </data>
+  <data name="Board_LaneNamePlaceholder" xml:space="preserve">
+    <value>Назва колонки</value>
+  </data>
+  <data name="Board_AddLane" xml:space="preserve">
+    <value>Додати колонку</value>
+  </data>
+  <data name="Board_TaskTitlePlaceholder" xml:space="preserve">
+    <value>Назва завдання</value>
+  </data>
+  <data name="Board_ModuleTip" xml:space="preserve">
+    <value>Модуль: {0}</value>
+  </data>
+  <data name="Board_NoModuleGroup" xml:space="preserve">
+    <value>Без модуля</value>
+  </data>
+  <data name="Board_NoLabelGroup" xml:space="preserve">
+    <value>Без тега</value>
+  </data>
+  <data name="Parts_DueDate" xml:space="preserve">
+    <value>Термін</value>
+  </data>
+  <data name="Parts_HeldByAgent" xml:space="preserve">
+    <value>Узяв агент {0} · {1}</value>
+  </data>
+  <data name="Parts_Module" xml:space="preserve">
+    <value>Модуль</value>
+  </data>
+  <data name="Parts_Blocked" xml:space="preserve">
+    <value>Заблоковано</value>
+  </data>
+  <data name="Parts_BlockedTip" xml:space="preserve">
+    <value>Заблоковано невиконаним робочим елементом</value>
+  </data>
+  <data name="Parts_Status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="Parts_Priority" xml:space="preserve">
+    <value>Пріоритет</value>
+  </data>
+  <data name="Parts_Type" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="Parts_Labels" xml:space="preserve">
+    <value>Теги</value>
+  </data>
+  <data name="Parts_CopyId" xml:space="preserve">
+    <value>Копіювати ID</value>
+  </data>
+  <data name="Parts_PinToSidebar" xml:space="preserve">
+    <value>Закріпити на бічній панелі</value>
+  </data>
+  <data name="Parts_UnpinFromSidebar" xml:space="preserve">
+    <value>Відкріпити від бічної панелі</value>
+  </data>
+  <data name="Parts_ReleaseFrom" xml:space="preserve">
+    <value>Звільнити від агента {0}</value>
+  </data>
+  <data name="Parts_Archive" xml:space="preserve">
+    <value>Архівувати</value>
+  </data>
+  <data name="Panel_AccessibleName" xml:space="preserve">
+    <value>Панель робочого елемента</value>
+  </data>
+  <data name="Panel_Details" xml:space="preserve">
+    <value>Деталі</value>
+  </data>
+  <data name="Panel_History" xml:space="preserve">
+    <value>Історія</value>
+  </data>
+  <data name="Panel_HistoryAccessible" xml:space="preserve">
+    <value>Історія робочого елемента</value>
+  </data>
+  <data name="Panel_Notes" xml:space="preserve">
+    <value>Нотатки</value>
+  </data>
+  <data name="Panel_TitlePlaceholder" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="Panel_NotesPlaceholder" xml:space="preserve">
+    <value>Додайте нотатки…</value>
+  </data>
+  <data name="Panel_NoDueDate" xml:space="preserve">
+    <value>Без терміну</value>
+  </data>
+  <data name="Panel_ExpandTip" xml:space="preserve">
+    <value>Відкрити в більшому вікні (Ctrl+O)</value>
+  </data>
+  <data name="Panel_CloseTip" xml:space="preserve">
+    <value>Закрити (Esc)</value>
+  </data>
+  <data name="Panel_Agent" xml:space="preserve">
+    <value>Агент</value>
+  </data>
+  <data name="Panel_Parent" xml:space="preserve">
+    <value>Батьківський</value>
+  </data>
+  <data name="Panel_AddLinkTip" xml:space="preserve">
+    <value>Додати зв’язок… (Ctrl+L)</value>
+  </data>
+  <data name="Panel_Links" xml:space="preserve">
+    <value>Зв’язки</value>
+  </data>
+  <data name="Panel_NoModule" xml:space="preserve">
+    <value>Без модуля</value>
+  </data>
+  <data name="Panel_Release" xml:space="preserve">
+    <value>Звільнити</value>
+  </data>
+  <data name="Panel_ReleaseTip" xml:space="preserve">
+    <value>Забрати в агента {0}, щоб його міг узяти інший агент</value>
+  </data>
+  <data name="Panel_ManageLabels" xml:space="preserve">
+    <value>Керувати тегами…</value>
+  </data>
+  <data name="Panel_EditLabelsTip" xml:space="preserve">
+    <value>Додати або прибрати теги</value>
+  </data>
+  <data name="Panel_NoLinksYet" xml:space="preserve">
+    <value>Ще немає зв’язків</value>
+  </data>
+  <data name="Panel_LinkBlocks" xml:space="preserve">
+    <value>Блокує</value>
+  </data>
+  <data name="Panel_LinkBlockedBy" xml:space="preserve">
+    <value>Заблоковано елементом</value>
+  </data>
+  <data name="Panel_LinkRelatesTo" xml:space="preserve">
+    <value>Пов’язано з</value>
+  </data>
+  <data name="Panel_LinkEvidence" xml:space="preserve">
+    <value>Підтвердження</value>
+  </data>
+  <data name="Panel_RemoveLinkTip" xml:space="preserve">
+    <value>Прибрати зв’язок</value>
+  </data>
+  <data name="Panel_Created" xml:space="preserve">
+    <value>Створено</value>
+  </data>
+  <data name="Panel_Updated" xml:space="preserve">
+    <value>Оновлено</value>
+  </data>
+  <data name="Panel_Completed" xml:space="preserve">
+    <value>Виконано</value>
+  </data>
+  <data name="Panel_NoChangesTitle" xml:space="preserve">
+    <value>Змін ще немає</value>
+  </data>
+  <data name="Panel_NoChangesMessage" xml:space="preserve">
+    <value>Тут з’являються зміни цього робочого елемента.</value>
+  </data>
+  <data name="Panel_CreatedIn" xml:space="preserve">
+    <value>У колонці «{0}»</value>
+  </data>
+  <data name="Sheet_NewWorkItem" xml:space="preserve">
+    <value>Новий робочий елемент</value>
+  </data>
+  <data name="Sheet_DescriptionPlaceholder" xml:space="preserve">
+    <value>Додайте опис…</value>
+  </data>
+  <data name="Sheet_CreateMore" xml:space="preserve">
+    <value>Створити ще</value>
+  </data>
+  <data name="Sheet_NoLabelsInProject" xml:space="preserve">
+    <value>У цьому проєкті немає тегів</value>
+  </data>
+  <data name="Markdown_CopyCodeTip" xml:space="preserve">
+    <value>Копіювати код</value>
+  </data>
+  <data name="Markdown_DefaultCodeLang" xml:space="preserve">
+    <value>код</value>
+  </data>
+  <data name="Dialog_ManageProjectsTitle" xml:space="preserve">
+    <value>Керування проєктами</value>
+  </data>
+  <data name="Dialog_InSidebar" xml:space="preserve">
+    <value>На бічній панелі</value>
+  </data>
+  <data name="Dialog_NoProjects" xml:space="preserve">
+    <value>Немає проєктів.</value>
+  </data>
+  <data name="Dialog_MoveUp" xml:space="preserve">
+    <value>Перемістити вгору</value>
+  </data>
+  <data name="Dialog_MoveDown" xml:space="preserve">
+    <value>Перемістити вниз</value>
+  </data>
+  <data name="Dialog_Archived" xml:space="preserve">
+    <value>В архіві</value>
+  </data>
+  <data name="Dialog_ArchivedProjectsHint" xml:space="preserve">
+    <value>Тут з’являться архівовані проєкти.</value>
+  </data>
+  <data name="Dialog_DeleteProjectTitle" xml:space="preserve">
+    <value>Видалити «{0}»?</value>
+  </data>
+  <data name="Dialog_DeleteProjectMessage" xml:space="preserve">
+    <value>Його колонки, теги, модулі й завдання також буде видалено. Цю дію не можна скасувати.</value>
+  </data>
+  <data name="Dialog_DeleteProjectConfirm" xml:space="preserve">
+    <value>Видалити проєкт</value>
+  </data>
+  <data name="Dialog_ReorderProjectsHint" xml:space="preserve">
+    <value>Стрілками змінюйте порядок проєктів на бічній панелі.</value>
+  </data>
+  <data name="Dialog_ArchivedInTitle" xml:space="preserve">
+    <value>Архів: {0}</value>
+  </data>
+  <data name="Dialog_NothingArchivedTitle" xml:space="preserve">
+    <value>Архів порожній</value>
+  </data>
+  <data name="Dialog_NothingArchivedMessage" xml:space="preserve">
+    <value>Архівуйте робочий елемент через його меню. Він буде тут, доки ви його не відновите.</value>
+  </data>
+  <data name="Dialog_DeleteForGoodTip" xml:space="preserve">
+    <value>Видалити назавжди…</value>
+  </data>
+  <data name="Dialog_DeleteTaskTitle" xml:space="preserve">
+    <value>Видалити «{0}»?</value>
+  </data>
+  <data name="Dialog_CannotUndo" xml:space="preserve">
+    <value>Цю дію не можна скасувати.</value>
+  </data>
+  <data name="Dialog_DeleteTaskMessage" xml:space="preserve">
+    <value>Цю дію не можна скасувати. Це запитання можна вимкнути в Налаштування › Загальні.</value>
+  </data>
+  <data name="Dialog_DeleteTaskConfirm" xml:space="preserve">
+    <value>Видалити завдання</value>
+  </data>
+  <data name="Dialog_ArchiveAgentsHint" xml:space="preserve">
+    <value>Агенти архівують, а не видаляють, тож нічого не загубиться випадково.</value>
+  </data>
+  <data name="Dialog_RenameLaneTitle" xml:space="preserve">
+    <value>Перейменувати колонку</value>
+  </data>
+  <data name="Dialog_DeleteLaneTitle" xml:space="preserve">
+    <value>Видалити колонку «{0}»?</value>
+  </data>
+  <data name="Dialog_DeleteLaneMessage" xml:space="preserve">
+    <value>Завдання з неї перейдуть у колонку «{0}».</value>
+  </data>
+  <data name="Dialog_DeleteLaneConfirm" xml:space="preserve">
+    <value>Видалити колонку</value>
+  </data>
+  <data name="Dialog_NewModuleTitle" xml:space="preserve">
+    <value>Новий модуль</value>
+  </data>
+  <data name="Dialog_EditModuleTitle" xml:space="preserve">
+    <value>Редагувати модуль</value>
+  </data>
+  <data name="Dialog_ModuleNamePlaceholder" xml:space="preserve">
+    <value>Онбординг</value>
+  </data>
+  <data name="Dialog_ModuleDescPlaceholder" xml:space="preserve">
+    <value>Що дає цей модуль</value>
+  </data>
+  <data name="Dialog_AddLinkTitle" xml:space="preserve">
+    <value>Додати зв’язок: {0}</value>
+  </data>
+  <data name="Dialog_LinkKindBlocks" xml:space="preserve">
+    <value>Блокує (цей елемент блокує інший)</value>
+  </data>
+  <data name="Dialog_LinkKindRelates" xml:space="preserve">
+    <value>Пов’язано з (іншим робочим елементом)</value>
+  </data>
+  <data name="Dialog_LinkKindEvidence" xml:space="preserve">
+    <value>Підтвердження (URL або шлях до файлу)</value>
+  </data>
+  <data name="Dialog_ChooseWorkItem" xml:space="preserve">
+    <value>Виберіть робочий елемент</value>
+  </data>
+  <data name="Dialog_EvidencePlaceholder" xml:space="preserve">
+    <value>https://… або C:\path\to\file</value>
+  </data>
+  <data name="Transfer_ImportQuestionTitle" xml:space="preserve">
+    <value>Імпортувати «{0}»?</value>
+  </data>
+  <data name="Transfer_ImportQuestionBody" xml:space="preserve">
+    <value>«Об’єднати» додає проєкти й завдання з файлу та оновлює ті, що вже є. «Замінити все» спочатку видаляє ваші поточні дані.</value>
+  </data>
+  <data name="Transfer_Merge" xml:space="preserve">
+    <value>Об’єднати</value>
+  </data>
+  <data name="Transfer_ReplaceAll" xml:space="preserve">
+    <value>Замінити все</value>
+  </data>
+  <data name="Transfer_ImportCompleteTitle" xml:space="preserve">
+    <value>Імпорт завершено</value>
+  </data>
+  <data name="Transfer_ImportCompleteBody" xml:space="preserve">
+    <value>Імпортовано: {0} і {1}.</value>
+  </data>
+  <data name="Help_AboutTitle" xml:space="preserve">
+    <value>Про OpenBoard</value>
+  </data>
+  <data name="Help_AboutBody" xml:space="preserve">
+    <value>Версія {0}
+
+Локальний менеджер проєктів. Ваші дані зберігаються тут:
+{1}</value>
+  </data>
+  <data name="Help_AgentsTitle" xml:space="preserve">
+    <value>Агенти та команда openboard</value>
+  </data>
+  <data name="Help_AgentsBody" xml:space="preserve">
+    <value>OpenBoard постачається з командою openboard поруч із застосунком. Агенти читають і змінюють робочі елементи через неї або через її MCP-сервер:
+
+{0}
+
+Увімкніть Налаштування › Загальні › «Додати openboard до PATH», щоб користуватися нею з будь-якого термінала. Кожна зміна з’являється в застосунку за секунду, а кожне редагування зберігається в історії робочого елемента.</value>
+  </data>
+  <data name="Help_ShortcutsTitle" xml:space="preserve">
+    <value>Сполучення клавіш</value>
+  </data>
+  <data name="ProjectSettings_Title" xml:space="preserve">
+    <value>Налаштування проєкту</value>
+  </data>
+  <data name="ProjectSettings_KeyTip" xml:space="preserve">
+    <value>Від 1 до 5 літер або цифр, перша – літера</value>
+  </data>
+  <data name="ProjectSettings_DescPlaceholder" xml:space="preserve">
+    <value>Для чого цей проєкт</value>
+  </data>
+  <data name="ProjectSettings_NewLabelPlaceholder" xml:space="preserve">
+    <value>Новий тег</value>
+  </data>
+  <data name="ProjectSettings_DeleteLabelTip" xml:space="preserve">
+    <value>Видалити тег</value>
+  </data>
+  <data name="ProjectSettings_SectionIcon" xml:space="preserve">
+    <value>Іконка</value>
+  </data>
+  <data name="ProjectSettings_SectionTheme" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="ProjectSettings_SectionLabels" xml:space="preserve">
+    <value>Теги</value>
+  </data>
+  <data name="ProjectSettings_ThemeHint" xml:space="preserve">
+    <value>Відкривається біля бічної панелі: кольори, світла чи темна, насиченість і зернистість – одразу видно результат.</value>
+  </data>
+  <data name="ProjectSettings_LabelColorTip" xml:space="preserve">
+    <value>Колір тега</value>
+  </data>
+  <data name="IconPicker_AccessibleName" xml:space="preserve">
+    <value>Вибір іконки проєкту</value>
+  </data>
+  <data name="IconPicker_EmojiTab" xml:space="preserve">
+    <value>Емодзі</value>
+  </data>
+  <data name="IconPicker_IconTab" xml:space="preserve">
+    <value>Іконка</value>
+  </data>
+  <data name="IconPicker_RemoveTip" xml:space="preserve">
+    <value>Прибрати іконку</value>
+  </data>
+  <data name="ThemeEditor_AccessibleName" xml:space="preserve">
+    <value>Тема проєкту</value>
+  </data>
+  <data name="ThemeEditor_FieldAccessible" xml:space="preserve">
+    <value>Поле кольору. Стрілки ліворуч і праворуч змінюють відтінок. Угору та вниз – насиченість.</value>
+  </data>
+  <data name="ThemeEditor_RemoveColorTip" xml:space="preserve">
+    <value>Прибрати вибраний колір</value>
+  </data>
+  <data name="ThemeEditor_AddColorTip" xml:space="preserve">
+    <value>Додати колір</value>
+  </data>
+  <data name="ThemeEditor_ModeAutoTip" xml:space="preserve">
+    <value>Як у системі</value>
+  </data>
+  <data name="ThemeEditor_ModeLightTip" xml:space="preserve">
+    <value>Світла бічна панель</value>
+  </data>
+  <data name="ThemeEditor_ModeDarkTip" xml:space="preserve">
+    <value>Темна бічна панель</value>
+  </data>
+  <data name="ThemeEditor_PrevPaletteTip" xml:space="preserve">
+    <value>Попередня палітра</value>
+  </data>
+  <data name="ThemeEditor_NextPaletteTip" xml:space="preserve">
+    <value>Наступна палітра</value>
+  </data>
+  <data name="ThemeEditor_NoColorTip" xml:space="preserve">
+    <value>Без кольору</value>
+  </data>
+  <data name="ThemeEditor_IntensityTip" xml:space="preserve">
+    <value>Насиченість відтінку</value>
+  </data>
+  <data name="ThemeEditor_TintOff" xml:space="preserve">
+    <value>Відтінок · Вимк.</value>
+  </data>
+  <data name="ThemeEditor_TintPercent" xml:space="preserve">
+    <value>Відтінок · {0}%</value>
+  </data>
+  <data name="ThemeEditor_GrainTip" xml:space="preserve">
+    <value>Зерниста текстура</value>
+  </data>
+  <data name="ThemeEditor_GrainOff" xml:space="preserve">
+    <value>Зернистість</value>
+  </data>
+  <data name="ThemeEditor_GrainPercent" xml:space="preserve">
+    <value>Зернистість · {0}%</value>
+  </data>
+  <data name="Settings_WindowTitle" xml:space="preserve">
+    <value>Налаштування OpenBoard</value>
+  </data>
+  <data name="Settings_Caption" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="Settings_SearchPlaceholder" xml:space="preserve">
+    <value>Пошук налаштувань</value>
+  </data>
+  <data name="Settings_SearchResults" xml:space="preserve">
+    <value>Результати пошуку</value>
+  </data>
+  <data name="Settings_NoResults" xml:space="preserve">
+    <value>Немає налаштувань за запитом «{0}».</value>
+  </data>
+  <data name="Settings_PaneTitleFormat" xml:space="preserve">
+    <value>Налаштування: {0}</value>
+  </data>
+  <data name="Settings_Pixels" xml:space="preserve">
+    <value>{0} px</value>
+  </data>
+  <data name="Settings_Tab_General" xml:space="preserve">
+    <value>Загальні</value>
+  </data>
+  <data name="Settings_Tab_Appearance" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
+  <data name="Settings_Tab_Sidebar" xml:space="preserve">
+    <value>Бічна панель</value>
+  </data>
+  <data name="Settings_Tab_Board" xml:space="preserve">
+    <value>Дошка</value>
+  </data>
+  <data name="Settings_Tab_Data" xml:space="preserve">
+    <value>Дані</value>
+  </data>
+  <data name="Settings_Tab_Icon" xml:space="preserve">
+    <value>Іконка</value>
+  </data>
+  <data name="Settings_Tab_Connectors" xml:space="preserve">
+    <value>Конектори</value>
+  </data>
+  <data name="Settings_Section_Agents" xml:space="preserve">
+    <value>Агенти</value>
+  </data>
+  <data name="Settings_Section_PageFrame" xml:space="preserve">
+    <value>Рамка сторінки</value>
+  </data>
+  <data name="Settings_Section_ShowOnCards" xml:space="preserve">
+    <value>Показувати на картках</value>
+  </data>
+  <data name="Settings_Section_Lanes" xml:space="preserve">
+    <value>Колонки</value>
+  </data>
+  <data name="Settings_Section_Backups" xml:space="preserve">
+    <value>Резервні копії</value>
+  </data>
+  <data name="Settings_Section_MoveData" xml:space="preserve">
+    <value>Перенесення даних</value>
+  </data>
+  <data name="Settings_Section_AppIcon" xml:space="preserve">
+    <value>Іконка застосунку</value>
+  </data>
+  <data name="Setting_Language" xml:space="preserve">
+    <value>Мова</value>
+  </data>
+  <data name="Setting_Language_Desc" xml:space="preserve">
+    <value>Як у Windows або виберіть мову меню, підписів і напрямку тексту.</value>
+  </data>
+  <data name="Setting_Language_System" xml:space="preserve">
+    <value>Як у системі</value>
+  </data>
+  <data name="Setting_LaunchPage" xml:space="preserve">
+    <value>Відкривати під час запуску</value>
+  </data>
+  <data name="Setting_NewTaskPosition" xml:space="preserve">
+    <value>Додавати нові завдання</value>
+  </data>
+  <data name="Setting_ConfirmDeletes" xml:space="preserve">
+    <value>Запитувати перед видаленням завдань</value>
+  </data>
+  <data name="Setting_CommandPath" xml:space="preserve">
+    <value>Додати openboard до PATH</value>
+  </data>
+  <data name="Setting_CommandPath_Desc" xml:space="preserve">
+    <value>Дає агентам і терміналам змогу запускати команду openboard та її MCP-сервер (openboard mcp). Папка: {0}</value>
+  </data>
+  <data name="Setting_CopyMcpCommand" xml:space="preserve">
+    <value>Копіювати команду MCP</value>
+  </data>
+  <data name="Setting_CopyMcpCommand_Desc" xml:space="preserve">
+    <value>Копіює команду, щоб підключити Claude Code до MCP-сервера OpenBoard у Windows або з WSL.</value>
+  </data>
+  <data name="Setting_Appearance" xml:space="preserve">
+    <value>Тема застосунку</value>
+  </data>
+  <data name="Setting_Appearance_Desc" xml:space="preserve">
+    <value>Світла, темна або така, як у Windows.</value>
+  </data>
+  <data name="Setting_Accent" xml:space="preserve">
+    <value>Колір акценту</value>
+  </data>
+  <data name="Setting_Accent_Desc" xml:space="preserve">
+    <value>Виберіть колір кнопок і виділення. Перший зразок повторює колір Windows.</value>
+  </data>
+  <data name="Setting_Density" xml:space="preserve">
+    <value>Щільність карток</value>
+  </data>
+  <data name="Setting_Density_DescProject" xml:space="preserve">
+    <value>Відступи на картках дошки проєкту «{0}».</value>
+  </data>
+  <data name="Setting_Density_DescDefault" xml:space="preserve">
+    <value>Відступи на картках дошки.</value>
+  </data>
+  <data name="Setting_TintedOverlays" xml:space="preserve">
+    <value>Тонований пошук і меню</value>
+  </data>
+  <data name="Setting_TintedOverlays_Desc" xml:space="preserve">
+    <value>Експериментальний вигляд вікна пошуку та меню.</value>
+  </data>
+  <data name="Setting_PageFrame" xml:space="preserve">
+    <value>Рамка навколо сторінки</value>
+  </data>
+  <data name="Setting_PageFrame_Desc" xml:space="preserve">
+    <value>Сторінка лежить на картці із заокругленими кутами, а навколо – тема проєкту. Ctrl+Alt+F вмикає або вимикає.</value>
+  </data>
+  <data name="Setting_PageFrameWidth" xml:space="preserve">
+    <value>Ширина рамки</value>
+  </data>
+  <data name="Setting_PageCornerRadius" xml:space="preserve">
+    <value>Кути сторінки</value>
+  </data>
+  <data name="Setting_PageFrameInFullScreen" xml:space="preserve">
+    <value>У повноекранному режимі</value>
+  </data>
+  <data name="Setting_SidebarAutoHides" xml:space="preserve">
+    <value>Показувати приховану бічну панель, коли вказівник біля лівого краю</value>
+  </data>
+  <data name="Setting_ThemeTint" xml:space="preserve">
+    <value>Тема проєкту</value>
+  </data>
+  <data name="Setting_ThemeTint_Desc" xml:space="preserve">
+    <value>Де видно кольори проєкту.</value>
+  </data>
+  <data name="Setting_SwipeBetweenProjects" xml:space="preserve">
+    <value>Перемикати проєкти прокручуванням</value>
+  </data>
+  <data name="Setting_SwipeBetweenProjects_Desc" xml:space="preserve">
+    <value>Прокручуйте з натиснутою клавішею Shift або проведіть убік по бічній панелі на точному сенсорному планшеті.</value>
+  </data>
+  <data name="Setting_SidebarShowsPlanning" xml:space="preserve">
+    <value>Показувати модулі та теги</value>
+  </data>
+  <data name="Setting_SidebarFootnote" xml:space="preserve">
+    <value>Кожен проєкт має власні колір, градієнт, насиченість і зернистість у налаштуваннях проєкту. Закріплюйте завдання й модулі на сторінці проєкту через їхні меню, а щоб згорнути розділ, клацніть його заголовок. Щоб перемкнутися, клацніть крапку проєкту внизу бічної панелі або натисніть Ctrl+Alt+←, Ctrl+Alt+→ чи від Alt+1 до Alt+9.</value>
+  </data>
+  <data name="Setting_BoardScopeFootnote" xml:space="preserve">
+    <value>Ці параметри дошки стосуються проєкту «{0}».</value>
+  </data>
+  <data name="Setting_CardStyle" xml:space="preserve">
+    <value>Картки</value>
+  </data>
+  <data name="Setting_CardStyle_Desc" xml:space="preserve">
+    <value>Крізь акрилові картки видно тему проєкту на дошці.</value>
+  </data>
+  <data name="Setting_ShowTaskId" xml:space="preserve">
+    <value>Тип та ID</value>
+  </data>
+  <data name="Setting_ShowPriority" xml:space="preserve">
+    <value>Пріоритет</value>
+  </data>
+  <data name="Setting_ShowLabels" xml:space="preserve">
+    <value>Теги</value>
+  </data>
+  <data name="Setting_ShowDueDate" xml:space="preserve">
+    <value>Термін</value>
+  </data>
+  <data name="Setting_ShowModule" xml:space="preserve">
+    <value>Модуль</value>
+  </data>
+  <data name="Setting_ShowBacklogColumn" xml:space="preserve">
+    <value>Показувати беклог як першу колонку канбану</value>
+  </data>
+  <data name="Setting_DoneDisplay" xml:space="preserve">
+    <value>Колонки «Готово»</value>
+  </data>
+  <data name="Setting_DoneDisplay_Desc" xml:space="preserve">
+    <value>Згортайте колонки «Готово» у вузьку смужку або приховуйте їх на дошці та в списку.</value>
+  </data>
+  <data name="Setting_DoneWindow" xml:space="preserve">
+    <value>Колонки «Готово» показують</value>
+  </data>
+  <data name="Opt_DoneDisplay_Expanded" xml:space="preserve">
+    <value>Розгорнуті</value>
+  </data>
+  <data name="Opt_DoneDisplay_Collapsed" xml:space="preserve">
+    <value>Згорнуті</value>
+  </data>
+  <data name="Opt_DoneDisplay_Hidden" xml:space="preserve">
+    <value>Приховані</value>
+  </data>
+  <data name="Cmd_CollapseDoneLanes" xml:space="preserve">
+    <value>Згорнути колонки «Готово»</value>
+  </data>
+  <data name="Cmd_ExpandDoneLanes" xml:space="preserve">
+    <value>Розгорнути колонки «Готово»</value>
+  </data>
+  <data name="Cmd_HideDoneLanes" xml:space="preserve">
+    <value>Приховати колонки «Готово»</value>
+  </data>
+  <data name="Cmd_ShowDoneLanes" xml:space="preserve">
+    <value>Показати колонки «Готово»</value>
+  </data>
+  <data name="Board_CollapseLaneTip" xml:space="preserve">
+    <value>Згорнути «{0}» (Ctrl+Shift+D)</value>
+  </data>
+  <data name="Board_BrowseHiddenDoneTip" xml:space="preserve">
+    <value>Переглянути приховані готові елементи ({0})</value>
+  </data>
+  <data name="Board_HiddenDoneAccessible" xml:space="preserve">
+    <value>Приховані готові елементи ({0})</value>
+  </data>
+  <data name="Board_NoMatchingDone" xml:space="preserve">
+    <value>Немає відповідних готових елементів.</value>
+  </data>
+  <data name="Board_NoCompletedYet" xml:space="preserve">
+    <value>Ще немає завершених елементів.</value>
+  </data>
+  <data name="Board_Expand" xml:space="preserve">
+    <value>Розгорнути</value>
+  </data>
+  <data name="Board_CollapseToRail" xml:space="preserve">
+    <value>Згорнути у смужку</value>
+  </data>
+  <data name="Board_Hide" xml:space="preserve">
+    <value>Приховати</value>
+  </data>
+  <data name="Board_DoneCount" xml:space="preserve">
+    <value>Готово ({0})</value>
+  </data>
+  <data name="Board_SettledDoneAccessible" xml:space="preserve">
+    <value>Завершені елементи</value>
+  </data>
+  <data name="Setting_DoneWindow_Desc" xml:space="preserve">
+    <value>Старіші виконані завдання залишаються у ваших даних та експортах, їх лише приховано з дошки.</value>
+  </data>
+  <data name="Setting_DataFile" xml:space="preserve">
+    <value>Файл даних</value>
+  </data>
+  <data name="Setting_ShowInExplorer" xml:space="preserve">
+    <value>Показати у Провіднику</value>
+  </data>
+  <data name="Setting_AutomaticBackups" xml:space="preserve">
+    <value>Щодня автоматично створювати резервну копію</value>
+  </data>
+  <data name="Setting_AutomaticBackups_Desc" xml:space="preserve">
+    <value>Резервні копії – це файли експорту JSON поруч із вашими даними. Зберігаються найновіші: {0}.</value>
+  </data>
+  <data name="Setting_LastBackup" xml:space="preserve">
+    <value>Остання резервна копія</value>
+  </data>
+  <data name="Setting_Never" xml:space="preserve">
+    <value>Ніколи</value>
+  </data>
+  <data name="Setting_ShowBackups" xml:space="preserve">
+    <value>Показати копії</value>
+  </data>
+  <data name="Setting_BackUpNow" xml:space="preserve">
+    <value>Створити копію зараз</value>
+  </data>
+  <data name="Setting_Transfer" xml:space="preserve">
+    <value>Імпорт або експорт</value>
+  </data>
+  <data name="Setting_Transfer_Desc" xml:space="preserve">
+    <value>Перенесіть дані на інший комп’ютер або збережіть копію будь-де. Це такий самий файл JSON, який читає застосунок для Mac.</value>
+  </data>
+  <data name="Setting_AppIconLook" xml:space="preserve">
+    <value>Варіант</value>
+  </data>
+  <data name="Setting_AppIconLook_Desc" xml:space="preserve">
+    <value>Біла або чорна плитка. Вона не змінюється у світлому й темному режимах.</value>
+  </data>
+  <data name="Setting_AppIcon" xml:space="preserve">
+    <value>Іконка застосунку</value>
+  </data>
+  <data name="Setting_AppIconFootnote" xml:space="preserve">
+    <value>Рядок заголовка й Alt+Tab оновлюються одразу. У меню «Пуск» і на панелі завдань Windows може показати нову іконку пізніше.</value>
+  </data>
+  <data name="Opt_Appearance_System" xml:space="preserve">
+    <value>Як у системі</value>
+  </data>
+  <data name="Opt_Appearance_Light" xml:space="preserve">
+    <value>Світла</value>
+  </data>
+  <data name="Opt_Appearance_Dark" xml:space="preserve">
+    <value>Темна</value>
+  </data>
+  <data name="Opt_Accent_System" xml:space="preserve">
+    <value>Колір акценту Windows</value>
+  </data>
+  <data name="Opt_Density_Comfortable" xml:space="preserve">
+    <value>Простора</value>
+  </data>
+  <data name="Opt_Density_Compact" xml:space="preserve">
+    <value>Компактна</value>
+  </data>
+  <data name="Opt_DoneWindow_Week" xml:space="preserve">
+    <value>Останні 7 днів</value>
+  </data>
+  <data name="Opt_DoneWindow_Month" xml:space="preserve">
+    <value>Останні 30 днів</value>
+  </data>
+  <data name="Opt_DoneWindow_All" xml:space="preserve">
+    <value>Усі завдання</value>
+  </data>
+  <data name="Opt_Swimlane_None" xml:space="preserve">
+    <value>Немає</value>
+  </data>
+  <data name="Opt_Swimlane_Module" xml:space="preserve">
+    <value>Модуль</value>
+  </data>
+  <data name="Opt_Swimlane_Priority" xml:space="preserve">
+    <value>Пріоритет</value>
+  </data>
+  <data name="Opt_Swimlane_Label" xml:space="preserve">
+    <value>Тег</value>
+  </data>
+  <data name="Opt_Launch_Home" xml:space="preserve">
+    <value>Головна</value>
+  </data>
+  <data name="Opt_Launch_LastProject" xml:space="preserve">
+    <value>Останній переглянутий проєкт</value>
+  </data>
+  <data name="Opt_Layout_Kanban" xml:space="preserve">
+    <value>Канбан</value>
+  </data>
+  <data name="Opt_Layout_List" xml:space="preserve">
+    <value>Список</value>
+  </data>
+  <data name="Opt_CardStyle_Solid" xml:space="preserve">
+    <value>Суцільні</value>
+  </data>
+  <data name="Opt_CardStyle_Glass" xml:space="preserve">
+    <value>Акрилові</value>
+  </data>
+  <data name="Opt_FullScreen_Keep" xml:space="preserve">
+    <value>Залишати рамку</value>
+  </data>
+  <data name="Opt_FullScreen_Hide" xml:space="preserve">
+    <value>Приховувати рамку</value>
+  </data>
+  <data name="Opt_NewTaskPos_Top" xml:space="preserve">
+    <value>На початок колонки</value>
+  </data>
+  <data name="Opt_NewTaskPos_Bottom" xml:space="preserve">
+    <value>У кінець колонки</value>
+  </data>
+  <data name="Opt_ThemeTint_Window" xml:space="preserve">
+    <value>Бічна панель і вікно</value>
+  </data>
+  <data name="Opt_ThemeTint_Sidebar" xml:space="preserve">
+    <value>Лише бічна панель</value>
+  </data>
+  <data name="Opt_ThemeTint_Off" xml:space="preserve">
+    <value>Вимкнено</value>
+  </data>
+  <data name="Opt_IconStyle_Columns" xml:space="preserve">
+    <value>Колонки</value>
+  </data>
+  <data name="Opt_IconStyle_Roadmap" xml:space="preserve">
+    <value>Дорожня карта</value>
+  </data>
+  <data name="Opt_IconStyle_Checkmark" xml:space="preserve">
+    <value>Галочка</value>
+  </data>
+  <data name="Opt_IconStyle_Stack" xml:space="preserve">
+    <value>Стос</value>
+  </data>
+  <data name="Opt_IconStyle_Cycle" xml:space="preserve">
+    <value>Цикл</value>
+  </data>
+  <data name="Opt_IconStyle_Forward" xml:space="preserve">
+    <value>Уперед</value>
+  </data>
+  <data name="Opt_IconStyle_Modules" xml:space="preserve">
+    <value>Модулі</value>
+  </data>
+  <data name="Opt_IconStyle_Progress" xml:space="preserve">
+    <value>Прогрес</value>
+  </data>
+  <data name="Opt_IconStyle_Checklist" xml:space="preserve">
+    <value>Чекліст</value>
+  </data>
+  <data name="Opt_IconStyle_Focus" xml:space="preserve">
+    <value>Фокус</value>
+  </data>
+  <data name="Board_AccessibleName" xml:space="preserve">
+    <value>Канбан-дошка</value>
+    <comment>Screen reader name of the board.</comment>
+  </data>
+  <data name="Board_NewTaskTip" xml:space="preserve">
+    <value>Нове завдання · Shift+клацання – з деталями</value>
+    <comment>Tooltip on a lane's add button.</comment>
+  </data>
+  <data name="Board_NewTaskWithDetails" xml:space="preserve">
+    <value>Нове завдання з деталями…</value>
+    <comment>Lane menu item; opens the full sheet.</comment>
+  </data>
+  <data name="Board_ShowMore" xml:space="preserve">
+    <value>Показати ще (залишилося: {0})</value>
+    <comment>{0}: number of cards not shown.</comment>
+  </data>
+  <data name="Board_ExpandLaneTip" xml:space="preserve">
+    <value>Розгорнути «{0}» ({1})</value>
+    <comment>{0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Board_ExpandDoneLaneTip" xml:space="preserve">
+    <value>Розгорнути «{0}» ({1}) – перетягніть сюди завдання, щоб позначити виконаними</value>
+    <comment>{0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Board_ExpandDoneCellTip" xml:space="preserve">
+    <value>Розгорнути «{0}» ({1} у «{2}») – перетягніть сюди завдання, щоб позначити виконаними</value>
+    <comment>{0}: lane name, {1}: number of tasks, {2}: swimlane name.</comment>
+  </data>
+  <data name="Board_CollapsedLaneName" xml:space="preserve">
+    <value>{0} (згорнуто, {1})</value>
+    <comment>Screen reader name of a collapsed lane. {0}: lane name, {1}: number of tasks.</comment>
+  </data>
+  <data name="Cmd_AttachFile" xml:space="preserve">
+    <value>Прикріпити файл…</value>
+    <comment>Task menu item.</comment>
+  </data>
+  <data name="Cmd_AttachImage" xml:space="preserve">
+    <value>Прикріпити локальне зображення…</value>
+    <comment>Task menu item.</comment>
+  </data>
+  <data name="Cmd_GitRepository" xml:space="preserve">
+    <value>Репозиторій Git…</value>
+    <comment>Project menu item.</comment>
+  </data>
+  <data name="Count_AttachedFile_Zero" xml:space="preserve">
+    <value>Немає вкладених файлів</value>
+    <comment>Plural form for 0.</comment>
+  </data>
+  <data name="Count_AttachedFile_One" xml:space="preserve">
+    <value>{0} вкладений файл</value>
+    <comment>Plural form for 1.</comment>
+  </data>
+  <data name="Count_AttachedFile_Two" xml:space="preserve">
+    <value>{0} вкладені файли</value>
+    <comment>Plural form for 2.</comment>
+  </data>
+  <data name="Count_AttachedFile_Few" xml:space="preserve">
+    <value>{0} вкладені файли</value>
+    <comment>Plural form for 3 to 10 in Arabic.</comment>
+  </data>
+  <data name="Count_AttachedFile_Many" xml:space="preserve">
+    <value>{0} вкладених файлів</value>
+    <comment>Plural form for 11 to 99 in Arabic.</comment>
+  </data>
+  <data name="Count_AttachedFile_Other" xml:space="preserve">
+    <value>{0} вкладеного файлу</value>
+    <comment>Plural form for other counts.</comment>
+  </data>
+  <data name="Transfer_MissingAttachments" xml:space="preserve">
+    <value>Не вдалося знайти: {0}.</value>
+    <comment>After an import. {0}: a count, like "3 attached files".</comment>
+  </data>
+  <data name="Dialog_DeleteModuleTitle" xml:space="preserve">
+    <value>Видалити «{0}»?</value>
+    <comment>{0}: module name.</comment>
+  </data>
+  <data name="Dialog_DeleteModuleBody" xml:space="preserve">
+    <value>Завдання залишаться в проєкті без цього модуля. Цю дію не можна скасувати.</value>
+    <comment>Body of the module delete confirmation.</comment>
+  </data>
+  <data name="Dialog_DeleteModuleButton" xml:space="preserve">
+    <value>Видалити модуль</value>
+    <comment>Button in the module delete confirmation.</comment>
+  </data>
+  <data name="Dialog_UnsavedTitle" xml:space="preserve">
+    <value>Незбережені зміни</value>
+    <comment>Title when closing a sheet with edits.</comment>
+  </data>
+  <data name="Dialog_UnsavedBody" xml:space="preserve">
+    <value>Зберегти зміни перед закриттям?</value>
+    <comment>Body when closing a sheet with edits.</comment>
+  </data>
+  <data name="Dialog_Discard" xml:space="preserve">
+    <value>Не зберігати</value>
+    <comment>Button that drops unsaved edits.</comment>
+  </data>
+  <data name="Git_WorkingTree" xml:space="preserve">
+    <value>Локальне робоче дерево</value>
+    <comment>Header of the repository path field.</comment>
+  </data>
+  <data name="Git_RepositoryTitle" xml:space="preserve">
+    <value>Репозиторій Git проєкту «{0}»</value>
+    <comment>{0}: project name.</comment>
+  </data>
+  <data name="Git_RepositoryHint" xml:space="preserve">
+    <value>Залиште порожнім, щоб відв’язати. Цей шлях зберігається лише на цьому комп’ютері.</value>
+    <comment>Under the repository path field.</comment>
+  </data>
+  <data name="Git_LinkCommit" xml:space="preserve">
+    <value>Прив’язати коміт…</value>
+    <comment>Button when a task has no commit.</comment>
+  </data>
+  <data name="Git_ChangeCommit" xml:space="preserve">
+    <value>Змінити…</value>
+    <comment>Button when a task has a commit.</comment>
+  </data>
+  <data name="Git_Commit" xml:space="preserve">
+    <value>Коміт Git</value>
+    <comment>Heading in the task panel.</comment>
+  </data>
+  <data name="Git_CopyCommit" xml:space="preserve">
+    <value>Копіювати повний ID коміту</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Git_CommitId" xml:space="preserve">
+    <value>ID коміту</value>
+    <comment>Header of the commit field.</comment>
+  </data>
+  <data name="Git_CommitPlaceholder" xml:space="preserve">
+    <value>Короткий або повний хеш</value>
+    <comment>Placeholder of the commit field.</comment>
+  </data>
+  <data name="Git_LinkCommitTitle" xml:space="preserve">
+    <value>Прив’язати коміт Git</value>
+    <comment>Dialog title.</comment>
+  </data>
+  <data name="Git_LinkCommitHint" xml:space="preserve">
+    <value>Виберіть локальне робоче дерево через пункт «Репозиторій Git» у меню проєкту.</value>
+    <comment>Under the commit field.</comment>
+  </data>
+  <data name="Git_Unlink" xml:space="preserve">
+    <value>Відв’язати</value>
+    <comment>Button that removes a task's commit.</comment>
+  </data>
+  <data name="Git_EnterCommit" xml:space="preserve">
+    <value>Введіть ID коміту.</value>
+    <comment>Error under the commit field.</comment>
+  </data>
+  <data name="Git_OpenOnGitHub" xml:space="preserve">
+    <value>Відкрити на GitHub</value>
+    <comment>Button in the commit details.</comment>
+  </data>
+  <data name="IconPicker_SearchIcons" xml:space="preserve">
+    <value>Пошук іконок</value>
+    <comment>Placeholder.</comment>
+  </data>
+  <data name="IconPicker_NoMatches" xml:space="preserve">
+    <value>Відповідних іконок немає</value>
+    <comment>Shown when a search finds nothing.</comment>
+  </data>
+  <data name="Sidebar_HideTip" xml:space="preserve">
+    <value>Приховати бічну панель (Ctrl+S)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Sidebar_ShowTip" xml:space="preserve">
+    <value>Показати бічну панель (Ctrl+S)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Sidebar_Untitled" xml:space="preserve">
+    <value>Без назви</value>
+    <comment>A project with no name yet.</comment>
+  </data>
+  <data name="Notes_BoldTip" xml:space="preserve">
+    <value>Напівжирний (Ctrl+B)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_ItalicTip" xml:space="preserve">
+    <value>Курсив (Ctrl+I)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Size" xml:space="preserve">
+    <value>Розмір</value>
+    <comment>Toolbar button that sets the text size.</comment>
+  </data>
+  <data name="Notes_SizeTip" xml:space="preserve">
+    <value>Розмір тексту</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Body" xml:space="preserve">
+    <value>Основний текст</value>
+    <comment>Text size choice.</comment>
+  </data>
+  <data name="Notes_Heading" xml:space="preserve">
+    <value>Заголовок {0}</value>
+    <comment>Text size choice. {0}: 1 to 3.</comment>
+  </data>
+  <data name="Notes_BulletedList" xml:space="preserve">
+    <value>Маркований список</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_NumberedList" xml:space="preserve">
+    <value>Нумерований список</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Link" xml:space="preserve">
+    <value>Посилання</value>
+    <comment>Toolbar button.</comment>
+  </data>
+  <data name="Notes_LinkTip" xml:space="preserve">
+    <value>Додати посилання (Ctrl+Shift+K)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_Image" xml:space="preserve">
+    <value>Зображення</value>
+    <comment>Toolbar button, and the caption of an image without one.</comment>
+  </data>
+  <data name="Notes_ImageTip" xml:space="preserve">
+    <value>Додати зображення</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Notes_ImageNeedsTask" xml:space="preserve">
+    <value>Спочатку створіть робочий елемент, а потім додайте зображення.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Notes_ImageUnreadable" xml:space="preserve">
+    <value>Не вдалося прочитати вибране зображення.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Overview_Open" xml:space="preserve">
+    <value>Відкриті</value>
+    <comment>Count tile: open tasks.</comment>
+  </data>
+  <data name="Project_DoneHidden" xml:space="preserve">
+    <value>Готові приховано ({0}) · Показати</value>
+    <comment>{0}: number of done tasks not listed.</comment>
+  </data>
+  <data name="Project_ShowDoneLanes" xml:space="preserve">
+    <value>Показати колонки «Готово»</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Recovery_Title" xml:space="preserve">
+    <value>Не вдається відкрити ваші дані</value>
+    <comment>Heading when the store won't open.</comment>
+  </data>
+  <data name="Recovery_TitleAgain" xml:space="preserve">
+    <value>Ваші дані досі не вдається відкрити</value>
+    <comment>Heading after a retry failed.</comment>
+  </data>
+  <data name="Recovery_OpenFolder" xml:space="preserve">
+    <value>Відкрити папку</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_BrowseCopies" xml:space="preserve">
+    <value>Переглянути збережені копії</value>
+    <comment>Under Backups.</comment>
+  </data>
+  <data name="Recovery_NoBackups" xml:space="preserve">
+    <value>Папка резервних копій недоступна</value>
+    <comment>Under Backups.</comment>
+  </data>
+  <data name="Recovery_ViewBackups" xml:space="preserve">
+    <value>Переглянути копії</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_Details" xml:space="preserve">
+    <value>Технічні подробиці</value>
+    <comment>Expander header.</comment>
+  </data>
+  <data name="Recovery_Retry" xml:space="preserve">
+    <value>Повторити</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Recovery_HintNotDatabase" xml:space="preserve">
+    <value>OpenBoard не може прочитати цей файл як базу даних. Перевірте, чи це правильний файл, або пошукайте недавню резервну копію.</value>
+    <comment>What to do about a damaged file.</comment>
+  </data>
+  <data name="Recovery_HintLocked" xml:space="preserve">
+    <value>Інша програма використовує файл даних. Закрийте її та спробуйте ще раз.</value>
+    <comment>What to do about a locked file.</comment>
+  </data>
+  <data name="Recovery_HintAccess" xml:space="preserve">
+    <value>Перевірте, чи файл даних доступний і чи маєте ви дозвіл його відкрити, а потім спробуйте ще раз.</value>
+    <comment>What to do about any other failure.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments" xml:space="preserve">
+    <value>Додавати вкладення до резервних копій</value>
+    <comment>Setting title.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments_Desc" xml:space="preserve">
+    <value>Також зберігає копію кожного прикріпленого файлу.</value>
+    <comment>Setting description.</comment>
+  </data>
+  <data name="Setting_BackUpAttachments_Tip" xml:space="preserve">
+    <value>Тоді імпорт резервної копії повертає й видалені вами файли. Копія видаленого файлу зберігається, доки не буде прибрано останню резервну копію, яка його містить.</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Backup_Failed" xml:space="preserve">
+    <value>Не вдалося створити резервну копію: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Backup_AttachmentsFailed" xml:space="preserve">
+    <value>Деякі вкладення не потрапили в резервну копію: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Error_NotFound" xml:space="preserve">
+    <value>Цього елемента більше не існує.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_Attachments" xml:space="preserve">
+    <value>Вкладення</value>
+    <comment>Heading in the task panel.</comment>
+  </data>
+  <data name="Panel_AttachImageTip" xml:space="preserve">
+    <value>Прикріпити локальне зображення (Ctrl+Shift+G)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachFileTip" xml:space="preserve">
+    <value>Прикріпити файл… (Ctrl+Shift+A)</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachmentsEmpty" xml:space="preserve">
+    <value>Перетягніть сюди файли або натисніть +, щоб прикріпити</value>
+    <comment>Shown when a task has no attachments.</comment>
+  </data>
+  <data name="Panel_AttachDrop" xml:space="preserve">
+    <value>Прикріпити</value>
+    <comment>Shown beside the pointer while dragging files.</comment>
+  </data>
+  <data name="Panel_MissingFile" xml:space="preserve">
+    <value>Файл відсутній</value>
+    <comment>State of an attachment whose file is gone.</comment>
+  </data>
+  <data name="Panel_MissingFileName" xml:space="preserve">
+    <value>{0} – файл відсутній</value>
+    <comment>{0}: file name.</comment>
+  </data>
+  <data name="Panel_MissingFileSize" xml:space="preserve">
+    <value>Файл відсутній · {0}</value>
+    <comment>{0}: file size.</comment>
+  </data>
+  <data name="Panel_FileIsMissing" xml:space="preserve">
+    <value>Файл відсутній</value>
+    <comment>Tooltip on a disabled button.</comment>
+  </data>
+  <data name="Panel_OpenFile" xml:space="preserve">
+    <value>Відкрити</value>
+    <comment>Tooltip: opens an attachment.</comment>
+  </data>
+  <data name="Panel_RevealFile" xml:space="preserve">
+    <value>Показати в Провіднику</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_RemoveAttachment" xml:space="preserve">
+    <value>Прибрати вкладення</value>
+    <comment>Tooltip.</comment>
+  </data>
+  <data name="Panel_AttachImageFailed" xml:space="preserve">
+    <value>Не вдалося прикріпити зображення: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_FilesUnreadable" xml:space="preserve">
+    <value>Не вдалося прочитати вибрані файли.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachFilesFailed" xml:space="preserve">
+    <value>Не вдалося прикріпити файли: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_AttachDroppedFailed" xml:space="preserve">
+    <value>Не вдалося прикріпити перетягнуті файли: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_OnlyFiles" xml:space="preserve">
+    <value>Прикріпити можна лише звичайні файли.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachmentMissing" xml:space="preserve">
+    <value>Файл цього вкладення відсутній.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_AttachmentNotOpened" xml:space="preserve">
+    <value>Не вдалося відкрити це вкладення.</value>
+    <comment>Error.</comment>
+  </data>
+  <data name="Panel_OpenAttachmentFailed" xml:space="preserve">
+    <value>Не вдалося відкрити вкладення: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_RevealAttachmentFailed" xml:space="preserve">
+    <value>Не вдалося показати вкладення: {0}</value>
+    <comment>{0}: what went wrong.</comment>
+  </data>
+  <data name="Panel_BringBack" xml:space="preserve">
+    <value>Повернути цей робочий елемент</value>
+    <comment>Tooltip on a History entry of a deleted item.</comment>
+  </data>
+  <data name="Panel_RevertChange" xml:space="preserve">
+    <value>Скасувати зміну</value>
+    <comment>Tooltip on a History entry.</comment>
+  </data>
+  <data name="Search_SectionLabels" xml:space="preserve">
+    <value>Теги</value>
+    <comment>Heading of labels in the search results.</comment>
+  </data>
+</root>

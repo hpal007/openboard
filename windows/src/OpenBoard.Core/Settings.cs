@@ -6,6 +6,7 @@ namespace OpenBoard.Core;
 public static class SettingKey
 {
     public const string Appearance = "appearance";
+    public const string AppLanguage = "language";
     public const string Accent = "accent";
     public const string TintedOverlays = "tintedOverlays";
     public const string AppIcon = "appIcon";
@@ -25,12 +26,14 @@ public static class SettingKey
     public const string LastProjectId = "lastProjectID";
     public const string NewTaskPosition = "newTaskPosition";
     public const string ConfirmDeletes = "confirmDeletes";
+    public const string DismissDialogsOnOutsideClick = "dismissDialogsOnOutsideClick";
     public const string AutomaticBackups = "automaticBackups";
     public const string BackUpAttachments = "backUpAttachments";
     public const string LastBackupAt = "lastBackupAt";
     public const string SettingsTab = "settingsTab";
     public const string SwipeBetweenProjects = "swipeBetweenProjects";
     public const string ThemeTint = "themeTint";
+    public const string LiveNotesPreview = "liveNotesPreview";
     public const string SidebarShowsPlanning = "sidebarShowsPlanning";
     public const string InspectorWidth = "inspectorWidth";
     public const string SidebarWidth = "sidebarWidth";
@@ -43,6 +46,7 @@ public static class SettingKey
     public const string PageCornerRadius = "pageCornerRadius";
     public const string PageFrameInFullScreen = "pageFrameInFullScreen";
     public const string WindowBounds = "windowBounds";
+    public const string OnboardingVersion = "onboardingVersion";
 }
 
 public static class Inspector
@@ -55,6 +59,14 @@ public static class Inspector
 
     public static double Width(double preferred, double available) =>
         Math.Clamp(preferred, MinWidth, Math.Max(MinWidth, available - PageWidth));
+
+    /// The smallest the notes get, one line; longer ones grow with their text.
+    public const double MinNotesHeight = 34;
+
+    /// The height the notes need for the panel's content, <paramref name="content"/> tall with them at
+    /// <paramref name="notes"/>, to reach the bottom of a panel showing <paramref name="shown"/>.
+    public static double NotesHeight(double notes, double content, double shown) =>
+        Math.Max(MinNotesHeight, Math.Floor(notes + (shown - content) + 0.001));
 }
 
 public static class Sidebar
@@ -98,6 +110,7 @@ public sealed class AppSettings
     private static readonly Dictionary<string, JsonNode> Defaults = new()
     {
         [SettingKey.Appearance] = "system",
+        [SettingKey.AppLanguage] = L10n.SystemTag,
         [SettingKey.Accent] = "system",
         [SettingKey.TintedOverlays] = false,
         [SettingKey.AppIcon] = "columns",
@@ -116,10 +129,12 @@ public sealed class AppSettings
         [SettingKey.LaunchPage] = "lastProject",
         [SettingKey.NewTaskPosition] = "bottom",
         [SettingKey.ConfirmDeletes] = true,
+        [SettingKey.DismissDialogsOnOutsideClick] = true,
         [SettingKey.AutomaticBackups] = true,
         [SettingKey.BackUpAttachments] = true,
         [SettingKey.SwipeBetweenProjects] = true,
         [SettingKey.ThemeTint] = "window",
+        [SettingKey.LiveNotesPreview] = false,
         [SettingKey.SidebarShowsPlanning] = true,
         [SettingKey.InspectorWidth] = Inspector.DefaultWidth,
         [SettingKey.SidebarWidth] = Sidebar.DefaultWidth,
@@ -131,6 +146,7 @@ public sealed class AppSettings
         [SettingKey.PageCornerRadius] = PageFrame.DefaultCornerRadius,
         [SettingKey.PageFrameInFullScreen] = "keep",
         [SettingKey.SettingsTab] = "general",
+        [SettingKey.OnboardingVersion] = 0,
     };
 
     private readonly string? path;
@@ -337,7 +353,7 @@ public enum NewTaskPosition { Top, Bottom }
 
 public enum ThemeTint { Window, Sidebar, Off }
 
-public enum SettingsTab { General, Appearance, Sidebar, Board, Data, Icon }
+public enum SettingsTab { General, Appearance, Sidebar, Board, Data, Icon, Connectors }
 
 public enum AppIconStyle { Columns, Roadmap, Checkmark, Stack, Cycle, Forward, Modules, Progress, Checklist, Focus }
 
@@ -345,31 +361,58 @@ public enum AppIconLook { Light, Dark }
 
 public static class SettingTitles
 {
-    public static string Title(this AppAppearance value) => value switch { AppAppearance.Light => "Light", AppAppearance.Dark => "Dark", _ => "Use system setting" };
-    public static string Title(this AccentChoice value) => value == AccentChoice.System ? "Windows accent color" : value.ToString();
+    public static string Title(this SettingsTab tab) => tab switch
+    {
+        SettingsTab.General => L10n.Get("Settings_Tab_General"),
+        SettingsTab.Appearance => L10n.Get("Settings_Tab_Appearance"),
+        SettingsTab.Sidebar => L10n.Get("Settings_Tab_Sidebar"),
+        SettingsTab.Board => L10n.Get("Settings_Tab_Board"),
+        SettingsTab.Data => L10n.Get("Settings_Tab_Data"),
+        SettingsTab.Connectors => L10n.Get("Settings_Tab_Connectors"),
+        _ => L10n.Get("Settings_Tab_Icon"),
+    };
+
+    public static string Title(this AppAppearance value) => value switch
+    {
+        AppAppearance.Light => L10n.Get("Opt_Appearance_Light"),
+        AppAppearance.Dark => L10n.Get("Opt_Appearance_Dark"),
+        _ => L10n.Get("Opt_Appearance_System"),
+    };
+    public static string Title(this AccentChoice value) => value switch
+    {
+        AccentChoice.System => L10n.Get("Opt_Accent_System"),
+        AccentChoice.Graphite => L10n.Get("Color_Graphite"),
+        _ => Palette.Title(SettingsRaw(value)),
+    };
     public static string? Hex(this AccentChoice value) => value switch
     {
         AccentChoice.System => null,
         AccentChoice.Graphite => "#69797E",
         _ => Palette.Hex(SettingsRaw(value)),
     };
-    public static string Title(this CardDensity value) => value == CardDensity.Compact ? "Compact" : "Comfortable";
+    public static string Title(this CardDensity value) => value == CardDensity.Compact ? L10n.Get("Opt_Density_Compact") : L10n.Get("Opt_Density_Comfortable");
     public static double Padding(this CardDensity value) => value == CardDensity.Compact ? 8 : 12;
     public static double Spacing(this CardDensity value) => value == CardDensity.Compact ? 6 : 8;
-    public static string Title(this DoneWindow value) => value switch { DoneWindow.Week => "Last 7 days", DoneWindow.Month => "Last 30 days", _ => "All tasks" };
     public static string Title(this DoneDisplay value) => value switch
     {
-        DoneDisplay.Collapsed => "Collapsed",
-        DoneDisplay.Hidden => "Hidden",
-        _ => "Expanded",
+        DoneDisplay.Collapsed => L10n.Get("Opt_DoneDisplay_Collapsed"),
+        DoneDisplay.Hidden => L10n.Get("Opt_DoneDisplay_Hidden"),
+        _ => L10n.Get("Opt_DoneDisplay_Expanded"),
+    };
+
+    public static string Title(this DoneWindow value) => value switch
+    {
+        DoneWindow.Week => L10n.Get("Opt_DoneWindow_Week"),
+        DoneWindow.Month => L10n.Get("Opt_DoneWindow_Month"),
+        _ => L10n.Get("Opt_DoneWindow_All"),
     };
 
     public static string Title(this SwimlaneGroup value) => value switch
     {
-        SwimlaneGroup.Module => "Module",
-        SwimlaneGroup.Priority => "Priority",
-        SwimlaneGroup.Label => "Label",
-        _ => "None",
+        SwimlaneGroup.Module => L10n.Get("Opt_Swimlane_Module"),
+        SwimlaneGroup.Priority => L10n.Get("Opt_Swimlane_Priority"),
+        SwimlaneGroup.Label => L10n.Get("Opt_Swimlane_Label"),
+        _ => L10n.Get("Opt_Swimlane_None"),
     };
 
     public static long? CutoffMillis(this DoneWindow value) => value switch
@@ -379,18 +422,31 @@ public static class SettingTitles
         _ => null,
     };
 
-    public static string Title(this LaunchPage value) => value == LaunchPage.Home ? "Home" : "Last viewed project";
-    public static string Title(this WorkLayout value) => value == WorkLayout.List ? "List" : "Kanban";
+    public static string Title(this LaunchPage value) => value == LaunchPage.Home ? L10n.Get("Opt_Launch_Home") : L10n.Get("Opt_Launch_LastProject");
+    public static string Title(this WorkLayout value) => value == WorkLayout.List ? L10n.Get("Opt_Layout_List") : L10n.Get("Opt_Layout_Kanban");
     public static string Glyph(this WorkLayout value) => value == WorkLayout.List ? "" : "";
-    public static string Title(this CardStyle value) => value == CardStyle.Solid ? "Solid" : "Acrylic";
-    public static string Title(this FullScreenFrame value) => value == FullScreenFrame.Hide ? "Hide frame" : "Keep frame";
-    public static string Title(this NewTaskPosition value) => value == NewTaskPosition.Top ? "Top of the lane" : "Bottom of the lane";
-    public static string Title(this ThemeTint value) => value switch { ThemeTint.Sidebar => "Sidebar only", ThemeTint.Off => "Off", _ => "Sidebar and window" };
-    public static string Title(this AppIconLook value) => value == AppIconLook.Dark ? "Dark" : "Light";
+    public static string Title(this CardStyle value) => value == CardStyle.Solid ? L10n.Get("Opt_CardStyle_Solid") : L10n.Get("Opt_CardStyle_Glass");
+    public static string Title(this FullScreenFrame value) => value == FullScreenFrame.Hide ? L10n.Get("Opt_FullScreen_Hide") : L10n.Get("Opt_FullScreen_Keep");
+    public static string Title(this NewTaskPosition value) => value == NewTaskPosition.Top ? L10n.Get("Opt_NewTaskPos_Top") : L10n.Get("Opt_NewTaskPos_Bottom");
+    public static string Title(this ThemeTint value) => value switch
+    {
+        ThemeTint.Sidebar => L10n.Get("Opt_ThemeTint_Sidebar"),
+        ThemeTint.Off => L10n.Get("Opt_ThemeTint_Off"),
+        _ => L10n.Get("Opt_ThemeTint_Window"),
+    };
+    public static string Title(this AppIconLook value) => value == AppIconLook.Dark ? L10n.Get("Opt_Appearance_Dark") : L10n.Get("Opt_Appearance_Light");
     public static string Title(this AppIconStyle value) => value switch
     {
-        AppIconStyle.Checkmark => "Check",
-        _ => value.ToString(),
+        AppIconStyle.Columns => L10n.Get("Opt_IconStyle_Columns"),
+        AppIconStyle.Roadmap => L10n.Get("Opt_IconStyle_Roadmap"),
+        AppIconStyle.Checkmark => L10n.Get("Opt_IconStyle_Checkmark"),
+        AppIconStyle.Stack => L10n.Get("Opt_IconStyle_Stack"),
+        AppIconStyle.Cycle => L10n.Get("Opt_IconStyle_Cycle"),
+        AppIconStyle.Forward => L10n.Get("Opt_IconStyle_Forward"),
+        AppIconStyle.Modules => L10n.Get("Opt_IconStyle_Modules"),
+        AppIconStyle.Progress => L10n.Get("Opt_IconStyle_Progress"),
+        AppIconStyle.Checklist => L10n.Get("Opt_IconStyle_Checklist"),
+        _ => L10n.Get("Opt_IconStyle_Focus"),
     };
 
     private static string SettingsRaw<T>(T value) where T : struct, Enum => AppSettings.RawValue(value);

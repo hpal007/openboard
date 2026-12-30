@@ -5,55 +5,53 @@ import SwiftUI
 /// Rust, `search.rs`), and runs commands like Arc's Command Bar (`PaletteCommand`): "move", "new",
 /// "hide sidebar", "set priority"... Up and Down move, Return opens or runs, Escape closes. With nothing
 /// typed it lists the projects, so ⌘K also works as a project switcher. It also finds settings
-/// (`SettingEntry`) and opens the Settings window at the one picked.
+/// (`SettingEntry`) and opens the Settings window at the one picked. It has a window of its own
+/// (`SearchPanelHost`), to be dragged and to show results past the main window's edge.
 struct SearchPalette: View {
     @Bindable var model: AppModel
-    @Environment(\.openSettings) private var openSettings
+    /// The window it is in, which these parts drag: the search row and the footer.
+    let panel: SearchPanelState
+    let openSettings: () -> Void
     @ViewState private var results: [SearchItem] = []
     @ViewState private var highlighted: String?
     @ViewState private var actionsFirst = false
 
     var body: some View {
-        ZStack(alignment: .top) {
-            Color.black.opacity(0.18)
-                .ignoresSafeArea()
-                .onTapGesture(perform: close)
-            VStack(spacing: 0) {
-                HStack(spacing: 10) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(.secondary)
-                    PlainTextField(
-                        placeholder: "Search or run a command", text: $model.searchQuery,
-                        font: .preferredFont(forTextStyle: .title3), focusesOnAppear: true,
-                        onSubmit: openHighlighted, onMove: { _ = move(by: $0) }, onCancel: close
-                    )
-                    if !model.searchQuery.isEmpty {
-                        Button {
-                            model.searchQuery = ""
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                        }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(.tertiary)
-                        .help("Clear")
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                PlainTextField(
+                    placeholder: String(localized: "Search or run a command"), text: $model.searchQuery,
+                    font: .preferredFont(forTextStyle: .title3), focusesOnAppear: true,
+                    onSubmit: openHighlighted, onMove: { _ = move(by: $0) }, onCancel: close
+                )
+                if !model.searchQuery.isEmpty {
+                    Button {
+                        model.searchQuery = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
                     }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.tertiary)
+                    .help("Clear")
                 }
-                .padding(14)
-                Divider()
-                if results.isEmpty {
-                    Text(model.searchQuery.isEmpty ? "Type to search." : "No matches for “\(model.searchQuery)”.")
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, minHeight: 80)
-                } else {
-                    list
-                }
-                footer
             }
-            .frame(width: 640)
-            .liquidGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .shadow(color: .black.opacity(0.25), radius: 30, y: 12)
-            .padding(.top, 70)
+            .padding(14)
+            .contentShape(Rectangle())
+            .pointerStyle(.grabIdle)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panel.headerHeight = $0 }
+            Divider()
+            if results.isEmpty {
+                Text(model.searchQuery.isEmpty ? String(localized: "Type to search.") : String(localized: "No matches for “\(model.searchQuery)”."))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 80)
+            } else {
+                list
+            }
+            footer
         }
+        .modifier(SearchPanelSurface())
         .onChange(of: model.searchQuery, initial: true) { refresh() }
         .onExitCommand(perform: close)
     }
@@ -103,9 +101,14 @@ struct SearchPalette: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .overlay(alignment: .top) { Divider() }
+        .contentShape(Rectangle())
+        .pointerStyle(.grabIdle)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panel.footerHeight = $0 }
     }
 
     private func refresh() {
+        // Closing clears the query; the panel fades out with the results it had, without jumping.
+        guard model.isSearching else { return }
         let query = model.searchQuery.trimmingCharacters(in: .whitespaces)
         if query.isEmpty {
             results = model.projects.map(SearchItem.project)
@@ -186,11 +189,11 @@ enum SearchItem: Identifiable {
 
         var title: String {
             switch self {
-            case .projects: "Projects"
-            case .tasks: "Work items"
-            case .modules: "Modules"
-            case .actions: "Actions"
-            case .settings: "Settings"
+            case .projects: String(localized: "Projects")
+            case .tasks: String(localized: "Work items")
+            case .modules: String(localized: "Modules")
+            case .actions: String(localized: "Actions")
+            case .settings: String(localized: "Settings")
             }
         }
     }

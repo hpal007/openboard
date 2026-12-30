@@ -13,11 +13,14 @@ struct ContentView: View {
     @AppStorage(SettingKey.pageCornerRadius) private var cornerRadius = PageFrame.defaultCornerRadius
     @AppStorage(SettingKey.pageFrameInFullScreen) private var inFullScreen: FullScreenFrame = .keep
     @AppStorage(SettingKey.sidebarAutoHides) private var autoHides = true
+    @Environment(\.openSettings) private var openSettings
     @ViewState private var isPeeking = false
     /// The peeking sidebar is settling into place after Show Sidebar; the one beside the page takes over
     /// once it's there.
     @ViewState private var isDocking = false
     @ViewState private var windowWidth: CGFloat = 0
+    /// The theme's size behind the whole window, title bar included: the peeking sidebar draws it the same.
+    @ViewState private var backgroundSize: CGSize = .zero
 
     private var inset: CGFloat {
         guard showsFrame, !(model.isFullScreen && inFullScreen == .hide) else { return 0 }
@@ -58,7 +61,7 @@ struct ContentView: View {
             }
             .animation(.snappy(duration: 0.25), value: model.showsInspector)
             if isPeeking {
-                PeekingSidebar(model: model, width: width, cornerRadius: cornerRadius, isDocking: isDocking) {
+                PeekingSidebar(model: model, width: width, windowSize: backgroundSize, cornerRadius: cornerRadius, isDocking: isDocking) {
                     if !isDocking { isPeeking = false }
                 }
                 .transition(.move(edge: .leading).combined(with: .opacity))
@@ -91,22 +94,26 @@ struct ContentView: View {
         // screen macOS shows them with the menu bar instead, so they stay there for it.
         .background(WindowControls(isHidden: !model.isSidebarVisible && !isPeeking && !model.isFullScreen))
         .background(MainWindowSetup { model.fullScreenLightsY = $0 })
-        .background { WindowBackground(model: model) }
+        .background {
+            WindowBackground(model: model)
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { backgroundSize = $0 }
+        }
         .ignoresSafeArea()
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
         .overlay {
             if model.isSearching {
-                SearchPalette(model: model)
-                    .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
+                Color.black.opacity(0.18)
+                    .ignoresSafeArea()
+                    .onTapGesture { model.isSearching = false }
+                    .transition(.opacity)
             }
         }
+        .background(SearchPanelHost(isOpen: model.isSearching, defaults: model.defaults, close: { model.isSearching = false }) {
+            SearchPalette(model: model, panel: $0, openSettings: { openSettings() })
+        })
         .animation(.snappy(duration: 0.18), value: model.isSearching)
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { _ in
-            model.isFullScreen = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { _ in
-            model.isFullScreen = false
-        }
+        // Only this window: another one of the app in full screen leaves the main window as it is.
+        .background(FullScreenWatcher { model.isFullScreen = $0 })
         .sheet(item: $model.commitBeingViewed) { commit in
             CommitDetailSheet(commit: commit)
         }
@@ -167,32 +174,59 @@ private struct FullScreenLights: View {
 }
 
 /// The hidden sidebar, slid in over the page while the pointer is on it, with the traffic lights and
-/// its own sidebar button. Leaving it slides it out.
+/// its own sidebar button. Leaving it slides it out, except while one of its popovers is open (the
+/// project list, the theme editor): they are windows of their own, so the pointer on them is outside.
 private struct PeekingSidebar: View {
     let model: AppModel
     let width: CGFloat
+    let windowSize: CGSize
     let cornerRadius: Double
     let isDocking: Bool
     let dismiss: () -> Void
     private static let inset = 4.0
     @ViewState private var leaveTask: Task<Void, Never>?
 
+    private var holdsPopover: Bool {
+        model.isShowingProjectList || model.themeEditorProjectID != nil
+    }
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: isDocking ? 0 : max(10, cornerRadius), style: .continuous)
         let inset = isDocking ? 0 : Self.inset
         SidebarView(model: model, windowInset: inset)
             .frame(width: width)
-            .background { WindowBackground(model: model).clipShape(shape) }
+            // The theme as it lies across the window, under the sidebar beside the page too, so a theme of two or
+            // three colors keeps them when the sidebar docks.
+            .background {
+                Color.clear
+                    .overlay(alignment: .topLeading) {
+                        WindowBackground(model: model)
+                            .frame(width: windowSize.width, height: windowSize.height)
+                            .offset(x: -inset, y: -inset)
+                    }
+                    .clipShape(shape)
+                    // Drawn as large as the window, but only the sidebar takes clicks and the pointer.
+                    .contentShape(shape)
+            }
             .clipShape(shape)
             .overlay(shape.strokeBorder(.separator.opacity(isDocking ? 0 : 0.7), lineWidth: 0.5))
             .shadow(color: .black.opacity(isDocking ? 0 : 0.25), radius: 18, y: 6)
             .padding(inset)
+            .onAppear { model.isSidebarPeeking = true }
+            .onDisappear {
+                model.isSidebarPeeking = false
+                leaveTask?.cancel()
+            }
             .onHover { inside in
                 leaveTask?.cancel()
                 guard !inside else { return }
-                // A short grace period, so crossing the gap to a popover or menu doesn't close it.
                 leaveTask = Task {
-                    try? await Task.sleep(for: .milliseconds(350))
+                    // Not while one of its popovers is open, also one opened during the grace period: it goes
+                    // once that closes. The grace period lets the pointer cross the gap to a popover or menu.
+                    repeat {
+                        while holdsPopover && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+                        try? await Task.sleep(for: .milliseconds(350))
+                    } while holdsPopover && !Task.isCancelled
                     if !Task.isCancelled { dismiss() }
                 }
             }
@@ -314,7 +348,8 @@ private struct ResizeHandle: View {
                 .onChanged { value in
                     let start = startWidth ?? width.clamped(to: widths)
                     startWidth = start
-                    let delta = edge == .trailing ? value.translation.width : -value.translation.width
+                    let delta = (edge == .trailing ? value.translation.width : -value.translation.width)
+                        * NSUserInterfaceLayoutDirection.forward
                     width = (start + delta).clamped(to: widths)
                 }
                 .onEnded { _ in startWidth = nil }
@@ -331,7 +366,7 @@ struct SidebarToggle: View {
         Button {
             model.toggleSidebar()
         } label: {
-            Image(systemName: "sidebar.left")
+            Image(systemName: "sidebar.leading")
         }
         .glassButton(circle: true)
         .controlSize(.small)
@@ -425,13 +460,22 @@ private struct ProjectPrompts: ViewModifier {
                 ArchivedTasksView(model: model, project: shown.project)
             }
             .confirmationDialog(
-                "Delete “\(model.projectPendingDeletion?.name ?? "")”?",
+                "Delete the “\(model.projectPendingDeletion?.name ?? "")” project?",
                 isPresented: isPresent(model, \.projectPendingDeletion),
                 presenting: model.projectPendingDeletion
             ) { project in
                 Button("Delete Project", role: .destructive) { model.deleteProject(project) }
             } message: { _ in
                 Text("Its lanes, labels, modules, and tasks are deleted too. You can’t undo this.")
+            }
+            .confirmationDialog(
+                "Delete the “\(model.labelPendingDeletion?.name ?? "")” label?",
+                isPresented: isPresent(model, \.labelPendingDeletion),
+                presenting: model.labelPendingDeletion
+            ) { label in
+                Button("Delete Label", role: .destructive) { model.deleteLabel(label) }
+            } message: { _ in
+                Text("This removes the label from all tasks. The tasks are kept.")
             }
     }
 }

@@ -8,7 +8,7 @@ import SwiftUI
 struct SidebarView: View {
     @Bindable var model: AppModel
     /// How far in from the window's corner the sidebar sits while it peeks. The traffic lights stay where
-    /// they are, so the sidebar button makes up for it to share their line.
+    /// they are, so the sidebar and Home buttons make up for it to share their line.
     var windowInset = 0.0
     @AppStorage(SettingKey.themeTint) private var tint: ThemeTint = .window
     @Environment(\.colorScheme) private var systemScheme
@@ -49,8 +49,9 @@ struct SidebarView: View {
                 Spacer()
                 // Across from the sidebar button and away from the project's own pages: Home is for all projects.
                 HomeButton(model: model)
-                    // On the search field's right edge.
+                    // On the search field's right edge, and on the sidebar button's line while it peeks.
                     .padding(.trailing, -6)
+                    .offset(y: -windowInset)
             }
             .animation(.easeOut(duration: 0.15), value: model.fullScreenLightsY)
             .frame(height: Sidebar.titleBarRowHeight)
@@ -169,6 +170,16 @@ private struct SpacePage: View {
     let project: Project
     let isCurrent: Bool
     @AppStorage(SettingKey.sidebarShowsPlanning) private var showsPlanning = true
+    /// How far the page is scrolled. The peeking sidebar and the one beside the page are two copies, so the
+    /// model keeps it, and the copy that takes over starts where the other was.
+    @ViewState private var position: ScrollPosition
+
+    init(model: AppModel, project: Project, isCurrent: Bool) {
+        self.model = model
+        self.project = project
+        self.isCurrent = isCurrent
+        _position = ViewState(initialValue: ScrollPosition(y: model.sidebarScrollOffsets[project.id] ?? 0))
+    }
 
     private var isOpen: Bool {
         model.destination == .project(project.id)
@@ -200,7 +211,7 @@ private struct SpacePage: View {
                 PinnedSection(model: model, project: project)
 
                 if showsPlanning && !modules.isEmpty {
-                    SidebarSection(model: model, id: "modules", title: "Modules") {
+                    SidebarSection(model: model, id: "modules", title: String(localized: "Modules")) {
                         ForEach(modules, id: \.id) { module in
                             SidebarRow(
                                 title: module.name,
@@ -216,7 +227,7 @@ private struct SpacePage: View {
                     }
                 }
                 if !labels.isEmpty {
-                    SidebarSection(model: model, id: "labels", title: "Labels") {
+                    SidebarSection(model: model, id: "labels", title: String(localized: "Labels")) {
                         ForEach(labels, id: \.id) { label in
                             SidebarRow(
                                 title: label.name,
@@ -226,6 +237,15 @@ private struct SpacePage: View {
                             ) {
                                 openFiltered { model.showWorkItems(label: label) }
                             }
+                            .contextMenu {
+                                Button("Delete Label…", role: .destructive) { model.labelPendingDeletion = label }
+                            }
+                            #if TEST_TOOLS
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                                RightClickProbe.labelFrames[label.id] = frame
+                            }
+                            .onDisappear { RightClickProbe.labelFrames[label.id] = nil }
+                            #endif
                         }
                     }
                 }
@@ -234,6 +254,10 @@ private struct SpacePage: View {
             .padding(.bottom, 12)
         }
         .scrollIndicators(.never)
+        .scrollPosition($position)
+        .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }) { _, offset in
+            model.sidebarScrollOffsets[project.id] = offset
+        }
         .contextMenu {
             ProjectMenu(model: model, project: project)
             Divider()
@@ -249,8 +273,10 @@ private struct SpacePage: View {
     }
 
     private func isSelected(_ tab: ProjectTab) -> Bool {
-        guard isOpen, model.projectTab == tab else { return false }
-        return tab != .workItems || (model.moduleFilter == nil && model.labelFilter.isEmpty)
+        // A page sliding in already shows the tab it opens on (filters clear when the project changes),
+        // so nothing lights up as it lands.
+        guard isOpen || !isCurrent, model.projectTab == tab else { return false }
+        return tab != .workItems || !isOpen || (model.moduleFilter == nil && model.labelFilter.isEmpty)
     }
 
     private func open(_ tab: ProjectTab) {

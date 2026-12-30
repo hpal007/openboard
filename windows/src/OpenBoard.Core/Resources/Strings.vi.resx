@@ -1,0 +1,2044 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="Common_AppName" xml:space="preserve">
+    <value>OpenBoard</value>
+  </data>
+  <data name="Common_Add" xml:space="preserve">
+    <value>Thêm</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Hủy</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Đóng</value>
+  </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>Sao chép</value>
+  </data>
+  <data name="Common_Copied" xml:space="preserve">
+    <value>Đã sao chép</value>
+  </data>
+  <data name="Common_Create" xml:space="preserve">
+    <value>Tạo</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Xóa</value>
+  </data>
+  <data name="Common_DeleteEllipsis" xml:space="preserve">
+    <value>Xóa…</value>
+  </data>
+  <data name="Common_Done" xml:space="preserve">
+    <value>Xong</value>
+  </data>
+  <data name="Common_EditEllipsis" xml:space="preserve">
+    <value>Chỉnh sửa…</value>
+  </data>
+  <data name="Common_More" xml:space="preserve">
+    <value>Xem thêm</value>
+  </data>
+  <data name="Common_Name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="Common_Description" xml:space="preserve">
+    <value>Mô tả</value>
+  </data>
+  <data name="Common_None" xml:space="preserve">
+    <value>Không có</value>
+  </data>
+  <data name="Common_OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Common_On" xml:space="preserve">
+    <value>Bật</value>
+  </data>
+  <data name="Common_Off" xml:space="preserve">
+    <value>Tắt</value>
+  </data>
+  <data name="Common_OpenEllipsis" xml:space="preserve">
+    <value>Mở…</value>
+  </data>
+  <data name="Common_Rename" xml:space="preserve">
+    <value>Đổi tên</value>
+  </data>
+  <data name="Common_RenameEllipsis" xml:space="preserve">
+    <value>Đổi tên…</value>
+  </data>
+  <data name="Common_Restore" xml:space="preserve">
+    <value>Khôi phục</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Lưu</value>
+  </data>
+  <data name="Common_Search" xml:space="preserve">
+    <value>Tìm kiếm</value>
+  </data>
+  <data name="Common_ErrorTitle" xml:space="preserve">
+    <value>Đã xảy ra lỗi</value>
+  </data>
+  <data name="Common_DataOpenFailed" xml:space="preserve">
+    <value>Không thể mở dữ liệu của bạn.</value>
+  </data>
+  <data name="Common_EmptyStoreAnswer" xml:space="preserve">
+    <value>Kho dữ liệu không trả về dữ liệu nào.</value>
+  </data>
+  <data name="Common_PathUpdateFailed" xml:space="preserve">
+    <value>Không thể cập nhật PATH của bạn.</value>
+  </data>
+  <data name="Common_ProjectNeedsName" xml:space="preserve">
+    <value>Dự án cần có tên.</value>
+  </data>
+  <data name="Day_Today" xml:space="preserve">
+    <value>Hôm nay</value>
+  </data>
+  <data name="Day_Tomorrow" xml:space="preserve">
+    <value>Ngày mai</value>
+  </data>
+  <data name="Day_Yesterday" xml:space="preserve">
+    <value>Hôm qua</value>
+  </data>
+  <data name="Day_InAWeek" xml:space="preserve">
+    <value>Một tuần nữa</value>
+  </data>
+  <data name="Day_InTwoWeeks" xml:space="preserve">
+    <value>Hai tuần nữa</value>
+  </data>
+  <data name="Day_Relative_Now" xml:space="preserve">
+    <value>vừa xong</value>
+  </data>
+  <data name="Day_Relative_Yesterday" xml:space="preserve">
+    <value>hôm qua</value>
+  </data>
+  <data name="Day_Relative_LastWeek" xml:space="preserve">
+    <value>tuần trước</value>
+  </data>
+  <data name="Day_Relative_LastMonth" xml:space="preserve">
+    <value>tháng trước</value>
+  </data>
+  <data name="Day_Relative_LastYear" xml:space="preserve">
+    <value>năm ngoái</value>
+  </data>
+  <data name="Day_Greeting_Morning" xml:space="preserve">
+    <value>Chào buổi sáng</value>
+  </data>
+  <data name="Day_Greeting_Afternoon" xml:space="preserve">
+    <value>Chào buổi chiều</value>
+  </data>
+  <data name="Day_Greeting_Evening" xml:space="preserve">
+    <value>Chào buổi tối</value>
+  </data>
+  <data name="TimeAgo_Minute_Zero" xml:space="preserve">
+    <value>{0} phút trước</value>
+  </data>
+  <data name="TimeAgo_Minute_One" xml:space="preserve">
+    <value>{0} phút trước</value>
+  </data>
+  <data name="TimeAgo_Minute_Two" xml:space="preserve">
+    <value>{0} phút trước</value>
+  </data>
+  <data name="TimeAgo_Minute_Few" xml:space="preserve">
+    <value>{0} phút trước</value>
+  </data>
+  <data name="TimeAgo_Minute_Many" xml:space="preserve">
+    <value>{0} phút trước</value>
+  </data>
+  <data name="TimeAgo_Minute_Other" xml:space="preserve">
+    <value>{0} phút trước</value>
+  </data>
+  <data name="TimeAgo_Hour_Zero" xml:space="preserve">
+    <value>{0} giờ trước</value>
+  </data>
+  <data name="TimeAgo_Hour_One" xml:space="preserve">
+    <value>{0} giờ trước</value>
+  </data>
+  <data name="TimeAgo_Hour_Two" xml:space="preserve">
+    <value>{0} giờ trước</value>
+  </data>
+  <data name="TimeAgo_Hour_Few" xml:space="preserve">
+    <value>{0} giờ trước</value>
+  </data>
+  <data name="TimeAgo_Hour_Many" xml:space="preserve">
+    <value>{0} giờ trước</value>
+  </data>
+  <data name="TimeAgo_Hour_Other" xml:space="preserve">
+    <value>{0} giờ trước</value>
+  </data>
+  <data name="TimeAgo_Day_Zero" xml:space="preserve">
+    <value>{0} ngày trước</value>
+  </data>
+  <data name="TimeAgo_Day_One" xml:space="preserve">
+    <value>{0} ngày trước</value>
+  </data>
+  <data name="TimeAgo_Day_Two" xml:space="preserve">
+    <value>{0} ngày trước</value>
+  </data>
+  <data name="TimeAgo_Day_Few" xml:space="preserve">
+    <value>{0} ngày trước</value>
+  </data>
+  <data name="TimeAgo_Day_Many" xml:space="preserve">
+    <value>{0} ngày trước</value>
+  </data>
+  <data name="TimeAgo_Day_Other" xml:space="preserve">
+    <value>{0} ngày trước</value>
+  </data>
+  <data name="TimeAgo_Week_Zero" xml:space="preserve">
+    <value>{0} tuần trước</value>
+  </data>
+  <data name="TimeAgo_Week_One" xml:space="preserve">
+    <value>{0} tuần trước</value>
+  </data>
+  <data name="TimeAgo_Week_Two" xml:space="preserve">
+    <value>{0} tuần trước</value>
+  </data>
+  <data name="TimeAgo_Week_Few" xml:space="preserve">
+    <value>{0} tuần trước</value>
+  </data>
+  <data name="TimeAgo_Week_Many" xml:space="preserve">
+    <value>{0} tuần trước</value>
+  </data>
+  <data name="TimeAgo_Week_Other" xml:space="preserve">
+    <value>{0} tuần trước</value>
+  </data>
+  <data name="TimeAgo_Month_Zero" xml:space="preserve">
+    <value>{0} tháng trước</value>
+  </data>
+  <data name="TimeAgo_Month_One" xml:space="preserve">
+    <value>{0} tháng trước</value>
+  </data>
+  <data name="TimeAgo_Month_Two" xml:space="preserve">
+    <value>{0} tháng trước</value>
+  </data>
+  <data name="TimeAgo_Month_Few" xml:space="preserve">
+    <value>{0} tháng trước</value>
+  </data>
+  <data name="TimeAgo_Month_Many" xml:space="preserve">
+    <value>{0} tháng trước</value>
+  </data>
+  <data name="TimeAgo_Month_Other" xml:space="preserve">
+    <value>{0} tháng trước</value>
+  </data>
+  <data name="TimeAgo_Year_Zero" xml:space="preserve">
+    <value>{0} năm trước</value>
+  </data>
+  <data name="TimeAgo_Year_One" xml:space="preserve">
+    <value>{0} năm trước</value>
+  </data>
+  <data name="TimeAgo_Year_Two" xml:space="preserve">
+    <value>{0} năm trước</value>
+  </data>
+  <data name="TimeAgo_Year_Few" xml:space="preserve">
+    <value>{0} năm trước</value>
+  </data>
+  <data name="TimeAgo_Year_Many" xml:space="preserve">
+    <value>{0} năm trước</value>
+  </data>
+  <data name="TimeAgo_Year_Other" xml:space="preserve">
+    <value>{0} năm trước</value>
+  </data>
+  <data name="Count_Item_Zero" xml:space="preserve">
+    <value>{0} mục</value>
+  </data>
+  <data name="Count_Item_One" xml:space="preserve">
+    <value>{0} mục</value>
+  </data>
+  <data name="Count_Item_Two" xml:space="preserve">
+    <value>{0} mục</value>
+  </data>
+  <data name="Count_Item_Few" xml:space="preserve">
+    <value>{0} mục</value>
+  </data>
+  <data name="Count_Item_Many" xml:space="preserve">
+    <value>{0} mục</value>
+  </data>
+  <data name="Count_Item_Other" xml:space="preserve">
+    <value>{0} mục</value>
+  </data>
+  <data name="Count_Label_Zero" xml:space="preserve">
+    <value>{0} nhãn</value>
+  </data>
+  <data name="Count_Label_One" xml:space="preserve">
+    <value>{0} nhãn</value>
+  </data>
+  <data name="Count_Label_Two" xml:space="preserve">
+    <value>{0} nhãn</value>
+  </data>
+  <data name="Count_Label_Few" xml:space="preserve">
+    <value>{0} nhãn</value>
+  </data>
+  <data name="Count_Label_Many" xml:space="preserve">
+    <value>{0} nhãn</value>
+  </data>
+  <data name="Count_Label_Other" xml:space="preserve">
+    <value>{0} nhãn</value>
+  </data>
+  <data name="Count_Project_Zero" xml:space="preserve">
+    <value>{0} dự án</value>
+  </data>
+  <data name="Count_Project_One" xml:space="preserve">
+    <value>{0} dự án</value>
+  </data>
+  <data name="Count_Project_Two" xml:space="preserve">
+    <value>{0} dự án</value>
+  </data>
+  <data name="Count_Project_Few" xml:space="preserve">
+    <value>{0} dự án</value>
+  </data>
+  <data name="Count_Project_Many" xml:space="preserve">
+    <value>{0} dự án</value>
+  </data>
+  <data name="Count_Project_Other" xml:space="preserve">
+    <value>{0} dự án</value>
+  </data>
+  <data name="Count_Task_Zero" xml:space="preserve">
+    <value>{0} công việc</value>
+  </data>
+  <data name="Count_Task_One" xml:space="preserve">
+    <value>{0} công việc</value>
+  </data>
+  <data name="Count_Task_Two" xml:space="preserve">
+    <value>{0} công việc</value>
+  </data>
+  <data name="Count_Task_Few" xml:space="preserve">
+    <value>{0} công việc</value>
+  </data>
+  <data name="Count_Task_Many" xml:space="preserve">
+    <value>{0} công việc</value>
+  </data>
+  <data name="Count_Task_Other" xml:space="preserve">
+    <value>{0} công việc</value>
+  </data>
+  <data name="Count_OpenWorkItems_Zero" xml:space="preserve">
+    <value>{0} hạng mục công việc đang mở</value>
+  </data>
+  <data name="Count_OpenWorkItems_One" xml:space="preserve">
+    <value>{0} hạng mục công việc đang mở</value>
+  </data>
+  <data name="Count_OpenWorkItems_Two" xml:space="preserve">
+    <value>{0} hạng mục công việc đang mở</value>
+  </data>
+  <data name="Count_OpenWorkItems_Few" xml:space="preserve">
+    <value>{0} hạng mục công việc đang mở</value>
+  </data>
+  <data name="Count_OpenWorkItems_Many" xml:space="preserve">
+    <value>{0} hạng mục công việc đang mở</value>
+  </data>
+  <data name="Count_OpenWorkItems_Other" xml:space="preserve">
+    <value>{0} hạng mục công việc đang mở</value>
+  </data>
+  <data name="Status_Backlog" xml:space="preserve">
+    <value>Chờ xử lý</value>
+  </data>
+  <data name="Status_Todo" xml:space="preserve">
+    <value>Cần làm</value>
+  </data>
+  <data name="Status_Doing" xml:space="preserve">
+    <value>Đang thực hiện</value>
+  </data>
+  <data name="Status_Done" xml:space="preserve">
+    <value>Hoàn thành</value>
+  </data>
+  <data name="Kind_Task" xml:space="preserve">
+    <value>Công việc</value>
+  </data>
+  <data name="Kind_Feature" xml:space="preserve">
+    <value>Tính năng</value>
+  </data>
+  <data name="Kind_Improvement" xml:space="preserve">
+    <value>Cải tiến</value>
+  </data>
+  <data name="Kind_Bug" xml:space="preserve">
+    <value>Lỗi</value>
+  </data>
+  <data name="Priority_Urgent" xml:space="preserve">
+    <value>Khẩn cấp</value>
+  </data>
+  <data name="Priority_High" xml:space="preserve">
+    <value>Cao</value>
+  </data>
+  <data name="Priority_Medium" xml:space="preserve">
+    <value>Trung bình</value>
+  </data>
+  <data name="Priority_Low" xml:space="preserve">
+    <value>Thấp</value>
+  </data>
+  <data name="Priority_None" xml:space="preserve">
+    <value>Không đặt mức ưu tiên</value>
+  </data>
+  <data name="AgentSession_Working" xml:space="preserve">
+    <value>Đang làm việc</value>
+  </data>
+  <data name="AgentSession_Blocked" xml:space="preserve">
+    <value>Bị chặn</value>
+  </data>
+  <data name="AgentSession_Idle" xml:space="preserve">
+    <value>Đang rảnh</value>
+  </data>
+  <data name="AgentSession_None" xml:space="preserve">
+    <value>Không có</value>
+  </data>
+  <data name="Color_Indigo" xml:space="preserve">
+    <value>Xanh chàm</value>
+  </data>
+  <data name="Color_Blue" xml:space="preserve">
+    <value>Xanh dương</value>
+  </data>
+  <data name="Color_Teal" xml:space="preserve">
+    <value>Xanh ngọc</value>
+  </data>
+  <data name="Color_Green" xml:space="preserve">
+    <value>Xanh lá</value>
+  </data>
+  <data name="Color_Yellow" xml:space="preserve">
+    <value>Vàng</value>
+  </data>
+  <data name="Color_Orange" xml:space="preserve">
+    <value>Cam</value>
+  </data>
+  <data name="Color_Red" xml:space="preserve">
+    <value>Đỏ</value>
+  </data>
+  <data name="Color_Pink" xml:space="preserve">
+    <value>Hồng</value>
+  </data>
+  <data name="Color_Purple" xml:space="preserve">
+    <value>Tím</value>
+  </data>
+  <data name="Color_Gray" xml:space="preserve">
+    <value>Xám</value>
+  </data>
+  <data name="Color_Graphite" xml:space="preserve">
+    <value>Xám than</value>
+  </data>
+  <data name="History_Field_Created" xml:space="preserve">
+    <value>Đã tạo</value>
+  </data>
+  <data name="History_Field_Title" xml:space="preserve">
+    <value>Tiêu đề</value>
+  </data>
+  <data name="History_Field_Notes" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="History_Field_Status" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="History_Field_Type" xml:space="preserve">
+    <value>Loại</value>
+  </data>
+  <data name="History_Field_Priority" xml:space="preserve">
+    <value>Mức ưu tiên</value>
+  </data>
+  <data name="History_Field_DueDate" xml:space="preserve">
+    <value>Hạn chót</value>
+  </data>
+  <data name="History_Field_Module" xml:space="preserve">
+    <value>Mô-đun</value>
+  </data>
+  <data name="History_Field_Labels" xml:space="preserve">
+    <value>Nhãn</value>
+  </data>
+  <data name="History_Field_Archived" xml:space="preserve">
+    <value>Đã lưu trữ</value>
+  </data>
+  <data name="History_Field_Restored" xml:space="preserve">
+    <value>Đã khôi phục</value>
+  </data>
+  <data name="History_Field_Agent" xml:space="preserve">
+    <value>Tác nhân</value>
+  </data>
+  <data name="History_Field_Deleted" xml:space="preserve">
+    <value>Đã xóa</value>
+  </data>
+  <data name="Tab_Overview" xml:space="preserve">
+    <value>Tổng quan</value>
+  </data>
+  <data name="Tab_Board" xml:space="preserve">
+    <value>Bảng</value>
+  </data>
+  <data name="Tab_Modules" xml:space="preserve">
+    <value>Mô-đun</value>
+  </data>
+  <data name="Tab_Labels" xml:space="preserve">
+    <value>Nhãn</value>
+  </data>
+  <data name="Menu_File" xml:space="preserve">
+    <value>Tệp</value>
+  </data>
+  <data name="Menu_View" xml:space="preserve">
+    <value>Hiển thị</value>
+  </data>
+  <data name="Menu_Project" xml:space="preserve">
+    <value>Dự án</value>
+  </data>
+  <data name="Menu_Task" xml:space="preserve">
+    <value>Công việc</value>
+  </data>
+  <data name="Menu_Help" xml:space="preserve">
+    <value>Trợ giúp</value>
+  </data>
+  <data name="Menu_GoToProject" xml:space="preserve">
+    <value>Đi tới dự án</value>
+  </data>
+  <data name="Cmd_NewWorkItem" xml:space="preserve">
+    <value>Hạng mục công việc mới…</value>
+  </data>
+  <data name="Cmd_NewProject" xml:space="preserve">
+    <value>Dự án mới…</value>
+  </data>
+  <data name="Cmd_Import" xml:space="preserve">
+    <value>Nhập…</value>
+  </data>
+  <data name="Cmd_Export" xml:space="preserve">
+    <value>Xuất…</value>
+  </data>
+  <data name="Cmd_Settings" xml:space="preserve">
+    <value>Cài đặt</value>
+  </data>
+  <data name="Cmd_Exit" xml:space="preserve">
+    <value>Thoát</value>
+  </data>
+  <data name="Cmd_Search" xml:space="preserve">
+    <value>Tìm kiếm…</value>
+  </data>
+  <data name="Cmd_Home" xml:space="preserve">
+    <value>Trang chủ</value>
+  </data>
+  <data name="Cmd_GoToHome" xml:space="preserve">
+    <value>Đi tới Trang chủ</value>
+  </data>
+  <data name="Cmd_NextProject" xml:space="preserve">
+    <value>Dự án tiếp theo</value>
+  </data>
+  <data name="Cmd_PreviousProject" xml:space="preserve">
+    <value>Dự án trước</value>
+  </data>
+  <data name="Cmd_AllProjects" xml:space="preserve">
+    <value>Tất cả dự án…</value>
+  </data>
+  <data name="Cmd_GoToTarget" xml:space="preserve">
+    <value>Đi tới {0}</value>
+  </data>
+  <data name="Cmd_GoToProjectRange" xml:space="preserve">
+    <value>Đi tới dự án 1–9</value>
+  </data>
+  <data name="Cmd_HidePageFrame" xml:space="preserve">
+    <value>Ẩn khung trang</value>
+  </data>
+  <data name="Cmd_ShowPageFrame" xml:space="preserve">
+    <value>Hiện khung trang</value>
+  </data>
+  <data name="Cmd_HideSidebar" xml:space="preserve">
+    <value>Ẩn thanh bên</value>
+  </data>
+  <data name="Cmd_ShowSidebar" xml:space="preserve">
+    <value>Hiện thanh bên</value>
+  </data>
+  <data name="Cmd_ChangeIcon" xml:space="preserve">
+    <value>Đổi biểu tượng…</value>
+  </data>
+  <data name="Cmd_EditTheme" xml:space="preserve">
+    <value>Chỉnh sửa giao diện…</value>
+  </data>
+  <data name="Cmd_ProjectSettings" xml:space="preserve">
+    <value>Cài đặt dự án…</value>
+  </data>
+  <data name="Cmd_NewModule" xml:space="preserve">
+    <value>Mô-đun mới…</value>
+  </data>
+  <data name="Cmd_ExportProject" xml:space="preserve">
+    <value>Xuất dự án…</value>
+  </data>
+  <data name="Cmd_ArchivedWorkItems" xml:space="preserve">
+    <value>Mục đã lưu trữ…</value>
+  </data>
+  <data name="Cmd_ManageProjects" xml:space="preserve">
+    <value>Quản lý dự án…</value>
+  </data>
+  <data name="Cmd_ArchiveProject" xml:space="preserve">
+    <value>Lưu trữ dự án</value>
+  </data>
+  <data name="Cmd_DeleteProject" xml:space="preserve">
+    <value>Xóa dự án…</value>
+  </data>
+  <data name="Cmd_AddLink" xml:space="preserve">
+    <value>Thêm liên kết…</value>
+  </data>
+  <data name="Cmd_MoveNextLane" xml:space="preserve">
+    <value>Chuyển tới cột tiếp theo</value>
+  </data>
+  <data name="Cmd_MovePreviousLane" xml:space="preserve">
+    <value>Chuyển tới cột trước</value>
+  </data>
+  <data name="Cmd_MarkDone" xml:space="preserve">
+    <value>Đánh dấu đã xong</value>
+  </data>
+  <data name="Cmd_ReleaseFromAgent" xml:space="preserve">
+    <value>Gỡ khỏi tác nhân</value>
+  </data>
+  <data name="Cmd_ArchiveTask" xml:space="preserve">
+    <value>Lưu trữ công việc</value>
+  </data>
+  <data name="Cmd_DeleteTask" xml:space="preserve">
+    <value>Xóa công việc…</value>
+  </data>
+  <data name="Cmd_KeyboardShortcuts" xml:space="preserve">
+    <value>Phím tắt…</value>
+  </data>
+  <data name="Cmd_AgentGuide" xml:space="preserve">
+    <value>Tác nhân và lệnh openboard…</value>
+  </data>
+  <data name="Cmd_About" xml:space="preserve">
+    <value>Giới thiệu về OpenBoard</value>
+  </data>
+  <data name="Palette_EditThemeOf" xml:space="preserve">
+    <value>Chỉnh sửa giao diện của {0}…</value>
+  </data>
+  <data name="Palette_ChangeIconOf" xml:space="preserve">
+    <value>Đổi biểu tượng của {0}…</value>
+  </data>
+  <data name="Palette_RenameTarget" xml:space="preserve">
+    <value>Đổi tên {0}</value>
+  </data>
+  <data name="Palette_ProjectSettingsFor" xml:space="preserve">
+    <value>Cài đặt dự án {0}…</value>
+  </data>
+  <data name="Palette_NewModuleIn" xml:space="preserve">
+    <value>Mô-đun mới trong {0}…</value>
+  </data>
+  <data name="Palette_ArchivedIn" xml:space="preserve">
+    <value>Mục đã lưu trữ trong {0}…</value>
+  </data>
+  <data name="Palette_ArchiveTarget" xml:space="preserve">
+    <value>Lưu trữ {0}</value>
+  </data>
+  <data name="Palette_ShowWorkItemsAs" xml:space="preserve">
+    <value>Hiển thị mục dưới dạng {0}</value>
+  </data>
+  <data name="Palette_SwitchTo" xml:space="preserve">
+    <value>Chuyển sang {0}</value>
+  </data>
+  <data name="Palette_MarkTaskDone" xml:space="preserve">
+    <value>Đánh dấu {0} đã xong</value>
+  </data>
+  <data name="Palette_UnpinTask" xml:space="preserve">
+    <value>Bỏ ghim {0} khỏi thanh bên</value>
+  </data>
+  <data name="Palette_PinTask" xml:space="preserve">
+    <value>Ghim {0} vào thanh bên</value>
+  </data>
+  <data name="Palette_DeleteTarget" xml:space="preserve">
+    <value>Xóa {0}…</value>
+  </data>
+  <data name="Palette_ReleaseTaskFrom" xml:space="preserve">
+    <value>Gỡ {0} khỏi {1}</value>
+  </data>
+  <data name="Palette_MoveTaskTo" xml:space="preserve">
+    <value>Chuyển {0} tới {1}</value>
+  </data>
+  <data name="Palette_SetPriority" xml:space="preserve">
+    <value>Đặt độ ưu tiên của {0} thành {1}</value>
+  </data>
+  <data name="Search_Prompt" xml:space="preserve">
+    <value>Tìm kiếm hoặc chạy lệnh</value>
+  </data>
+  <data name="Search_ShortPrompt" xml:space="preserve">
+    <value>Tìm kiếm</value>
+  </data>
+  <data name="Search_AccessibleName" xml:space="preserve">
+    <value>Tìm kiếm và lệnh</value>
+  </data>
+  <data name="Search_HintMove" xml:space="preserve">
+    <value>↑ ↓  Di chuyển</value>
+  </data>
+  <data name="Search_HintOpen" xml:space="preserve">
+    <value>Enter  Mở</value>
+  </data>
+  <data name="Search_HintClose" xml:space="preserve">
+    <value>Esc  Đóng</value>
+  </data>
+  <data name="Search_HintScope" xml:space="preserve">
+    <value>Tìm trong mọi dự án · chạy lệnh</value>
+  </data>
+  <data name="Search_TypeToSearch" xml:space="preserve">
+    <value>Nhập để tìm kiếm.</value>
+  </data>
+  <data name="Search_NoMatches" xml:space="preserve">
+    <value>Không có kết quả cho “{0}”.</value>
+  </data>
+  <data name="Search_SectionProjects" xml:space="preserve">
+    <value>Dự án</value>
+  </data>
+  <data name="Search_SectionTasks" xml:space="preserve">
+    <value>Hạng mục công việc</value>
+  </data>
+  <data name="Search_SectionModules" xml:space="preserve">
+    <value>Mô-đun</value>
+  </data>
+  <data name="Search_SectionActions" xml:space="preserve">
+    <value>Hành động</value>
+  </data>
+  <data name="Search_SectionSettings" xml:space="preserve">
+    <value>Cài đặt</value>
+  </data>
+  <data name="Home_NoProjectsTitle" xml:space="preserve">
+    <value>Chưa có dự án nào</value>
+  </data>
+  <data name="Home_NoProjectsMessage" xml:space="preserve">
+    <value>Tạo một dự án để bắt đầu lên kế hoạch, hoặc nhập dữ liệu qua Tệp › Nhập.</value>
+  </data>
+  <data name="Home_NewProject" xml:space="preserve">
+    <value>Dự án mới</value>
+  </data>
+  <data name="Home_Overdue" xml:space="preserve">
+    <value>Quá hạn</value>
+  </data>
+  <data name="Home_NothingOverdue" xml:space="preserve">
+    <value>Không có công việc nào quá hạn.</value>
+  </data>
+  <data name="Home_DueThisWeek" xml:space="preserve">
+    <value>Đến hạn trong tuần này</value>
+  </data>
+  <data name="Home_NothingDueThisWeek" xml:space="preserve">
+    <value>Không có gì đến hạn trong tuần này.</value>
+  </data>
+  <data name="Home_InProgress" xml:space="preserve">
+    <value>Đang thực hiện</value>
+  </data>
+  <data name="Home_NothingInProgress" xml:space="preserve">
+    <value>Không có gì đang thực hiện.</value>
+  </data>
+  <data name="Home_Projects" xml:space="preserve">
+    <value>Dự án</value>
+  </data>
+  <data name="Home_OpenCount" xml:space="preserve">
+    <value>{0} chưa hoàn thành</value>
+  </data>
+  <data name="Sidebar_NoProjectsTitle" xml:space="preserve">
+    <value>Không có dự án</value>
+  </data>
+  <data name="Sidebar_NoProjectsMessage" xml:space="preserve">
+    <value>Tại đây mỗi lần hiển thị một dự án.</value>
+  </data>
+  <data name="Sidebar_Pinned" xml:space="preserve">
+    <value>Đã ghim</value>
+  </data>
+  <data name="Sidebar_Modules" xml:space="preserve">
+    <value>Mô-đun</value>
+  </data>
+  <data name="Sidebar_Labels" xml:space="preserve">
+    <value>Nhãn</value>
+  </data>
+  <data name="Sidebar_AllProjectsTip" xml:space="preserve">
+    <value>Tất cả dự án (Ctrl+P)</value>
+  </data>
+  <data name="Sidebar_NewProjectTip" xml:space="preserve">
+    <value>Dự án mới (Ctrl+Shift+N)</value>
+  </data>
+  <data name="Sidebar_ProjectOptionsTip" xml:space="preserve">
+    <value>Tùy chọn dự án</value>
+  </data>
+  <data name="NewProject_Title" xml:space="preserve">
+    <value>Dự án mới</value>
+  </data>
+  <data name="NewProject_Subtitle" xml:space="preserve">
+    <value>Mỗi dự án có trang, màu sắc và mã công việc riêng.</value>
+  </data>
+  <data name="NewProject_NamePlaceholder" xml:space="preserve">
+    <value>Tên dự án</value>
+  </data>
+  <data name="NewProject_KeyHeader" xml:space="preserve">
+    <value>Mã</value>
+  </data>
+  <data name="NewProject_KeyPlaceholder" xml:space="preserve">
+    <value>MÃ</value>
+  </data>
+  <data name="NewProject_KeyHint" xml:space="preserve">
+    <value>Công việc được hiển thị dạng {0}</value>
+  </data>
+  <data name="NewProject_Icon" xml:space="preserve">
+    <value>Biểu tượng</value>
+  </data>
+  <data name="NewProject_Theme" xml:space="preserve">
+    <value>Chọn giao diện…</value>
+  </data>
+  <data name="NewProject_Create" xml:space="preserve">
+    <value>Tạo dự án</value>
+  </data>
+  <data name="ProjectList_FilterPlaceholder" xml:space="preserve">
+    <value>Tìm dự án</value>
+  </data>
+  <data name="ProjectList_NoMatches" xml:space="preserve">
+    <value>Không có dự án nào khớp với “{0}”.</value>
+  </data>
+  <data name="ProjectList_AccessibleName" xml:space="preserve">
+    <value>Tất cả dự án</value>
+  </data>
+  <data name="Project_ShowAllItemsTip" xml:space="preserve">
+    <value>Hiển thị mọi mục</value>
+  </data>
+  <data name="Project_EditProject" xml:space="preserve">
+    <value>Chỉnh sửa dự án…</value>
+  </data>
+  <data name="Project_AddWorkItem" xml:space="preserve">
+    <value>Thêm mục</value>
+  </data>
+  <data name="Project_AddWorkItemTip" xml:space="preserve">
+    <value>Thêm mục (Ctrl+N)</value>
+  </data>
+  <data name="Project_NewModule" xml:space="preserve">
+    <value>Mô-đun mới</value>
+  </data>
+  <data name="Project_EditLabels" xml:space="preserve">
+    <value>Chỉnh sửa nhãn</value>
+  </data>
+  <data name="Project_LayoutTip" xml:space="preserve">
+    <value>Bố cục</value>
+  </data>
+  <data name="Project_FiltersAccessible" xml:space="preserve">
+    <value>Bộ lọc</value>
+  </data>
+  <data name="Project_FilterBy" xml:space="preserve">
+    <value>Lọc theo {0}</value>
+  </data>
+  <data name="Project_FilterTitle" xml:space="preserve">
+    <value>Bộ lọc {0}</value>
+  </data>
+  <data name="Project_ClearFilter" xml:space="preserve">
+    <value>Xóa bộ lọc</value>
+  </data>
+  <data name="Project_AnyModule" xml:space="preserve">
+    <value>Mọi mô-đun</value>
+  </data>
+  <data name="Project_Display" xml:space="preserve">
+    <value>Hiển thị</value>
+  </data>
+  <data name="Project_DisplayTip" xml:space="preserve">
+    <value>Tùy chọn hiển thị</value>
+  </data>
+  <data name="Project_BacklogColumn" xml:space="preserve">
+    <value>Cột chờ xử lý</value>
+  </data>
+  <data name="Project_Density" xml:space="preserve">
+    <value>Mật độ</value>
+  </data>
+  <data name="Project_Swimlanes" xml:space="preserve">
+    <value>Làn ngang</value>
+  </data>
+  <data name="Project_DueDates" xml:space="preserve">
+    <value>Hạn chót</value>
+  </data>
+  <data name="Project_Next7Days" xml:space="preserve">
+    <value>7 ngày tới</value>
+  </data>
+  <data name="Project_NothingDue7Days" xml:space="preserve">
+    <value>Không có gì đến hạn trong 7 ngày tới.</value>
+  </data>
+  <data name="Project_RecentlyCompleted" xml:space="preserve">
+    <value>Mới hoàn thành gần đây</value>
+  </data>
+  <data name="Project_NoCompletedWork" xml:space="preserve">
+    <value>Chưa có công việc nào hoàn thành.</value>
+  </data>
+  <data name="Project_Progress" xml:space="preserve">
+    <value>Tiến độ</value>
+  </data>
+  <data name="Project_ProgressAccessible" xml:space="preserve">
+    <value>Tiến độ dự án</value>
+  </data>
+  <data name="Project_InProgressCount" xml:space="preserve">
+    <value>{0} đang thực hiện</value>
+  </data>
+  <data name="Project_CompleteRatio" xml:space="preserve">
+    <value>{0} trong {1} đã hoàn thành</value>
+  </data>
+  <data name="Project_DoneRatio" xml:space="preserve">
+    <value>{0} trong {1} đã xong</value>
+  </data>
+  <data name="Project_OpenBoard" xml:space="preserve">
+    <value>Mở bảng</value>
+  </data>
+  <data name="Project_MoreOnBoard" xml:space="preserve">
+    <value>+{0} mục nữa trên bảng</value>
+  </data>
+  <data name="Project_AddWorkItemToLane" xml:space="preserve">
+    <value>Thêm mục vào {0}</value>
+  </data>
+  <data name="Project_WorkItemListAccessible" xml:space="preserve">
+    <value>Danh sách hạng mục công việc</value>
+  </data>
+  <data name="Project_NoModulesTitle" xml:space="preserve">
+    <value>Chưa có mô-đun nào</value>
+  </data>
+  <data name="Project_NoModulesMessage" xml:space="preserve">
+    <value>Mô-đun gom các công việc liên quan, như một epic hoặc tính năng, để theo dõi tiến độ.</value>
+  </data>
+  <data name="Project_NoDescription" xml:space="preserve">
+    <value>Chưa có mô tả.</value>
+  </data>
+  <data name="Project_ViewOnBoard" xml:space="preserve">
+    <value>Xem trên bảng</value>
+  </data>
+  <data name="Project_ModulesAccessible" xml:space="preserve">
+    <value>Mô-đun của dự án</value>
+  </data>
+  <data name="Project_NoLabelsTitle" xml:space="preserve">
+    <value>Chưa có nhãn nào</value>
+  </data>
+  <data name="Project_NoLabelsMessage" xml:space="preserve">
+    <value>Nhãn giúp sắp xếp công việc giữa các mô-đun, như Lỗi, Thiết kế hay Docs.</value>
+  </data>
+  <data name="Project_AddLabels" xml:space="preserve">
+    <value>Thêm nhãn</value>
+  </data>
+  <data name="Project_LabelsAccessible" xml:space="preserve">
+    <value>Nhãn của dự án</value>
+  </data>
+  <data name="Board_NoMatchingTasks" xml:space="preserve">
+    <value>Không có công việc nào khớp</value>
+  </data>
+  <data name="Board_DropTasksHere" xml:space="preserve">
+    <value>Thả công việc vào đây</value>
+  </data>
+  <data name="Board_NewTask" xml:space="preserve">
+    <value>Công việc mới</value>
+  </data>
+  <data name="Board_OlderHidden" xml:space="preserve">
+    <value>{0} công việc cũ hơn đã ẩn · {1}</value>
+  </data>
+  <data name="Board_AddTaskToLane" xml:space="preserve">
+    <value>Thêm công việc vào {0}</value>
+  </data>
+  <data name="Board_LaneOptions" xml:space="preserve">
+    <value>Tùy chọn cột</value>
+  </data>
+  <data name="Board_CountsAs" xml:space="preserve">
+    <value>Tính là</value>
+  </data>
+  <data name="Board_CountsAsLine1" xml:space="preserve">
+    <value>Công việc trong cột này được tính theo trạng thái này trong</value>
+  </data>
+  <data name="Board_CountsAsLine2" xml:space="preserve">
+    <value>tiến độ, Trang chủ và ngày hoàn thành.</value>
+  </data>
+  <data name="Board_MoveLaneBackward" xml:space="preserve">
+    <value>Di chuyển sang trái</value>
+  </data>
+  <data name="Board_MoveLaneForward" xml:space="preserve">
+    <value>Di chuyển sang phải</value>
+  </data>
+  <data name="Board_DeleteLane" xml:space="preserve">
+    <value>Xóa cột…</value>
+  </data>
+  <data name="Board_LaneNamePlaceholder" xml:space="preserve">
+    <value>Tên cột</value>
+  </data>
+  <data name="Board_AddLane" xml:space="preserve">
+    <value>Thêm cột</value>
+  </data>
+  <data name="Board_TaskTitlePlaceholder" xml:space="preserve">
+    <value>Tiêu đề công việc</value>
+  </data>
+  <data name="Board_ModuleTip" xml:space="preserve">
+    <value>Mô-đun: {0}</value>
+  </data>
+  <data name="Board_NoModuleGroup" xml:space="preserve">
+    <value>Không có mô-đun</value>
+  </data>
+  <data name="Board_NoLabelGroup" xml:space="preserve">
+    <value>Không có nhãn</value>
+  </data>
+  <data name="Parts_DueDate" xml:space="preserve">
+    <value>Hạn chót</value>
+  </data>
+  <data name="Parts_HeldByAgent" xml:space="preserve">
+    <value>{0} đang giữ · {1}</value>
+  </data>
+  <data name="Parts_Module" xml:space="preserve">
+    <value>Mô-đun</value>
+  </data>
+  <data name="Parts_Blocked" xml:space="preserve">
+    <value>Bị chặn</value>
+  </data>
+  <data name="Parts_BlockedTip" xml:space="preserve">
+    <value>Bị chặn bởi một mục chưa hoàn thành</value>
+  </data>
+  <data name="Parts_Status" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="Parts_Priority" xml:space="preserve">
+    <value>Độ ưu tiên</value>
+  </data>
+  <data name="Parts_Type" xml:space="preserve">
+    <value>Loại</value>
+  </data>
+  <data name="Parts_Labels" xml:space="preserve">
+    <value>Nhãn</value>
+  </data>
+  <data name="Parts_CopyId" xml:space="preserve">
+    <value>Sao chép ID</value>
+  </data>
+  <data name="Parts_PinToSidebar" xml:space="preserve">
+    <value>Ghim vào thanh bên</value>
+  </data>
+  <data name="Parts_UnpinFromSidebar" xml:space="preserve">
+    <value>Bỏ ghim khỏi thanh bên</value>
+  </data>
+  <data name="Parts_ReleaseFrom" xml:space="preserve">
+    <value>Gỡ khỏi {0}</value>
+  </data>
+  <data name="Parts_Archive" xml:space="preserve">
+    <value>Lưu trữ</value>
+  </data>
+  <data name="Panel_AccessibleName" xml:space="preserve">
+    <value>Bảng điều khiển hạng mục công việc</value>
+  </data>
+  <data name="Panel_Details" xml:space="preserve">
+    <value>Chi tiết</value>
+  </data>
+  <data name="Panel_History" xml:space="preserve">
+    <value>Lịch sử</value>
+  </data>
+  <data name="Panel_HistoryAccessible" xml:space="preserve">
+    <value>Lịch sử của mục</value>
+  </data>
+  <data name="Panel_Notes" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="Panel_TitlePlaceholder" xml:space="preserve">
+    <value>Tiêu đề</value>
+  </data>
+  <data name="Panel_NotesPlaceholder" xml:space="preserve">
+    <value>Thêm ghi chú…</value>
+  </data>
+  <data name="Panel_NoDueDate" xml:space="preserve">
+    <value>Không có hạn chót</value>
+  </data>
+  <data name="Panel_ExpandTip" xml:space="preserve">
+    <value>Mở trong cửa sổ lớn hơn (Ctrl+O)</value>
+  </data>
+  <data name="Panel_CloseTip" xml:space="preserve">
+    <value>Đóng (Esc)</value>
+  </data>
+  <data name="Panel_Agent" xml:space="preserve">
+    <value>Tác nhân</value>
+  </data>
+  <data name="Panel_Parent" xml:space="preserve">
+    <value>Mục cha</value>
+  </data>
+  <data name="Panel_AddLinkTip" xml:space="preserve">
+    <value>Thêm liên kết… (Ctrl+L)</value>
+  </data>
+  <data name="Panel_Links" xml:space="preserve">
+    <value>Liên kết</value>
+  </data>
+  <data name="Panel_NoModule" xml:space="preserve">
+    <value>Không có mô-đun</value>
+  </data>
+  <data name="Panel_Release" xml:space="preserve">
+    <value>Hủy nhận việc</value>
+  </data>
+  <data name="Panel_ReleaseTip" xml:space="preserve">
+    <value>Hủy nhận việc của {0} để tác nhân khác có thể nhận việc</value>
+  </data>
+  <data name="Panel_ManageLabels" xml:space="preserve">
+    <value>Quản lý nhãn…</value>
+  </data>
+  <data name="Panel_EditLabelsTip" xml:space="preserve">
+    <value>Thêm hoặc gỡ nhãn</value>
+  </data>
+  <data name="Panel_NoLinksYet" xml:space="preserve">
+    <value>Chưa có liên kết nào</value>
+  </data>
+  <data name="Panel_LinkBlocks" xml:space="preserve">
+    <value>Chặn</value>
+  </data>
+  <data name="Panel_LinkBlockedBy" xml:space="preserve">
+    <value>Bị chặn bởi</value>
+  </data>
+  <data name="Panel_LinkRelatesTo" xml:space="preserve">
+    <value>Liên quan đến</value>
+  </data>
+  <data name="Panel_LinkEvidence" xml:space="preserve">
+    <value>Bằng chứng</value>
+  </data>
+  <data name="Panel_RemoveLinkTip" xml:space="preserve">
+    <value>Gỡ liên kết</value>
+  </data>
+  <data name="Panel_Created" xml:space="preserve">
+    <value>Đã tạo</value>
+  </data>
+  <data name="Panel_Updated" xml:space="preserve">
+    <value>Đã cập nhật</value>
+  </data>
+  <data name="Panel_Completed" xml:space="preserve">
+    <value>Đã hoàn thành</value>
+  </data>
+  <data name="Panel_NoChangesTitle" xml:space="preserve">
+    <value>Chưa có thay đổi nào</value>
+  </data>
+  <data name="Panel_NoChangesMessage" xml:space="preserve">
+    <value>Các thay đổi đối với hạng mục này sẽ hiện ở đây.</value>
+  </data>
+  <data name="Panel_CreatedIn" xml:space="preserve">
+    <value>Trong {0}</value>
+  </data>
+  <data name="Sheet_NewWorkItem" xml:space="preserve">
+    <value>Hạng mục công việc mới</value>
+  </data>
+  <data name="Sheet_DescriptionPlaceholder" xml:space="preserve">
+    <value>Thêm mô tả…</value>
+  </data>
+  <data name="Sheet_CreateMore" xml:space="preserve">
+    <value>Tạo thêm</value>
+  </data>
+  <data name="Sheet_NoLabelsInProject" xml:space="preserve">
+    <value>Dự án này chưa có nhãn nào</value>
+  </data>
+  <data name="Markdown_CopyCodeTip" xml:space="preserve">
+    <value>Sao chép mã</value>
+  </data>
+  <data name="Markdown_DefaultCodeLang" xml:space="preserve">
+    <value>mã</value>
+  </data>
+  <data name="Dialog_ManageProjectsTitle" xml:space="preserve">
+    <value>Quản lý dự án</value>
+  </data>
+  <data name="Dialog_InSidebar" xml:space="preserve">
+    <value>Trong thanh bên</value>
+  </data>
+  <data name="Dialog_NoProjects" xml:space="preserve">
+    <value>Không có dự án nào.</value>
+  </data>
+  <data name="Dialog_MoveUp" xml:space="preserve">
+    <value>Di chuyển lên</value>
+  </data>
+  <data name="Dialog_MoveDown" xml:space="preserve">
+    <value>Di chuyển xuống</value>
+  </data>
+  <data name="Dialog_Archived" xml:space="preserve">
+    <value>Đã lưu trữ</value>
+  </data>
+  <data name="Dialog_ArchivedProjectsHint" xml:space="preserve">
+    <value>Các dự án đã lưu trữ sẽ hiện ở đây.</value>
+  </data>
+  <data name="Dialog_DeleteProjectTitle" xml:space="preserve">
+    <value>Xóa «{0}»?</value>
+  </data>
+  <data name="Dialog_DeleteProjectMessage" xml:space="preserve">
+    <value>Các cột, nhãn, mô-đun và công việc của dự án cũng sẽ bị xóa. Không thể hoàn tác thao tác này.</value>
+  </data>
+  <data name="Dialog_DeleteProjectConfirm" xml:space="preserve">
+    <value>Xóa dự án</value>
+  </data>
+  <data name="Dialog_ReorderProjectsHint" xml:space="preserve">
+    <value>Dùng các mũi tên để đổi thứ tự dự án trong thanh bên.</value>
+  </data>
+  <data name="Dialog_ArchivedInTitle" xml:space="preserve">
+    <value>Đã lưu trữ trong {0}</value>
+  </data>
+  <data name="Dialog_NothingArchivedTitle" xml:space="preserve">
+    <value>Chưa có gì được lưu trữ</value>
+  </data>
+  <data name="Dialog_NothingArchivedMessage" xml:space="preserve">
+    <value>Lưu trữ một hạng mục từ menu của nó. Hạng mục sẽ ở đây cho đến khi bạn khôi phục.</value>
+  </data>
+  <data name="Dialog_DeleteForGoodTip" xml:space="preserve">
+    <value>Xóa vĩnh viễn…</value>
+  </data>
+  <data name="Dialog_DeleteTaskTitle" xml:space="preserve">
+    <value>Xóa «{0}»?</value>
+  </data>
+  <data name="Dialog_CannotUndo" xml:space="preserve">
+    <value>Không thể hoàn tác thao tác này.</value>
+  </data>
+  <data name="Dialog_DeleteTaskMessage" xml:space="preserve">
+    <value>Không thể hoàn tác thao tác này. Bạn có thể tắt cảnh báo này trong Cài đặt › Chung.</value>
+  </data>
+  <data name="Dialog_DeleteTaskConfirm" xml:space="preserve">
+    <value>Xóa công việc</value>
+  </data>
+  <data name="Dialog_ArchiveAgentsHint" xml:space="preserve">
+    <value>Các tác nhân lưu trữ thay vì xóa để không có gì bị mất do vô ý.</value>
+  </data>
+  <data name="Dialog_RenameLaneTitle" xml:space="preserve">
+    <value>Đổi tên cột</value>
+  </data>
+  <data name="Dialog_DeleteLaneTitle" xml:space="preserve">
+    <value>Xóa cột «{0}»?</value>
+  </data>
+  <data name="Dialog_DeleteLaneMessage" xml:space="preserve">
+    <value>Các công việc của cột sẽ được chuyển sang «{0}».</value>
+  </data>
+  <data name="Dialog_DeleteLaneConfirm" xml:space="preserve">
+    <value>Xóa cột</value>
+  </data>
+  <data name="Dialog_NewModuleTitle" xml:space="preserve">
+    <value>Mô-đun mới</value>
+  </data>
+  <data name="Dialog_EditModuleTitle" xml:space="preserve">
+    <value>Chỉnh sửa mô-đun</value>
+  </data>
+  <data name="Dialog_ModuleNamePlaceholder" xml:space="preserve">
+    <value>Hội nhập</value>
+  </data>
+  <data name="Dialog_ModuleDescPlaceholder" xml:space="preserve">
+    <value>Nội dung mô-đun này bàn giao</value>
+  </data>
+  <data name="Dialog_AddLinkTitle" xml:space="preserve">
+    <value>Thêm liên kết cho {0}</value>
+  </data>
+  <data name="Dialog_LinkKindBlocks" xml:space="preserve">
+    <value>Chặn (hạng mục này chặn một hạng mục khác)</value>
+  </data>
+  <data name="Dialog_LinkKindRelates" xml:space="preserve">
+    <value>Liên quan đến (một hạng mục khác)</value>
+  </data>
+  <data name="Dialog_LinkKindEvidence" xml:space="preserve">
+    <value>Bằng chứng (URL hoặc đường dẫn tệp)</value>
+  </data>
+  <data name="Dialog_ChooseWorkItem" xml:space="preserve">
+    <value>Chọn một hạng mục công việc</value>
+  </data>
+  <data name="Dialog_EvidencePlaceholder" xml:space="preserve">
+    <value>https://… hoặc C:\đường\dẫn\đến\tệp</value>
+  </data>
+  <data name="Transfer_ImportQuestionTitle" xml:space="preserve">
+    <value>Nhập «{0}»?</value>
+  </data>
+  <data name="Transfer_ImportQuestionBody" xml:space="preserve">
+    <value>Gộp sẽ thêm các dự án và công việc trong tệp và cập nhật những mục hiện có. Thay thế tất cả sẽ xóa dữ liệu hiện tại của bạn trước.</value>
+  </data>
+  <data name="Transfer_Merge" xml:space="preserve">
+    <value>Gộp</value>
+  </data>
+  <data name="Transfer_ReplaceAll" xml:space="preserve">
+    <value>Thay thế tất cả</value>
+  </data>
+  <data name="Transfer_ImportCompleteTitle" xml:space="preserve">
+    <value>Đã nhập xong</value>
+  </data>
+  <data name="Transfer_ImportCompleteBody" xml:space="preserve">
+    <value>Đã nhập {0} và {1}.</value>
+  </data>
+  <data name="Help_AboutTitle" xml:space="preserve">
+    <value>Giới thiệu về OpenBoard</value>
+  </data>
+  <data name="Help_AboutBody" xml:space="preserve">
+    <value>Phiên bản {0}
+
+Một trình quản lý dự án cục bộ. Dữ liệu của bạn nằm tại
+{1}</value>
+  </data>
+  <data name="Help_AgentsTitle" xml:space="preserve">
+    <value>Tác nhân và lệnh openboard</value>
+  </data>
+  <data name="Help_AgentsBody" xml:space="preserve">
+    <value>OpenBoard đi kèm lệnh openboard bên cạnh ứng dụng. Các tác nhân có thể đọc và chỉnh sửa hạng mục bằng lệnh này hoặc máy chủ MCP của nó:
+
+{0}
+
+Bật Cài đặt › Chung › «Thêm openboard vào PATH» để dùng lệnh từ bất kỳ terminal nào. Mọi thay đổi hiện ngay và được ghi vào lịch sử.</value>
+  </data>
+  <data name="Help_ShortcutsTitle" xml:space="preserve">
+    <value>Phím tắt</value>
+  </data>
+  <data name="ProjectSettings_Title" xml:space="preserve">
+    <value>Cài đặt dự án</value>
+  </data>
+  <data name="ProjectSettings_KeyTip" xml:space="preserve">
+    <value>Từ 1 đến 5 chữ cái hoặc chữ số, bắt đầu bằng chữ cái</value>
+  </data>
+  <data name="ProjectSettings_DescPlaceholder" xml:space="preserve">
+    <value>Dự án này dùng để làm gì</value>
+  </data>
+  <data name="ProjectSettings_NewLabelPlaceholder" xml:space="preserve">
+    <value>Nhãn mới</value>
+  </data>
+  <data name="ProjectSettings_DeleteLabelTip" xml:space="preserve">
+    <value>Xóa nhãn</value>
+  </data>
+  <data name="ProjectSettings_SectionIcon" xml:space="preserve">
+    <value>Biểu tượng</value>
+  </data>
+  <data name="ProjectSettings_SectionTheme" xml:space="preserve">
+    <value>Giao diện</value>
+  </data>
+  <data name="ProjectSettings_SectionLabels" xml:space="preserve">
+    <value>Nhãn</value>
+  </data>
+  <data name="ProjectSettings_ThemeHint" xml:space="preserve">
+    <value>Mở cạnh thanh bên: màu sắc, chế độ sáng hoặc tối, độ đậm và hiệu ứng hạt theo thời gian thực.</value>
+  </data>
+  <data name="ProjectSettings_LabelColorTip" xml:space="preserve">
+    <value>Màu nhãn</value>
+  </data>
+  <data name="IconPicker_AccessibleName" xml:space="preserve">
+    <value>Bộ chọn biểu tượng dự án</value>
+  </data>
+  <data name="IconPicker_EmojiTab" xml:space="preserve">
+    <value>Emoji</value>
+  </data>
+  <data name="IconPicker_IconTab" xml:space="preserve">
+    <value>Biểu tượng</value>
+  </data>
+  <data name="IconPicker_RemoveTip" xml:space="preserve">
+    <value>Gỡ biểu tượng</value>
+  </data>
+  <data name="ThemeEditor_AccessibleName" xml:space="preserve">
+    <value>Giao diện dự án</value>
+  </data>
+  <data name="ThemeEditor_FieldAccessible" xml:space="preserve">
+    <value>Trường màu. Trái và phải đổi sắc độ; lên và xuống đổi độ bão hòa.</value>
+  </data>
+  <data name="ThemeEditor_RemoveColorTip" xml:space="preserve">
+    <value>Gỡ màu đã chọn</value>
+  </data>
+  <data name="ThemeEditor_AddColorTip" xml:space="preserve">
+    <value>Thêm một màu</value>
+  </data>
+  <data name="ThemeEditor_ModeAutoTip" xml:space="preserve">
+    <value>Theo hệ thống</value>
+  </data>
+  <data name="ThemeEditor_ModeLightTip" xml:space="preserve">
+    <value>Thanh bên sáng</value>
+  </data>
+  <data name="ThemeEditor_ModeDarkTip" xml:space="preserve">
+    <value>Thanh bên tối</value>
+  </data>
+  <data name="ThemeEditor_PrevPaletteTip" xml:space="preserve">
+    <value>Bảng màu trước</value>
+  </data>
+  <data name="ThemeEditor_NextPaletteTip" xml:space="preserve">
+    <value>Bảng màu tiếp theo</value>
+  </data>
+  <data name="ThemeEditor_NoColorTip" xml:space="preserve">
+    <value>Không màu</value>
+  </data>
+  <data name="ThemeEditor_IntensityTip" xml:space="preserve">
+    <value>Độ đậm lớp phủ màu</value>
+  </data>
+  <data name="ThemeEditor_TintOff" xml:space="preserve">
+    <value>Phủ màu · Tắt</value>
+  </data>
+  <data name="ThemeEditor_TintPercent" xml:space="preserve">
+    <value>Phủ màu · {0}%</value>
+  </data>
+  <data name="ThemeEditor_GrainTip" xml:space="preserve">
+    <value>Kết cấu hạt</value>
+  </data>
+  <data name="ThemeEditor_GrainOff" xml:space="preserve">
+    <value>Hạt</value>
+  </data>
+  <data name="ThemeEditor_GrainPercent" xml:space="preserve">
+    <value>Hạt · {0}%</value>
+  </data>
+  <data name="Settings_WindowTitle" xml:space="preserve">
+    <value>Cài đặt OpenBoard</value>
+  </data>
+  <data name="Settings_Caption" xml:space="preserve">
+    <value>Cài đặt</value>
+  </data>
+  <data name="Settings_SearchPlaceholder" xml:space="preserve">
+    <value>Tìm cài đặt</value>
+  </data>
+  <data name="Settings_SearchResults" xml:space="preserve">
+    <value>Kết quả tìm kiếm</value>
+  </data>
+  <data name="Settings_NoResults" xml:space="preserve">
+    <value>Không có cài đặt nào khớp với «{0}».</value>
+  </data>
+  <data name="Settings_PaneTitleFormat" xml:space="preserve">
+    <value>Cài đặt {0}</value>
+  </data>
+  <data name="Settings_Pixels" xml:space="preserve">
+    <value>{0} px</value>
+  </data>
+  <data name="Settings_Tab_General" xml:space="preserve">
+    <value>Chung</value>
+  </data>
+  <data name="Settings_Tab_Appearance" xml:space="preserve">
+    <value>Giao diện</value>
+  </data>
+  <data name="Settings_Tab_Sidebar" xml:space="preserve">
+    <value>Thanh bên</value>
+  </data>
+  <data name="Settings_Tab_Board" xml:space="preserve">
+    <value>Bảng</value>
+  </data>
+  <data name="Settings_Tab_Data" xml:space="preserve">
+    <value>Dữ liệu</value>
+  </data>
+  <data name="Settings_Tab_Icon" xml:space="preserve">
+    <value>Biểu tượng</value>
+  </data>
+  <data name="Settings_Tab_Connectors" xml:space="preserve">
+    <value>Trình kết nối</value>
+  </data>
+  <data name="Settings_Section_Agents" xml:space="preserve">
+    <value>Tác nhân</value>
+  </data>
+  <data name="Settings_Section_PageFrame" xml:space="preserve">
+    <value>Khung trang</value>
+  </data>
+  <data name="Settings_Section_ShowOnCards" xml:space="preserve">
+    <value>Hiển thị trên thẻ</value>
+  </data>
+  <data name="Settings_Section_Lanes" xml:space="preserve">
+    <value>Cột</value>
+  </data>
+  <data name="Settings_Section_Backups" xml:space="preserve">
+    <value>Sao lưu</value>
+  </data>
+  <data name="Settings_Section_MoveData" xml:space="preserve">
+    <value>Di chuyển dữ liệu của bạn</value>
+  </data>
+  <data name="Settings_Section_AppIcon" xml:space="preserve">
+    <value>Biểu tượng ứng dụng</value>
+  </data>
+  <data name="Setting_Language" xml:space="preserve">
+    <value>Ngôn ngữ</value>
+  </data>
+  <data name="Setting_Language_Desc" xml:space="preserve">
+    <value>Dùng ngôn ngữ của Windows hoặc chọn ngôn ngữ khác cho giao diện.</value>
+  </data>
+  <data name="Setting_Language_System" xml:space="preserve">
+    <value>Mặc định của hệ thống</value>
+  </data>
+  <data name="Setting_LaunchPage" xml:space="preserve">
+    <value>Mở khi khởi động</value>
+  </data>
+  <data name="Setting_NewTaskPosition" xml:space="preserve">
+    <value>Thêm công việc mới vào</value>
+  </data>
+  <data name="Setting_ConfirmDeletes" xml:space="preserve">
+    <value>Hỏi trước khi xóa công việc</value>
+  </data>
+  <data name="Setting_CommandPath" xml:space="preserve">
+    <value>Thêm openboard vào PATH</value>
+  </data>
+  <data name="Setting_CommandPath_Desc" xml:space="preserve">
+    <value>Cho phép tác nhân và terminal chạy lệnh openboard và máy chủ MCP của nó (openboard mcp). Thư mục: {0}</value>
+  </data>
+  <data name="Setting_CopyMcpCommand" xml:space="preserve">
+    <value>Sao chép lệnh MCP</value>
+  </data>
+  <data name="Setting_CopyMcpCommand_Desc" xml:space="preserve">
+    <value>Sao chép lệnh để kết nối Claude Code với máy chủ MCP của OpenBoard trên Windows hoặc từ WSL.</value>
+  </data>
+  <data name="Setting_Appearance" xml:space="preserve">
+    <value>Giao diện ứng dụng</value>
+  </data>
+  <data name="Setting_Appearance_Desc" xml:space="preserve">
+    <value>Sáng, tối hoặc giống Windows.</value>
+  </data>
+  <data name="Setting_Accent" xml:space="preserve">
+    <value>Màu nhấn</value>
+  </data>
+  <data name="Setting_Accent_Desc" xml:space="preserve">
+    <value>Chọn màu cho nút và mục đã chọn. Ô màu đầu tiên theo Windows.</value>
+  </data>
+  <data name="Setting_Density" xml:space="preserve">
+    <value>Mật độ thẻ</value>
+  </data>
+  <data name="Setting_Density_DescProject" xml:space="preserve">
+    <value>Khoảng cách giữa các thẻ trên bảng {0}.</value>
+  </data>
+  <data name="Setting_Density_DescDefault" xml:space="preserve">
+    <value>Khoảng cách giữa các thẻ trên bảng.</value>
+  </data>
+  <data name="Setting_TintedOverlays" xml:space="preserve">
+    <value>Tìm kiếm và menu có phủ màu</value>
+  </data>
+  <data name="Setting_TintedOverlays_Desc" xml:space="preserve">
+    <value>Diện mạo thử nghiệm cho hộp tìm kiếm và menu.</value>
+  </data>
+  <data name="Setting_PageFrame" xml:space="preserve">
+    <value>Khung quanh trang</value>
+  </data>
+  <data name="Setting_PageFrame_Desc" xml:space="preserve">
+    <value>Trang hiện trong một thẻ bo góc, bao quanh bởi giao diện dự án. Ctrl+Alt+F bật hoặc tắt tính năng này.</value>
+  </data>
+  <data name="Setting_PageFrameWidth" xml:space="preserve">
+    <value>Độ rộng khung</value>
+  </data>
+  <data name="Setting_PageCornerRadius" xml:space="preserve">
+    <value>Bo góc trang</value>
+  </data>
+  <data name="Setting_PageFrameInFullScreen" xml:space="preserve">
+    <value>Ở chế độ toàn màn hình</value>
+  </data>
+  <data name="Setting_SidebarAutoHides" xml:space="preserve">
+    <value>Hiện thanh bên đã ẩn khi trỏ vào cạnh</value>
+  </data>
+  <data name="Setting_ThemeTint" xml:space="preserve">
+    <value>Giao diện dự án</value>
+  </data>
+  <data name="Setting_ThemeTint_Desc" xml:space="preserve">
+    <value>Nơi hiển thị màu của dự án.</value>
+  </data>
+  <data name="Setting_SwipeBetweenProjects" xml:space="preserve">
+    <value>Chuyển dự án khi cuộn</value>
+  </data>
+  <data name="Setting_SwipeBetweenProjects_Desc" xml:space="preserve">
+    <value>Giữ Shift khi cuộn hoặc vuốt ngang trên thanh bên bằng bàn di chuột.</value>
+  </data>
+  <data name="Setting_SidebarShowsPlanning" xml:space="preserve">
+    <value>Hiện mô-đun và nhãn</value>
+  </data>
+  <data name="Setting_SidebarFootnote" xml:space="preserve">
+    <value>Mỗi dự án có màu, chuyển sắc, độ đậm và hiệu ứng hạt riêng trong Cài đặt dự án. Ghim công việc và mô-đun từ menu của chúng và nhấp vào tiêu đề mục để thu gọn. Nhấp vào chấm dự án hoặc nhấn Ctrl+Alt+← / Ctrl+Alt+→ hoặc Alt+1 đến Alt+9 để chuyển.</value>
+  </data>
+  <data name="Setting_BoardScopeFootnote" xml:space="preserve">
+    <value>Các tùy chọn bảng này áp dụng cho {0}.</value>
+  </data>
+  <data name="Setting_CardStyle" xml:space="preserve">
+    <value>Thẻ</value>
+  </data>
+  <data name="Setting_CardStyle_Desc" xml:space="preserve">
+    <value>Thẻ acrylic để giao diện dự án hiện xuyên qua bảng.</value>
+  </data>
+  <data name="Setting_ShowTaskId" xml:space="preserve">
+    <value>Loại và ID</value>
+  </data>
+  <data name="Setting_ShowPriority" xml:space="preserve">
+    <value>Mức ưu tiên</value>
+  </data>
+  <data name="Setting_ShowLabels" xml:space="preserve">
+    <value>Nhãn</value>
+  </data>
+  <data name="Setting_ShowDueDate" xml:space="preserve">
+    <value>Hạn chót</value>
+  </data>
+  <data name="Setting_ShowModule" xml:space="preserve">
+    <value>Mô-đun</value>
+  </data>
+  <data name="Setting_ShowBacklogColumn" xml:space="preserve">
+    <value>Hiện Chờ xử lý làm cột Kanban đầu tiên</value>
+  </data>
+  <data name="Setting_DoneDisplay" xml:space="preserve">
+    <value>Cột Hoàn thành</value>
+  </data>
+  <data name="Setting_DoneDisplay_Desc" xml:space="preserve">
+    <value>Thu gọn các cột Hoàn thành thành một thanh nhỏ gọn hoặc ẩn chúng khỏi bảng và danh sách.</value>
+  </data>
+  <data name="Setting_DoneWindow" xml:space="preserve">
+    <value>Các cột Hoàn thành hiển thị</value>
+  </data>
+  <data name="Opt_DoneDisplay_Expanded" xml:space="preserve">
+    <value>Mở rộng</value>
+  </data>
+  <data name="Opt_DoneDisplay_Collapsed" xml:space="preserve">
+    <value>Thu gọn</value>
+  </data>
+  <data name="Opt_DoneDisplay_Hidden" xml:space="preserve">
+    <value>Ẩn</value>
+  </data>
+  <data name="Cmd_CollapseDoneLanes" xml:space="preserve">
+    <value>Thu gọn các cột Hoàn thành</value>
+  </data>
+  <data name="Cmd_ExpandDoneLanes" xml:space="preserve">
+    <value>Mở rộng các cột Hoàn thành</value>
+  </data>
+  <data name="Cmd_HideDoneLanes" xml:space="preserve">
+    <value>Ẩn các cột Hoàn thành</value>
+  </data>
+  <data name="Cmd_ShowDoneLanes" xml:space="preserve">
+    <value>Hiện các cột Hoàn thành</value>
+  </data>
+  <data name="Board_CollapseLaneTip" xml:space="preserve">
+    <value>Thu gọn {0} (Ctrl+Shift+D)</value>
+  </data>
+  <data name="Board_BrowseHiddenDoneTip" xml:space="preserve">
+    <value>Xem các mục Hoàn thành đang ẩn ({0})</value>
+  </data>
+  <data name="Board_HiddenDoneAccessible" xml:space="preserve">
+    <value>Các mục Hoàn thành đang ẩn ({0})</value>
+  </data>
+  <data name="Board_NoMatchingDone" xml:space="preserve">
+    <value>Không có mục đã hoàn thành nào khớp.</value>
+  </data>
+  <data name="Board_NoCompletedYet" xml:space="preserve">
+    <value>Chưa có mục nào hoàn thành.</value>
+  </data>
+  <data name="Board_Expand" xml:space="preserve">
+    <value>Mở rộng</value>
+  </data>
+  <data name="Board_CollapseToRail" xml:space="preserve">
+    <value>Thu gọn thành thanh hẹp</value>
+  </data>
+  <data name="Board_Hide" xml:space="preserve">
+    <value>Ẩn</value>
+  </data>
+  <data name="Board_DoneCount" xml:space="preserve">
+    <value>Hoàn thành ({0})</value>
+  </data>
+  <data name="Board_SettledDoneAccessible" xml:space="preserve">
+    <value>Các mục Hoàn thành</value>
+  </data>
+  <data name="Setting_DoneWindow_Desc" xml:space="preserve">
+    <value>Các công việc hoàn thành từ lâu vẫn nằm trong dữ liệu và bản xuất của bạn; chúng chỉ bị ẩn khỏi bảng.</value>
+  </data>
+  <data name="Setting_DataFile" xml:space="preserve">
+    <value>Tệp dữ liệu</value>
+  </data>
+  <data name="Setting_ShowInExplorer" xml:space="preserve">
+    <value>Hiện trong File Explorer</value>
+  </data>
+  <data name="Setting_AutomaticBackups" xml:space="preserve">
+    <value>Tự động sao lưu hằng ngày</value>
+  </data>
+  <data name="Setting_AutomaticBackups_Desc" xml:space="preserve">
+    <value>Bản sao lưu là các tệp JSON xuất ra, được lưu cạnh dữ liệu của bạn. Chỉ giữ lại {0} bản mới nhất.</value>
+  </data>
+  <data name="Setting_LastBackup" xml:space="preserve">
+    <value>Lần sao lưu gần nhất</value>
+  </data>
+  <data name="Setting_Never" xml:space="preserve">
+    <value>Chưa bao giờ</value>
+  </data>
+  <data name="Setting_ShowBackups" xml:space="preserve">
+    <value>Xem các bản sao lưu</value>
+  </data>
+  <data name="Setting_BackUpNow" xml:space="preserve">
+    <value>Sao lưu ngay</value>
+  </data>
+  <data name="Setting_Transfer" xml:space="preserve">
+    <value>Nhập hoặc xuất</value>
+  </data>
+  <data name="Setting_Transfer_Desc" xml:space="preserve">
+    <value>Chuyển dữ liệu sang máy khác hoặc lưu một bản ở bất cứ đâu. Tệp dùng cùng định dạng JSON như ứng dụng Mac.</value>
+  </data>
+  <data name="Setting_AppIconLook" xml:space="preserve">
+    <value>Diện mạo</value>
+  </data>
+  <data name="Setting_AppIconLook_Desc" xml:space="preserve">
+    <value>Ô trắng hoặc đen, giữ nguyên diện mạo ở chế độ sáng và tối.</value>
+  </data>
+  <data name="Setting_AppIcon" xml:space="preserve">
+    <value>Biểu tượng ứng dụng</value>
+  </data>
+  <data name="Setting_AppIconFootnote" xml:space="preserve">
+    <value>Biểu tượng trên thanh tiêu đề và thanh tác vụ sẽ thay đổi ngay.</value>
+  </data>
+  <data name="Opt_Appearance_System" xml:space="preserve">
+    <value>Dùng cài đặt hệ thống</value>
+  </data>
+  <data name="Opt_Appearance_Light" xml:space="preserve">
+    <value>Sáng</value>
+  </data>
+  <data name="Opt_Appearance_Dark" xml:space="preserve">
+    <value>Tối</value>
+  </data>
+  <data name="Opt_Accent_System" xml:space="preserve">
+    <value>Màu nhấn của Windows</value>
+  </data>
+  <data name="Opt_Density_Comfortable" xml:space="preserve">
+    <value>Thoải mái</value>
+  </data>
+  <data name="Opt_Density_Compact" xml:space="preserve">
+    <value>Gọn</value>
+  </data>
+  <data name="Opt_DoneWindow_Week" xml:space="preserve">
+    <value>7 ngày qua</value>
+  </data>
+  <data name="Opt_DoneWindow_Month" xml:space="preserve">
+    <value>30 ngày qua</value>
+  </data>
+  <data name="Opt_DoneWindow_All" xml:space="preserve">
+    <value>Tất cả công việc</value>
+  </data>
+  <data name="Opt_Swimlane_None" xml:space="preserve">
+    <value>Không có</value>
+  </data>
+  <data name="Opt_Swimlane_Module" xml:space="preserve">
+    <value>Mô-đun</value>
+  </data>
+  <data name="Opt_Swimlane_Priority" xml:space="preserve">
+    <value>Mức ưu tiên</value>
+  </data>
+  <data name="Opt_Swimlane_Label" xml:space="preserve">
+    <value>Nhãn</value>
+  </data>
+  <data name="Opt_Launch_Home" xml:space="preserve">
+    <value>Trang chủ</value>
+  </data>
+  <data name="Opt_Launch_LastProject" xml:space="preserve">
+    <value>Dự án xem gần nhất</value>
+  </data>
+  <data name="Opt_Layout_Kanban" xml:space="preserve">
+    <value>Kanban</value>
+  </data>
+  <data name="Opt_Layout_List" xml:space="preserve">
+    <value>Danh sách</value>
+  </data>
+  <data name="Opt_CardStyle_Solid" xml:space="preserve">
+    <value>Màu đặc</value>
+  </data>
+  <data name="Opt_CardStyle_Glass" xml:space="preserve">
+    <value>Acrylic</value>
+  </data>
+  <data name="Opt_FullScreen_Keep" xml:space="preserve">
+    <value>Giữ khung</value>
+  </data>
+  <data name="Opt_FullScreen_Hide" xml:space="preserve">
+    <value>Ẩn khung</value>
+  </data>
+  <data name="Opt_NewTaskPos_Top" xml:space="preserve">
+    <value>Đầu cột</value>
+  </data>
+  <data name="Opt_NewTaskPos_Bottom" xml:space="preserve">
+    <value>Cuối cột</value>
+  </data>
+  <data name="Opt_ThemeTint_Window" xml:space="preserve">
+    <value>Thanh bên và cửa sổ</value>
+  </data>
+  <data name="Opt_ThemeTint_Sidebar" xml:space="preserve">
+    <value>Chỉ thanh bên</value>
+  </data>
+  <data name="Opt_ThemeTint_Off" xml:space="preserve">
+    <value>Tắt</value>
+  </data>
+  <data name="Opt_IconStyle_Columns" xml:space="preserve">
+    <value>Các cột</value>
+  </data>
+  <data name="Opt_IconStyle_Roadmap" xml:space="preserve">
+    <value>Lộ trình</value>
+  </data>
+  <data name="Opt_IconStyle_Checkmark" xml:space="preserve">
+    <value>Dấu tích</value>
+  </data>
+  <data name="Opt_IconStyle_Stack" xml:space="preserve">
+    <value>Xếp chồng</value>
+  </data>
+  <data name="Opt_IconStyle_Cycle" xml:space="preserve">
+    <value>Chu trình</value>
+  </data>
+  <data name="Opt_IconStyle_Forward" xml:space="preserve">
+    <value>Tiến tới</value>
+  </data>
+  <data name="Opt_IconStyle_Modules" xml:space="preserve">
+    <value>Các mô-đun</value>
+  </data>
+  <data name="Opt_IconStyle_Progress" xml:space="preserve">
+    <value>Tiến độ</value>
+  </data>
+  <data name="Opt_IconStyle_Checklist" xml:space="preserve">
+    <value>Danh sách kiểm tra</value>
+  </data>
+  <data name="Opt_IconStyle_Focus" xml:space="preserve">
+    <value>Tập trung</value>
+  </data>
+  <data name="Board_AccessibleName" xml:space="preserve">
+    <value>Bảng Kanban</value>
+  </data>
+  <data name="Board_NewTaskTip" xml:space="preserve">
+    <value>Công việc mới · Shift + nhấp để thêm chi tiết</value>
+  </data>
+  <data name="Board_NewTaskWithDetails" xml:space="preserve">
+    <value>Công việc mới kèm chi tiết…</value>
+  </data>
+  <data name="Board_ShowMore" xml:space="preserve">
+    <value>Hiện thêm (còn {0})</value>
+  </data>
+  <data name="Board_ExpandLaneTip" xml:space="preserve">
+    <value>Mở rộng {0} ({1})</value>
+  </data>
+  <data name="Board_ExpandDoneLaneTip" xml:space="preserve">
+    <value>Mở rộng {0} ({1}): thả công việc vào đây để đánh dấu hoàn thành</value>
+  </data>
+  <data name="Board_ExpandDoneCellTip" xml:space="preserve">
+    <value>Mở rộng {0} ({1} trong {2}): thả công việc vào đây để đánh dấu hoàn thành</value>
+  </data>
+  <data name="Board_CollapsedLaneName" xml:space="preserve">
+    <value>{0} (đã thu gọn, {1})</value>
+  </data>
+  <data name="Cmd_AttachFile" xml:space="preserve">
+    <value>Đính kèm tệp…</value>
+  </data>
+  <data name="Cmd_AttachImage" xml:space="preserve">
+    <value>Đính kèm hình ảnh trên máy…</value>
+  </data>
+  <data name="Cmd_GitRepository" xml:space="preserve">
+    <value>Kho lưu trữ Git…</value>
+  </data>
+  <data name="Count_AttachedFile_Zero" xml:space="preserve">
+    <value>Không có tệp đính kèm</value>
+  </data>
+  <data name="Count_AttachedFile_One" xml:space="preserve">
+    <value>{0} tệp đính kèm</value>
+  </data>
+  <data name="Count_AttachedFile_Two" xml:space="preserve">
+    <value>{0} tệp đính kèm</value>
+  </data>
+  <data name="Count_AttachedFile_Few" xml:space="preserve">
+    <value>{0} tệp đính kèm</value>
+  </data>
+  <data name="Count_AttachedFile_Many" xml:space="preserve">
+    <value>{0} tệp đính kèm</value>
+  </data>
+  <data name="Count_AttachedFile_Other" xml:space="preserve">
+    <value>{0} tệp đính kèm</value>
+  </data>
+  <data name="Transfer_MissingAttachments" xml:space="preserve">
+    <value>Không tìm thấy: {0}.</value>
+  </data>
+  <data name="Dialog_DeleteModuleTitle" xml:space="preserve">
+    <value>Xóa “{0}”?</value>
+  </data>
+  <data name="Dialog_DeleteModuleBody" xml:space="preserve">
+    <value>Các công việc vẫn ở trong dự án mà không có mô-đun này. Không thể hoàn tác.</value>
+  </data>
+  <data name="Dialog_DeleteModuleButton" xml:space="preserve">
+    <value>Xóa mô-đun</value>
+  </data>
+  <data name="Dialog_UnsavedTitle" xml:space="preserve">
+    <value>Thay đổi chưa lưu</value>
+  </data>
+  <data name="Dialog_UnsavedBody" xml:space="preserve">
+    <value>Lưu các thay đổi trước khi đóng?</value>
+  </data>
+  <data name="Dialog_Discard" xml:space="preserve">
+    <value>Không lưu</value>
+  </data>
+  <data name="Git_WorkingTree" xml:space="preserve">
+    <value>Cây làm việc trên máy</value>
+  </data>
+  <data name="Git_RepositoryTitle" xml:space="preserve">
+    <value>Kho lưu trữ Git của {0}</value>
+  </data>
+  <data name="Git_RepositoryHint" xml:space="preserve">
+    <value>Để trống để hủy liên kết. Đường dẫn này chỉ lưu trên máy này.</value>
+  </data>
+  <data name="Git_LinkCommit" xml:space="preserve">
+    <value>Liên kết commit…</value>
+  </data>
+  <data name="Git_ChangeCommit" xml:space="preserve">
+    <value>Thay đổi…</value>
+  </data>
+  <data name="Git_Commit" xml:space="preserve">
+    <value>Commit Git</value>
+  </data>
+  <data name="Git_CopyCommit" xml:space="preserve">
+    <value>Sao chép toàn bộ ID commit</value>
+  </data>
+  <data name="Git_CommitId" xml:space="preserve">
+    <value>ID commit</value>
+  </data>
+  <data name="Git_CommitPlaceholder" xml:space="preserve">
+    <value>Hash ngắn hoặc đầy đủ</value>
+  </data>
+  <data name="Git_LinkCommitTitle" xml:space="preserve">
+    <value>Liên kết commit Git</value>
+  </data>
+  <data name="Git_LinkCommitHint" xml:space="preserve">
+    <value>Chọn cây làm việc trên máy trong menu Kho lưu trữ Git của dự án.</value>
+  </data>
+  <data name="Git_Unlink" xml:space="preserve">
+    <value>Hủy liên kết</value>
+  </data>
+  <data name="Git_EnterCommit" xml:space="preserve">
+    <value>Nhập ID commit.</value>
+  </data>
+  <data name="Git_OpenOnGitHub" xml:space="preserve">
+    <value>Mở trên GitHub</value>
+  </data>
+  <data name="IconPicker_SearchIcons" xml:space="preserve">
+    <value>Tìm biểu tượng</value>
+  </data>
+  <data name="IconPicker_NoMatches" xml:space="preserve">
+    <value>Không có biểu tượng nào khớp</value>
+  </data>
+  <data name="Sidebar_HideTip" xml:space="preserve">
+    <value>Ẩn thanh bên (Ctrl+S)</value>
+  </data>
+  <data name="Sidebar_ShowTip" xml:space="preserve">
+    <value>Hiện thanh bên (Ctrl+S)</value>
+  </data>
+  <data name="Sidebar_Untitled" xml:space="preserve">
+    <value>Chưa có tiêu đề</value>
+  </data>
+  <data name="Notes_BoldTip" xml:space="preserve">
+    <value>In đậm (Ctrl+B)</value>
+  </data>
+  <data name="Notes_ItalicTip" xml:space="preserve">
+    <value>In nghiêng (Ctrl+I)</value>
+  </data>
+  <data name="Notes_Size" xml:space="preserve">
+    <value>Kích thước</value>
+  </data>
+  <data name="Notes_SizeTip" xml:space="preserve">
+    <value>Kích thước chữ</value>
+  </data>
+  <data name="Notes_Body" xml:space="preserve">
+    <value>Nội dung</value>
+  </data>
+  <data name="Notes_Heading" xml:space="preserve">
+    <value>Tiêu đề {0}</value>
+  </data>
+  <data name="Notes_BulletedList" xml:space="preserve">
+    <value>Danh sách dấu đầu dòng</value>
+  </data>
+  <data name="Notes_NumberedList" xml:space="preserve">
+    <value>Danh sách đánh số</value>
+  </data>
+  <data name="Notes_Link" xml:space="preserve">
+    <value>Liên kết</value>
+  </data>
+  <data name="Notes_LinkTip" xml:space="preserve">
+    <value>Thêm liên kết (Ctrl+Shift+K)</value>
+  </data>
+  <data name="Notes_Image" xml:space="preserve">
+    <value>Hình ảnh</value>
+  </data>
+  <data name="Notes_ImageTip" xml:space="preserve">
+    <value>Thêm hình ảnh</value>
+  </data>
+  <data name="Notes_ImageNeedsTask" xml:space="preserve">
+    <value>Hãy tạo hạng mục công việc trước khi thêm hình ảnh.</value>
+  </data>
+  <data name="Notes_ImageUnreadable" xml:space="preserve">
+    <value>Không thể đọc hình ảnh đã chọn.</value>
+  </data>
+  <data name="Overview_Open" xml:space="preserve">
+    <value>Đang mở</value>
+  </data>
+  <data name="Project_DoneHidden" xml:space="preserve">
+    <value>Hoàn thành đang ẩn ({0}) · Hiện</value>
+  </data>
+  <data name="Project_ShowDoneLanes" xml:space="preserve">
+    <value>Hiện các cột Hoàn thành</value>
+  </data>
+  <data name="Recovery_Title" xml:space="preserve">
+    <value>Không thể mở dữ liệu của bạn</value>
+  </data>
+  <data name="Recovery_TitleAgain" xml:space="preserve">
+    <value>Dữ liệu của bạn vẫn không mở được</value>
+  </data>
+  <data name="Recovery_OpenFolder" xml:space="preserve">
+    <value>Mở thư mục</value>
+  </data>
+  <data name="Recovery_BrowseCopies" xml:space="preserve">
+    <value>Xem các bản đã lưu</value>
+  </data>
+  <data name="Recovery_NoBackups" xml:space="preserve">
+    <value>Thư mục bản sao lưu không khả dụng</value>
+  </data>
+  <data name="Recovery_ViewBackups" xml:space="preserve">
+    <value>Xem các bản sao lưu</value>
+  </data>
+  <data name="Recovery_Details" xml:space="preserve">
+    <value>Chi tiết kỹ thuật</value>
+  </data>
+  <data name="Recovery_Retry" xml:space="preserve">
+    <value>Thử lại</value>
+  </data>
+  <data name="Recovery_HintNotDatabase" xml:space="preserve">
+    <value>OpenBoard không thể đọc tệp này như một cơ sở dữ liệu. Hãy kiểm tra xem đây có đúng tệp không hoặc tìm một bản sao lưu gần đây.</value>
+  </data>
+  <data name="Recovery_HintLocked" xml:space="preserve">
+    <value>Một chương trình khác đang dùng tệp dữ liệu. Hãy đóng chương trình đó rồi thử lại.</value>
+  </data>
+  <data name="Recovery_HintAccess" xml:space="preserve">
+    <value>Hãy kiểm tra tệp dữ liệu có sẵn và bạn có quyền mở tệp, rồi thử lại.</value>
+  </data>
+  <data name="Setting_BackUpAttachments" xml:space="preserve">
+    <value>Đưa tệp đính kèm vào bản sao lưu</value>
+  </data>
+  <data name="Setting_BackUpAttachments_Desc" xml:space="preserve">
+    <value>Đồng thời lưu một bản sao của mỗi tệp đính kèm.</value>
+  </data>
+  <data name="Setting_BackUpAttachments_Tip" xml:space="preserve">
+    <value>Nhờ vậy, nhập một bản sao lưu sẽ khôi phục các tệp bạn đã xóa. Bản sao của tệp đã xóa được giữ cho đến khi bản sao lưu cuối cùng chứa nó bị loại bỏ.</value>
+  </data>
+  <data name="Backup_Failed" xml:space="preserve">
+    <value>Sao lưu thất bại: {0}</value>
+  </data>
+  <data name="Backup_AttachmentsFailed" xml:space="preserve">
+    <value>Một số tệp đính kèm chưa được sao lưu: {0}</value>
+  </data>
+  <data name="Error_NotFound" xml:space="preserve">
+    <value>Mục đó không còn tồn tại.</value>
+  </data>
+  <data name="Panel_Attachments" xml:space="preserve">
+    <value>Tệp đính kèm</value>
+  </data>
+  <data name="Panel_AttachImageTip" xml:space="preserve">
+    <value>Đính kèm hình ảnh trên máy (Ctrl+Shift+G)</value>
+  </data>
+  <data name="Panel_AttachFileTip" xml:space="preserve">
+    <value>Đính kèm tệp… (Ctrl+Shift+A)</value>
+  </data>
+  <data name="Panel_AttachmentsEmpty" xml:space="preserve">
+    <value>Thả tệp vào đây hoặc nhấp vào + để đính kèm</value>
+  </data>
+  <data name="Panel_AttachDrop" xml:space="preserve">
+    <value>Đính kèm</value>
+  </data>
+  <data name="Panel_MissingFile" xml:space="preserve">
+    <value>Thiếu tệp</value>
+  </data>
+  <data name="Panel_MissingFileName" xml:space="preserve">
+    <value>{0}: thiếu tệp</value>
+  </data>
+  <data name="Panel_MissingFileSize" xml:space="preserve">
+    <value>Thiếu tệp · {0}</value>
+  </data>
+  <data name="Panel_FileIsMissing" xml:space="preserve">
+    <value>Thiếu tệp</value>
+  </data>
+  <data name="Panel_OpenFile" xml:space="preserve">
+    <value>Mở</value>
+  </data>
+  <data name="Panel_RevealFile" xml:space="preserve">
+    <value>Hiện trong File Explorer</value>
+  </data>
+  <data name="Panel_RemoveAttachment" xml:space="preserve">
+    <value>Gỡ tệp đính kèm</value>
+  </data>
+  <data name="Panel_AttachImageFailed" xml:space="preserve">
+    <value>Không thể đính kèm hình ảnh: {0}</value>
+  </data>
+  <data name="Panel_FilesUnreadable" xml:space="preserve">
+    <value>Không thể đọc các tệp đã chọn.</value>
+  </data>
+  <data name="Panel_AttachFilesFailed" xml:space="preserve">
+    <value>Không thể đính kèm các tệp: {0}</value>
+  </data>
+  <data name="Panel_AttachDroppedFailed" xml:space="preserve">
+    <value>Không thể đính kèm các tệp đã thả: {0}</value>
+  </data>
+  <data name="Panel_OnlyFiles" xml:space="preserve">
+    <value>Chỉ có thể đính kèm tệp thông thường.</value>
+  </data>
+  <data name="Panel_AttachmentMissing" xml:space="preserve">
+    <value>Tệp của mục đính kèm này bị thiếu.</value>
+  </data>
+  <data name="Panel_AttachmentNotOpened" xml:space="preserve">
+    <value>Không thể mở tệp đính kèm này.</value>
+  </data>
+  <data name="Panel_OpenAttachmentFailed" xml:space="preserve">
+    <value>Không thể mở tệp đính kèm: {0}</value>
+  </data>
+  <data name="Panel_RevealAttachmentFailed" xml:space="preserve">
+    <value>Không thể hiện tệp đính kèm: {0}</value>
+  </data>
+  <data name="Panel_BringBack" xml:space="preserve">
+    <value>Khôi phục hạng mục công việc này</value>
+  </data>
+  <data name="Panel_RevertChange" xml:space="preserve">
+    <value>Hoàn tác thay đổi</value>
+  </data>
+  <data name="Search_SectionLabels" xml:space="preserve">
+    <value>Nhãn</value>
+  </data>
+</root>

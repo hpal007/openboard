@@ -7,6 +7,7 @@
 mod assets;
 mod dialogs;
 mod icons;
+mod l10n;
 mod markdown;
 mod pages;
 mod panel;
@@ -27,6 +28,8 @@ use openboard_core::{
     CoreError, Lane, Module, Pin, PinKind, Priority, Project, ProjectStore, SwimlaneMove, TaskItem, TaskKind,
     TaskLabel, TaskStatus,
 };
+
+use crate::l10n::tr;
 
 #[derive(Clone, Copy, PartialEq, Default)]
 pub enum View {
@@ -103,6 +106,8 @@ pub struct State {
     pub back_up_files: bool,
     /// The app icon chosen in Settings, like `columns-dark`.
     pub icon: String,
+    /// The code of the language chosen in Settings; empty follows the system.
+    pub language: String,
     /// The window is narrow (half a screen in a tiling layout): less sits side by side.
     pub compact: bool,
     pub version: i64,
@@ -205,8 +210,14 @@ impl App {
         self.scroll.borrow_mut().entry(name.to_string()).or_default().clone()
     }
 
+    /// Shows an error alert on the next idle, so a field that fails to save as it loses focus
+    /// (for example leaving Due date for Notes) doesn't open a modal dialog mid-focus-change.
     pub fn error(&self, message: &str) {
-        gtk::AlertDialog::builder().message(message).modal(true).build().show(Some(&self.win));
+        let message = message.to_string();
+        let win = self.win.clone();
+        glib::idle_add_local_once(move || {
+            gtk::AlertDialog::builder().message(message).modal(true).build().show(Some(&win));
+        });
     }
 
     /// Shows a failed store call, or redraws after one that worked.
@@ -282,7 +293,7 @@ impl App {
         let (width, height) = self.win.default_size();
         let maximized = self.win.is_maximized();
         let text = format!(
-            "size={width}x{height}\nmaximized={maximized}\nswimlanes={swimlanes}\nproject={}\nlist={}\nappearance={}\naccent={}\nsidebar={}\nshow={show}\nbacklog={}\ndense={}\nsolid={}\ndone={}\nbackup_files={}\nicon={}\n",
+            "size={width}x{height}\nmaximized={maximized}\nswimlanes={swimlanes}\nproject={}\nlist={}\nappearance={}\naccent={}\nsidebar={}\nshow={show}\nbacklog={}\ndense={}\nsolid={}\ndone={}\nbackup_files={}\nicon={}\nlanguage={}\n",
             s.pid,
             s.list,
             s.appearance,
@@ -293,7 +304,8 @@ impl App {
             s.solid,
             s.done_days,
             s.back_up_files,
-            s.icon
+            s.icon,
+            s.language
         );
         let path = settings_path();
         if let Some(folder) = path.parent() {
@@ -504,9 +516,16 @@ fn load_settings(state: &mut State, win: &gtk::ApplicationWindow) {
             "done" => state.done_days = value.parse().unwrap_or(30),
             "backup_files" => state.back_up_files = value != "false",
             "icon" => state.icon = value.into(),
+            "language" => state.language = value.into(),
             _ => {}
         }
     }
+}
+
+/// The language chosen in Settings, read before any window: a data file that won't open shows one too.
+fn saved_language() -> String {
+    let text = std::fs::read_to_string(settings_path()).unwrap_or_default();
+    text.lines().find_map(|line| line.strip_prefix("language=")).unwrap_or_default().to_string()
 }
 
 /// A desktop launch usually has no visible stderr. Keep the original store selected.
@@ -518,7 +537,7 @@ fn startup_error(application: &gtk::Application, path: &str, error: &str) {
     body.set_margin_bottom(24);
     body.set_margin_start(24);
     body.set_margin_end(24);
-    let title = gtk::Label::builder().label("Can’t open your data").xalign(0.0).build();
+    let title = gtk::Label::builder().label(tr!("Can’t open your data")).xalign(0.0).build();
     title.add_css_class("title-2");
     body.append(&title);
     let scroll = gtk::ScrolledWindow::builder()
@@ -538,7 +557,7 @@ fn startup_error(application: &gtk::Application, path: &str, error: &str) {
     body.append(&scroll);
     let actions = ui::hbox(8);
     actions.set_halign(gtk::Align::End);
-    let quit = gtk::Button::with_label("Quit");
+    let quit = gtk::Button::with_label(tr!("Quit"));
     let weak = window.downgrade();
     quit.connect_clicked(move |_| {
         if let Some(window) = weak.upgrade() {
@@ -546,7 +565,7 @@ fn startup_error(application: &gtk::Application, path: &str, error: &str) {
         }
     });
     actions.append(&quit);
-    let retry = gtk::Button::with_label("Retry");
+    let retry = gtk::Button::with_label(tr!("Retry"));
     retry.add_css_class("suggested-action");
     let weak = window.downgrade();
     retry.connect_clicked(move |_| {
@@ -755,10 +774,12 @@ fn main() -> glib::ExitCode {
         // Safe here: the first thing the process does, before GTK or any thread starts.
         unsafe { std::env::set_var("GSK_RENDERER", "cairo") };
     }
+    l10n::choose(&saved_language());
     assets::load_font();
     // Every window, dialogs too, carries the app id, so the desktop file and window rules match.
     glib::set_prgname(Some("io.github.igorsyrbu.OpenBoard"));
     let application = gtk::Application::builder().application_id("io.github.igorsyrbu.OpenBoard").build();
+    application.connect_startup(|_| l10n::mirror());
     application.connect_activate(|application| match application.active_window() {
         Some(window) => window.present(),
         None => build(application),

@@ -12,6 +12,7 @@ use gtk::{gdk, gio, glib};
 use gtk4 as gtk;
 use openboard_core::{ImportMode, NewProject, Project, TaskItem, TaskStatus, ThemeMode};
 
+use crate::l10n::{self, LANGUAGES, plural, tr};
 use crate::ui::{self, Glyph, Item, Rgb};
 use crate::{A, View, pickers};
 
@@ -58,7 +59,23 @@ fn modal(app: &A, title: &str, width: i32) -> (gtk::Window, gtk::Box) {
 fn field(title: &str, value: &impl IsA<gtk::Widget>) -> gtk::Box {
     let row = ui::hbox(10);
     let label = ui::lbl(title, "dim");
-    label.set_width_chars(10);
+    // As wide as the longest title, so the values line up.
+    label.set_width_chars(ui::widest(&[
+        tr!("Accent"),
+        tr!("App icon"),
+        tr!("Appearance"),
+        tr!("Data"),
+        tr!("Due date"),
+        tr!("Key"),
+        tr!("Language"),
+        tr!("Look"),
+        tr!("Module"),
+        tr!("Name"),
+        tr!("Open"),
+        tr!("Priority"),
+        tr!("Status"),
+        tr!("Type"),
+    ]));
     row.append(&label);
     value.set_hexpand(true);
     row.append(value);
@@ -71,7 +88,7 @@ fn buttons(window: &gtk::Window, action: &str, f: impl Fn() + 'static) -> gtk::B
     row.set_margin_top(6);
     row.append(&ui::spacer());
     let weak = window.downgrade();
-    row.append(&ui::text_button("Cancel", "pill", move || {
+    row.append(&ui::text_button(tr!("Cancel"), "pill", move || {
         if let Some(window) = weak.upgrade() {
             window.close();
         }
@@ -84,7 +101,7 @@ pub fn confirm(app: &A, message: &str, detail: &str, action: &str, f: impl Fn() 
     let dialog = gtk::AlertDialog::builder()
         .message(message)
         .detail(detail)
-        .buttons(["Cancel", action])
+        .buttons([tr!("Cancel"), action])
         .cancel_button(0)
         .default_button(0)
         .modal(true)
@@ -125,12 +142,12 @@ pub fn new_task(app: &A, lane: Option<String>) {
         (s.lanes.clone(), s.modules.clone())
     };
     if lanes.is_empty() {
-        app.error("Create a project first.");
+        app.error(tr!("Create a project first."));
         return;
     }
-    let (window, body) = modal(app, "New work item", 520);
+    let (window, body) = modal(app, tr!("New work item"), 520);
     let title = gtk::Entry::new();
-    title.set_placeholder_text(Some("Title"));
+    title.set_placeholder_text(Some(tr!("Title")));
     body.append(&title);
     let notes = gtk::TextView::new();
     let copy_code = crate::markdown::attach(&notes);
@@ -148,21 +165,21 @@ pub fn new_task(app: &A, lane: Option<String>) {
     let lane_names: Vec<&str> = lanes.iter().map(|l| l.name.as_str()).collect();
     let lane_menu = gtk::DropDown::from_strings(&lane_names);
     lane_menu.set_selected(lane_at as u32);
-    body.append(&field("Status", &lane_menu));
+    body.append(&field(tr!("Status"), &lane_menu));
     let kinds: Vec<&str> = ui::KINDS.iter().map(|k| ui::kind_title(*k)).collect();
     let kind_menu = gtk::DropDown::from_strings(&kinds);
-    body.append(&field("Type", &kind_menu));
+    body.append(&field(tr!("Type"), &kind_menu));
     let prios: Vec<&str> = ui::PRIOS.iter().map(|p| ui::prio_title(*p)).collect();
     let prio_menu = gtk::DropDown::from_strings(&prios);
     prio_menu.set_selected(ui::PRIOS.len() as u32 - 1);
-    body.append(&field("Priority", &prio_menu));
-    let mut module_names = vec!["None"];
+    body.append(&field(tr!("Priority"), &prio_menu));
+    let mut module_names = vec![tr!("None")];
     module_names.extend(modules.iter().map(|m| m.name.as_str()));
     let module_menu = gtk::DropDown::from_strings(&module_names);
-    body.append(&field("Module", &module_menu));
+    body.append(&field(tr!("Module"), &module_menu));
     let due = gtk::Entry::new();
-    due.set_placeholder_text(Some("YYYY-MM-DD"));
-    body.append(&field("Due date", &due));
+    due.set_placeholder_text(Some(tr!("YYYY-MM-DD")));
+    body.append(&field(tr!("Due date"), &due));
 
     let (a, weak, title_field) = (app.clone(), window.downgrade(), title.clone());
     let create = Rc::new(move || {
@@ -194,7 +211,7 @@ pub fn new_task(app: &A, lane: Option<String>) {
     });
     let on_enter = create.clone();
     title.connect_activate(move |_| on_enter());
-    body.append(&buttons(&window, "Create", move || create()));
+    body.append(&buttons(&window, tr!("Create"), move || create()));
     window.present();
 }
 
@@ -245,7 +262,7 @@ pub fn edit_theme(app: &A, project: &Project) {
 /// Mac app's does: a folder icon, the next color in the rotation, and the theme at half strength.
 pub fn edit_project(app: &A, project: Option<Project>) {
     let is_new = project.is_none();
-    let (window, body) = modal(app, if is_new { "New project" } else { "Project settings" }, 440);
+    let (window, body) = modal(app, if is_new { tr!("New project") } else { tr!("Project settings") }, 440);
     let draft = Rc::new(RefCell::new(project.unwrap_or_else(|| Project {
         id: String::new(),
         name: String::new(),
@@ -265,17 +282,17 @@ pub fn edit_project(app: &A, project: Option<Project>) {
     name.set_text(&draft.borrow().name);
     let key = gtk::Entry::new();
     key.set_text(&draft.borrow().key);
-    key.set_placeholder_text(Some("From the name, like WEB"));
+    key.set_placeholder_text(Some(tr!("From the name, like WEB")));
     key.set_max_length(5);
-    body.append(&field("Name", &name));
-    body.append(&field("Key", &key));
+    body.append(&field(tr!("Name"), &name));
+    body.append(&field(tr!("Key"), &key));
 
     // Icon and theme open the same pickers as the page; here they change the draft until Save.
     let looks = ui::hbox(8);
     let icon = gtk::Button::new();
     icon.set_child(Some(&ui::project_icon(&draft.borrow().icon, 24)));
     icon.add_css_class("ob-pill");
-    icon.set_tooltip_text(Some("Change Icon…"));
+    icon.set_tooltip_text(Some(tr!("Change Icon…")));
     let d = draft.clone();
     icon.connect_clicked(move |button| {
         let (d, shown) = (d.clone(), button.clone());
@@ -286,7 +303,7 @@ pub fn edit_project(app: &A, project: Option<Project>) {
         });
     });
     looks.append(&icon);
-    let theme = gtk::Button::with_label("Edit Theme…");
+    let theme = gtk::Button::with_label(tr!("Edit Theme…"));
     theme.add_css_class("ob-pill");
     let (a, d) = (app.clone(), draft.clone());
     theme.connect_clicked(move |button| {
@@ -311,7 +328,7 @@ pub fn edit_project(app: &A, project: Option<Project>) {
     });
     looks.append(&theme);
     looks.append(&ui::spacer());
-    body.append(&field("Look", &looks));
+    body.append(&field(tr!("Look"), &looks));
 
     // The window shows the draft's theme while the form is open, saved or not.
     let a = app.clone();
@@ -348,7 +365,7 @@ pub fn edit_project(app: &A, project: Option<Project>) {
     });
     let on_enter = save.clone();
     name.connect_activate(move |_| on_enter());
-    body.append(&buttons(&window, if is_new { "Create" } else { "Save" }, move || save()));
+    body.append(&buttons(&window, if is_new { tr!("Create") } else { tr!("Save") }, move || save()));
     window.present();
 }
 
@@ -356,19 +373,19 @@ pub fn edit_project(app: &A, project: Option<Project>) {
 pub fn project_items(app: &A, project: &Project) -> Vec<Item> {
     let mut items = Vec::new();
     let (a, p) = (app.clone(), project.clone());
-    items.push(ui::item("Change Icon…", move || {
+    items.push(ui::item(tr!("Change Icon…"), move || {
         let anchor = if a.sidebar.is_visible() { &a.sidebar } else { &a.page };
         change_icon(&a, anchor, gtk::PositionType::Right, &p);
     }));
     let (a, p) = (app.clone(), project.clone());
-    items.push(ui::item("Edit Theme…", move || edit_theme(&a, &p)));
+    items.push(ui::item(tr!("Edit Theme…"), move || edit_theme(&a, &p)));
     let (a, p) = (app.clone(), project.clone());
-    items.push(ui::item("Project Settings…", move || edit_project(&a, Some(p.clone()))));
+    items.push(ui::item(tr!("Project Settings…"), move || edit_project(&a, Some(p.clone()))));
     let (at, count) = {
         let s = app.st.borrow();
         (s.projects.iter().position(|p| p.id == project.id).unwrap_or(0), s.projects.len())
     };
-    for (title, to) in [("Move left", at.wrapping_sub(1)), ("Move right", at + 1)] {
+    for (title, to) in l10n::left_and_right(at) {
         if to < count {
             let (a, pid) = (app.clone(), project.id.clone());
             items.push(ui::item(title, move || {
@@ -377,24 +394,24 @@ pub fn project_items(app: &A, project: &Project) -> Vec<Item> {
         }
     }
     let (a, pid) = (app.clone(), project.id.clone());
-    items.push(ui::item("Archived work items", move || {
+    items.push(ui::item(tr!("Archived work items"), move || {
         a.open_project(&pid);
         a.go(View::Archived);
     }));
     let (a, p) = (app.clone(), project.clone());
-    items.push(ui::item("Export project…", move || export(&a, Some(p.clone()))));
+    items.push(ui::item(tr!("Export project…"), move || export(&a, Some(p.clone()))));
     let (a, pid) = (app.clone(), project.id.clone());
-    items.push(ui::item("Archive project", move || {
+    items.push(ui::item(tr!("Archive project"), move || {
         a.act(a.store.set_project_archived(pid.clone(), true));
     }));
     let (a, p) = (app.clone(), project.clone());
-    items.push(ui::item("Delete project…", move || {
+    items.push(ui::item(tr!("Delete project…"), move || {
         let (b, pid) = (a.clone(), p.id.clone());
         confirm(
             &a,
-            &format!("Delete “{}”?", p.name),
-            "The project and all of its work items are deleted. This can't be undone.",
-            "Delete",
+            &tr!("Delete “{0}”?", p.name),
+            tr!("The project and all of its work items are deleted. This can't be undone."),
+            tr!("Delete"),
             move || {
                 b.act(b.store.delete_project(pid.clone()));
             },
@@ -406,14 +423,14 @@ pub fn project_items(app: &A, project: &Project) -> Vec<Item> {
 fn connectors(app: &A, parent: &gtk::Window) {
     use openboard_core::connector::app::ConnectorHub;
 
-    let (window, body) = modal(app, "Connectors", 460);
+    let (window, body) = modal(app, tr!("Connectors"), 460);
     window.set_transient_for(Some(parent));
     let hub = ConnectorHub::new(app.store.clone(), app.store_path.clone());
     let rows = ui::vbox(12);
     match hub.list() {
         Err(error) => rows.append(&ui::wrapped(&error.to_string(), "dim", 48)),
         Ok(list) if list.is_empty() => rows.append(&ui::wrapped(
-            "No connectors installed. Add one with openboard connector add FOLDER.",
+            tr!("No connectors installed. Add one with openboard connector add FOLDER."),
             "dim",
             48,
         )),
@@ -422,22 +439,22 @@ fn connectors(app: &A, parent: &gtk::Window) {
                 let row = ui::hbox(8);
                 let details = ui::vbox(3);
                 details.set_hexpand(true);
-                let state = if item.enabled { "Enabled" } else { "Disabled" };
+                let state = if item.enabled { tr!("Enabled") } else { tr!("Disabled") };
                 details.append(&ui::lbl(&format!("{} · {state}", item.name), "strong"));
                 let message =
-                    if item.missing.is_empty() { item.attention } else { format!("Needs {}", item.missing.join(", ")) };
+                    if item.missing.is_empty() { item.attention } else { tr!("Needs {0}", item.missing.join(", ")) };
                 let status = ui::wrapped(&message, "dim small", 32);
                 status.set_visible(!message.is_empty());
                 details.append(&status);
                 row.append(&details);
-                let run = gtk::Button::with_label("Run now");
+                let run = gtk::Button::with_label(tr!("Run now"));
                 run.set_sensitive(item.enabled && item.missing.is_empty() && item.mode != "always");
                 run.set_valign(gtk::Align::Center);
                 let store = app.store_path.clone();
                 run.connect_clicked(move |button| {
                     status.set_visible(true);
                     let Ok(exe) = std::env::current_exe() else {
-                        status.set_text("Cannot locate OpenBoard.");
+                        status.set_text(tr!("Cannot locate OpenBoard."));
                         return;
                     };
                     // Use the same CLI and store as the desktop app, without starting a scheduler.
@@ -459,12 +476,16 @@ fn connectors(app: &A, parent: &gtk::Window) {
                             return;
                         }
                     };
-                    status.set_text("Running…");
+                    status.set_text(tr!("Running…"));
                     button.set_sensitive(false);
                     let (status, button) = (status.clone(), button.clone());
                     glib::spawn_future_local(async move {
                         let ok = process.wait_check_future().await.is_ok();
-                        status.set_text(if ok { "Completed" } else { "Run failed. Check the connector log." });
+                        status.set_text(if ok {
+                            tr!("Completed")
+                        } else {
+                            tr!("Run failed. Check the connector log.")
+                        });
                         button.set_sensitive(true);
                     });
                 });
@@ -485,12 +506,12 @@ fn connectors(app: &A, parent: &gtk::Window) {
 }
 
 pub fn settings(app: &A) {
-    let (window, body) = modal(app, "Settings", 440);
+    let (window, body) = modal(app, tr!("Settings"), 440);
     let (appearance, accent) = {
         let s = app.st.borrow();
         (s.appearance, s.accent.clone())
     };
-    let look = gtk::DropDown::from_strings(&["System", "Light", "Dark"]);
+    let look = gtk::DropDown::from_strings(&[tr!("System"), tr!("Light"), tr!("Dark")]);
     look.set_selected(appearance.min(2) as u32);
     let a = app.clone();
     look.connect_selected_notify(move |look| {
@@ -498,14 +519,39 @@ pub fn settings(app: &A) {
         a.save_settings();
         a.refresh();
     });
-    body.append(&field("Appearance", &look));
+    body.append(&field(tr!("Appearance"), &look));
+
+    let names: Vec<&str> = std::iter::once(tr!("System")).chain(LANGUAGES.iter().map(|(_, _, name)| *name)).collect();
+    let chosen = LANGUAGES.iter().position(|(_, code, _)| *code == app.st.borrow().language);
+    let language = gtk::DropDown::from_strings(&names);
+    language.set_selected(chosen.map_or(0, |at| at as u32 + 1));
+    let (a, shown) = (app.clone(), window.downgrade());
+    language.connect_selected_notify(move |language| {
+        let code = (language.selected() as usize).checked_sub(1).map_or("", |at| LANGUAGES[at].1);
+        l10n::choose(code);
+        l10n::mirror();
+        a.st.borrow_mut().language = code.into();
+        a.save_settings();
+        // The panel keeps its widgets while it shows the same item, so it is told to start over.
+        a.panel_key.replace(None);
+        a.refresh();
+        // This window opens again in the new language, once the list has closed.
+        let (a, shown) = (a.clone(), shown.clone());
+        glib::idle_add_local_once(move || {
+            if let Some(window) = shown.upgrade() {
+                window.close();
+                settings(&a);
+            }
+        });
+    });
+    body.append(&field(tr!("Language"), &language));
 
     // The Mac app's accent choices as dots; the first follows the desktop's accent color.
     let accents = ui::hbox(2);
     let dots: Rc<RefCell<Vec<(&str, gtk::Button)>>> = Rc::default();
     for choice in ACCENTS {
         let color = if choice == "system" { app.system_accent() } else { Rgb::token(choice) };
-        let tip = if choice == "system" { "Use the desktop's accent color" } else { choice };
+        let tip = if choice == "system" { tr!("Use the desktop's accent color") } else { ui::color_title(choice) };
         let (a, all) = (app.clone(), dots.clone());
         let dot = ui::button(&ui::glyph(Glyph::Dot(color), 22), "bare accent", tip, move || {
             a.st.borrow_mut().accent = choice.into();
@@ -521,7 +567,7 @@ pub fn settings(app: &A) {
         accents.append(&dot);
         dots.borrow_mut().push((choice, dot));
     }
-    body.append(&field("Accent", &accents));
+    body.append(&field(tr!("Accent"), &accents));
 
     // The app icons the binary carries: choosing one writes it where launchers look.
     let names: Vec<&str> = crate::assets::ICONS.iter().map(|(name, _)| *name).collect();
@@ -529,7 +575,7 @@ pub fn settings(app: &A) {
     let wanted = if current.is_empty() { crate::assets::DEFAULT_ICON } else { &current };
     let choice = gtk::DropDown::from_strings(&names);
     choice.set_selected(names.iter().position(|name| *name == wanted).unwrap_or(0) as u32);
-    choice.set_tooltip_text(Some("Launchers may show the new icon only after you log in again."));
+    choice.set_tooltip_text(Some(tr!("Launchers may show the new icon only after you log in again.")));
     let a = app.clone();
     choice.connect_selected_notify(move |choice| {
         let Some(name) = names.get(choice.selected() as usize) else { return };
@@ -539,34 +585,35 @@ pub fn settings(app: &A) {
                 a.save_settings();
                 a.refresh();
             }
-            Err(error) => a.error(&format!("Couldn't write {}: {error}", crate::assets::icon_path().display())),
+            Err(error) => a.error(&tr!("Couldn't write {0}: {1}", crate::assets::icon_path().display(), error)),
         }
     });
-    body.append(&field("App icon", &choice));
+    body.append(&field(tr!("App icon"), &choice));
 
     let data = ui::hbox(8);
     let a = app.clone();
-    data.append(&ui::text_button("Export everything…", "pill", move || export(&a, None)));
+    data.append(&ui::text_button(tr!("Export everything…"), "pill", move || export(&a, None)));
     let a = app.clone();
-    data.append(&ui::text_button("Import…", "pill", move || import(&a)));
-    body.append(&field("Data", &data));
+    data.append(&ui::text_button(tr!("Import…"), "pill", move || import(&a)));
+    body.append(&field(tr!("Data"), &data));
     let (a, parent) = (app.clone(), window.downgrade());
     body.append(&field(
-        "Connectors",
-        &ui::text_button("Manage…", "pill", move || {
+        tr!("Connectors"),
+        &ui::text_button(tr!("Manage…"), "pill", move || {
             if let Some(parent) = parent.upgrade() {
                 connectors(&a, &parent);
             }
         }),
     ));
     let folders = ui::hbox(8);
-    for (label, folder) in [("Data folder", app.data_folder().to_owned()), ("Backups folder", app.backups())] {
+    for (label, folder) in [(tr!("Data folder"), app.data_folder().to_owned()), (tr!("Backups folder"), app.backups())]
+    {
         let parent = window.downgrade();
         folders.append(&ui::text_button(label, "pill", move || {
             let Some(parent) = parent.upgrade() else { return };
             if !folder.is_dir() {
                 gtk::AlertDialog::builder()
-                    .message("Folder unavailable")
+                    .message(tr!("Folder unavailable"))
                     .detail(folder.display().to_string())
                     .build()
                     .show(Some(&parent));
@@ -576,7 +623,7 @@ pub fn settings(app: &A) {
             glib::spawn_future_local(async move {
                 if let Err(error) = launcher.launch_future(Some(&parent)).await {
                     gtk::AlertDialog::builder()
-                        .message("Couldn’t open folder")
+                        .message(tr!("Couldn’t open folder"))
                         .detail(error.to_string())
                         .build()
                         .show(Some(&parent));
@@ -584,17 +631,17 @@ pub fn settings(app: &A) {
             });
         }));
     }
-    body.append(&field("Open", &folders));
+    body.append(&field(tr!("Open"), &folders));
     let path = ui::wrapped(&app.store_path, "dim small", 48);
     path.set_selectable(true);
     body.append(&path);
-    body.append(&ui::lbl("A JSON backup is written to Backups beside it once a day.", "dim small"));
-    let files = gtk::CheckButton::with_label("Include attachments in backups");
+    body.append(&ui::lbl(tr!("A JSON backup is written to Backups beside it once a day."), "dim small"));
+    let files = gtk::CheckButton::with_label(tr!("Include attachments in backups"));
     files.set_active(app.st.borrow().back_up_files);
-    files.set_tooltip_text(Some(
+    files.set_tooltip_text(Some(tr!(
         "Also copies your attached files to the Backups folder, so importing a backup brings back files you deleted. \
-         The copy of a deleted file is kept until the last backup that includes it is removed.",
-    ));
+         The copy of a deleted file is kept until the last backup that includes it is removed."
+    )));
     let a = app.clone();
     files.connect_toggled(move |files| {
         a.st.borrow_mut().back_up_files = files.is_active();
@@ -605,7 +652,7 @@ pub fn settings(app: &A) {
     let archived: Vec<Project> =
         app.store.projects(true).unwrap_or_default().into_iter().filter(|p| p.archived).collect();
     if !archived.is_empty() {
-        body.append(&ui::lbl("Archived projects", "strong"));
+        body.append(&ui::lbl(tr!("Archived projects"), "strong"));
     }
     for project in archived {
         let row = ui::hbox(8);
@@ -613,7 +660,7 @@ pub fn settings(app: &A) {
         name.set_hexpand(true);
         row.append(&name);
         let (a, target) = (app.clone(), row.clone());
-        row.append(&ui::text_button("Restore", "pill", move || {
+        row.append(&ui::text_button(tr!("Restore"), "pill", move || {
             if a.act(a.store.set_project_archived(project.id.clone(), false)).is_some() {
                 target.set_visible(false);
             }
@@ -625,7 +672,7 @@ pub fn settings(app: &A) {
 
 pub fn export(app: &A, project: Option<Project>) {
     let name = project.as_ref().map(|p| format!("OpenBoard {}.json", p.key)).unwrap_or("OpenBoard.json".into());
-    let dialog = gtk::FileDialog::builder().title("Export").initial_name(name).build();
+    let dialog = gtk::FileDialog::builder().title(tr!("Export")).initial_name(name).build();
     let a = app.clone();
     dialog.save(Some(&app.win), gio::Cancellable::NONE, move |file| {
         let Some(path) = file.ok().and_then(|f| f.path()) else { return };
@@ -636,7 +683,7 @@ pub fn export(app: &A, project: Option<Project>) {
         match json {
             Ok(json) => {
                 if let Err(error) = std::fs::write(&path, json) {
-                    a.error(&format!("Couldn't write {}: {error}", path.display()));
+                    a.error(&tr!("Couldn't write {0}: {1}", path.display(), error));
                 }
             }
             Err(error) => a.error(&error.to_string()),
@@ -645,20 +692,20 @@ pub fn export(app: &A, project: Option<Project>) {
 }
 
 pub fn import(app: &A) {
-    let dialog = gtk::FileDialog::builder().title("Import").build();
+    let dialog = gtk::FileDialog::builder().title(tr!("Import")).build();
     let a = app.clone();
     dialog.open(Some(&app.win), gio::Cancellable::NONE, move |file| {
         let Some(path) = file.ok().and_then(|f| f.path()) else { return };
         let json = match std::fs::read_to_string(&path) {
             Ok(json) => json,
-            Err(error) => return a.error(&format!("Couldn't read {}: {error}", path.display())),
+            Err(error) => return a.error(&tr!("Couldn't read {0}: {1}", path.display(), error)),
         };
         let ask = gtk::AlertDialog::builder()
-            .message("Import this file?")
-            .detail(
-                "Merge adds its items and overwrites items with the same id. Replace deletes everything here first.",
-            )
-            .buttons(["Cancel", "Merge", "Replace everything"])
+            .message(tr!("Import this file?"))
+            .detail(tr!(
+                "Merge adds its items and overwrites items with the same id. Replace deletes everything here first."
+            ))
+            .buttons([tr!("Cancel"), tr!("Merge"), tr!("Replace everything")])
             .cancel_button(0)
             .default_button(1)
             .modal(true)
@@ -672,22 +719,47 @@ pub fn import(app: &A) {
             };
             // Replace can't be undone from the app: keep what was here first, or don't replace.
             if mode == ImportMode::Replace && !b.write_backup("before import") {
-                return b.error("Couldn't write a backup first, so nothing was replaced.");
+                return b.error(tr!("Couldn't write a backup first, so nothing was replaced."));
             }
             if let Some(summary) = b.act(b.store.import_json(json.clone(), mode)) {
-                let mut done = format!("Imported {} projects and {} work items.", summary.projects, summary.tasks);
+                let mut done = tr!(
+                    "Imported {0} and {1}.",
+                    plural!(summary.projects, "{0} project", "{0} projects"),
+                    plural!(summary.tasks, "{0} work item", "{0} work items")
+                );
                 match b.store.restore_attachments(path.to_string_lossy().into_owned()) {
                     Ok(files) if files.missing > 0 => {
-                        done += &format!(" Attached files that couldn't be found: {}.", files.missing);
+                        done += &format!(" {}", tr!("Attached files that couldn't be found: {0}.", files.missing));
                     }
                     Ok(_) => {}
-                    Err(error) => done += &format!(" Some attached files couldn't be brought back: {error}"),
+                    Err(error) => {
+                        done += &format!(" {}", tr!("Some attached files couldn't be brought back: {0}", error))
+                    }
                 }
                 b.refresh();
                 b.error(&done);
             }
         });
     });
+}
+
+/// The commands whose title, as shown, contains `query`.
+fn commands(query: &str) -> Vec<Command> {
+    let all: [Command; 11] = [
+        (tr!("Work item links"), "Ctrl L", links::show),
+        (tr!("New work item"), "Ctrl N", |a| new_task(a, None)),
+        (tr!("New project"), "Ctrl Shift N", |a| edit_project(a, None)),
+        (tr!("Go to Home"), "Ctrl 0", |a| a.go(View::Home)),
+        (tr!("Show as Kanban"), "", |a| a.set_list(false)),
+        (tr!("Show as List"), "", |a| a.set_list(true)),
+        (tr!("Hide or show the sidebar"), "Ctrl S", |a| a.toggle_sidebar()),
+        (tr!("Settings"), "Ctrl ,", settings),
+        (tr!("Configure connectors…"), "", connector_settings::show),
+        (tr!("Export everything…"), "Ctrl Shift E", |a| export(a, None)),
+        (tr!("Import…"), "Ctrl Shift I", import),
+    ];
+    let wanted = query.to_lowercase();
+    all.into_iter().filter(|(title, _, _)| title.to_lowercase().contains(&wanted)).collect()
 }
 
 /// The Ctrl K bar: searches every project, and runs commands.
@@ -700,7 +772,7 @@ pub fn palette(app: &A) {
     body.set_margin_start(10);
     body.set_margin_end(10);
     let entry = gtk::Entry::new();
-    entry.set_placeholder_text(Some("Search work items, projects, and commands"));
+    entry.set_placeholder_text(Some(tr!("Search work items, projects, and commands")));
     let list = gtk::ListBox::new();
     list.set_selection_mode(gtk::SelectionMode::Browse);
     body.append(&entry);
@@ -722,7 +794,7 @@ pub fn palette(app: &A) {
                     rows.push((
                         ui::project_tile(&project, 16).upcast(),
                         project.name.clone(),
-                        "Project".into(),
+                        tr!("Project").into(),
                         Rc::new(move || b.open_project(&pid)),
                     ));
                 }
@@ -741,7 +813,7 @@ pub fn palette(app: &A) {
                     rows.push((
                         ui::icon("cube").upcast(),
                         module.name.clone(),
-                        "Module".into(),
+                        tr!("Module").into(),
                         Rc::new(move || {
                             b.open_project(&module.project_id);
                             b.show_items(crate::Filter::module(&module.id));
@@ -749,25 +821,9 @@ pub fn palette(app: &A) {
                     ));
                 }
             }
-            let commands: [Command; 11] = [
-                ("Work item links", "Ctrl L", links::show),
-                ("New work item", "Ctrl N", |a| new_task(a, None)),
-                ("New project", "Ctrl Shift N", |a| edit_project(a, None)),
-                ("Go to Home", "Ctrl 0", |a| a.go(View::Home)),
-                ("Show as Kanban", "", |a| a.set_list(false)),
-                ("Show as List", "", |a| a.set_list(true)),
-                ("Hide or show the sidebar", "Ctrl S", |a| a.toggle_sidebar()),
-                ("Settings", "Ctrl ,", settings),
-                ("Configure connectors…", "", connector_settings::show),
-                ("Export everything…", "Ctrl Shift E", |a| export(a, None)),
-                ("Import…", "Ctrl Shift I", import),
-            ];
-            let wanted = query.to_lowercase();
-            for (title, shortcut, run) in commands {
-                if title.to_lowercase().contains(&wanted) {
-                    let b = a.clone();
-                    rows.push((ui::icon("chevron").upcast(), title.into(), shortcut.into(), Rc::new(move || run(&b))));
-                }
+            for (title, shortcut, run) in commands(query) {
+                let b = a.clone();
+                rows.push((ui::icon("chevron").upcast(), title.into(), shortcut.into(), Rc::new(move || run(&b))));
             }
             let mut runs = Vec::new();
             for (icon, title, trailing, run) in rows {
@@ -834,4 +890,22 @@ pub fn palette(app: &A) {
     });
     window.add_controller(keys);
     window.present();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::l10n::{Lang, tests::shown_in};
+
+    #[test]
+    fn commands_match_the_shown_title() {
+        let titles = |query: &str| commands(query).into_iter().map(|(title, _, _)| title).collect::<Vec<_>>();
+        assert_eq!(titles("go to"), ["Go to Home"]);
+        assert_eq!(titles("").len(), 11);
+        shown_in(Lang::Portuguese, || {
+            assert_eq!(titles("INÍCIO"), ["Ir para o Início"]);
+            assert!(titles("go to").is_empty());
+        });
+        shown_in(Lang::Vietnamese, || assert_eq!(titles("TRANG CHỦ"), ["Về Trang chủ"]));
+    }
 }

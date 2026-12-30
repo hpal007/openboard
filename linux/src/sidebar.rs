@@ -5,6 +5,7 @@ use gtk::prelude::*;
 use gtk4 as gtk;
 use openboard_core::PinKind;
 
+use crate::l10n::tr;
 use crate::ui::{self, Glyph};
 use crate::{A, Filter, View, dialogs};
 
@@ -59,18 +60,20 @@ pub fn build(app: &A) {
     bar.append(&handle);
 
     let a = app.clone();
-    bar.append(&row(&ui::icon("compose"), "New work item", "Ctrl N", false, move || dialogs::new_task(&a, None)));
+    bar.append(&row(&ui::icon("compose"), tr!("New work item" as "sidebar"), "Ctrl N", false, move || {
+        dialogs::new_task(&a, None)
+    }));
     let a = app.clone();
-    bar.append(&row(&ui::icon("search"), "Search", "Ctrl K", false, move || dialogs::palette(&a)));
+    bar.append(&row(&ui::icon("search"), tr!("Search"), "Ctrl K", false, move || dialogs::palette(&a)));
 
     let list = ui::vbox(1);
     list.set_margin_top(10);
     let tabs = [
-        (View::Home, "home", "Home"),
-        (View::Overview, "grid", "Overview"),
-        (View::Items, "layers", "Work items"),
-        (View::Modules, "cube", "Modules"),
-        (View::Labels, "tag", "Labels"),
+        (View::Home, "home", tr!("Home")),
+        (View::Overview, "grid", tr!("Overview")),
+        (View::Items, "layers", tr!("Work items")),
+        (View::Modules, "cube", tr!("Modules")),
+        (View::Labels, "tag", tr!("Labels")),
     ];
     // A module or label row below is the selected one when the filter is just that row.
     let shortcut = s.modules.iter().any(|m| s.filter == Filter::module(&m.id))
@@ -88,7 +91,7 @@ pub fn build(app: &A) {
     }
 
     if !s.pins.is_empty() {
-        list.append(&ui::lbl("Pinned", "section"));
+        list.append(&ui::lbl(tr!("Pinned"), "section"));
     }
     for (at, pin) in s.pins.iter().enumerate() {
         let pin_row = match pin.kind {
@@ -119,7 +122,7 @@ pub fn build(app: &A) {
         let (a, pin, last, target) = (app.clone(), pin.clone(), s.pins.len() - 1, pin_row.clone());
         ui::on_right_click(&pin_row, move |x, y| {
             let mut items = Vec::new();
-            for (title, to) in [("Move up", at.wrapping_sub(1)), ("Move down", at + 1)] {
+            for (title, to) in [(tr!("Move up"), at.wrapping_sub(1)), (tr!("Move down"), at + 1)] {
                 if to <= last {
                     let (a, id) = (a.clone(), pin.id.clone());
                     items.push(ui::item(title, move || {
@@ -128,14 +131,14 @@ pub fn build(app: &A) {
                 }
             }
             let (a, pin) = (a.clone(), pin.clone());
-            items.push(ui::item("Unpin", move || a.toggle_pin(pin.kind, &pin.item_id, true)));
+            items.push(ui::item(tr!("Unpin"), move || a.toggle_pin(pin.kind, &pin.item_id, true)));
             ui::context_menu(&target, x, y, items);
         });
         list.append(&pin_row);
     }
 
     if !s.modules.is_empty() {
-        list.append(&ui::lbl("Modules", "section"));
+        list.append(&ui::lbl(tr!("Modules"), "section"));
     }
     for module in &s.modules {
         let (a, id) = (app.clone(), module.id.clone());
@@ -145,15 +148,16 @@ pub fn build(app: &A) {
         let pinned = s.pins.iter().any(|p| p.kind == PinKind::Module && p.item_id == module.id);
         ui::on_right_click(&module_row, move |x, y| {
             let (a, id) = (a.clone(), id.clone());
-            let pin =
-                ui::item(if pinned { "Unpin" } else { "Pin" }, move || a.toggle_pin(PinKind::Module, &id, pinned));
+            let pin = ui::item(if pinned { tr!("Unpin") } else { tr!("Pin") }, move || {
+                a.toggle_pin(PinKind::Module, &id, pinned)
+            });
             ui::context_menu(&target, x, y, vec![pin]);
         });
         list.append(&module_row);
     }
 
     if !s.labels.is_empty() {
-        list.append(&ui::lbl("Labels", "section"));
+        list.append(&ui::lbl(tr!("Labels"), "section"));
     }
     for label in &s.labels {
         let (a, id) = (app.clone(), label.id.clone());
@@ -178,7 +182,7 @@ pub fn build(app: &A) {
     // Settings, the projects, New Project.
     let bottom = ui::hbox(4);
     let a = app.clone();
-    bottom.append(&ui::button(&ui::icon("gear"), "bare", "Settings (Ctrl ,)", move || dialogs::settings(&a)));
+    bottom.append(&ui::button(&ui::icon("gear"), "bare", tr!("Settings (Ctrl ,)"), move || dialogs::settings(&a)));
     bottom.append(&ui::spacer());
     for (index, project) in s.projects.iter().enumerate() {
         let (a, pid) = (app.clone(), project.id.clone());
@@ -199,7 +203,7 @@ pub fn build(app: &A) {
     }
     bottom.append(&ui::spacer());
     let a = app.clone();
-    bottom.append(&ui::button(&ui::icon("plus"), "bare", "New project (Ctrl Shift N)", move || {
+    bottom.append(&ui::button(&ui::icon("plus"), "bare", tr!("New project (Ctrl Shift N)"), move || {
         dialogs::edit_project(&a, None)
     }));
     bar.append(&bottom);

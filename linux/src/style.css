@@ -16,7 +16,8 @@ popover > contents, popover > arrow { background-color: @card_bg; color: @page_f
 .ob-small { font-size: 11px; }
 
 .ob-page { background: linear-gradient(135deg, @page_a, @page_bg, @page_c); color: @page_fg; border-radius: 12px; margin: 8px 8px 8px 0; }
-.ob-page.ob-full { margin-left: 8px; }
+.ob-page:dir(rtl) { margin: 8px 0 8px 8px; }
+.ob-page.ob-full { margin: 8px; }
 .ob-page-head { padding: 12px 18px; border-bottom: 1px solid @border; }
 .ob-title { font-weight: 700; font-size: 16px; }
 .ob-h1 { font-weight: 700; font-size: 26px; }
@@ -75,6 +76,7 @@ progressbar > trough { background: alpha(currentColor, 0.12); }
 
 /* The window buttons as on the Mac: three small colored dots. */
 windowcontrols.ob-lights { margin: 6px 0 0 6px; }
+windowcontrols.ob-lights:dir(rtl) { margin: 6px 6px 0 0; }
 windowcontrols.ob-lights > button {
   min-width: 12px; min-height: 12px; padding: 0; margin: 0 4px; border-radius: 9999px;
   border: none; box-shadow: none; background: alpha(currentColor, 0.25);

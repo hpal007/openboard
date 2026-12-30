@@ -18,7 +18,7 @@ public static class Dialogs
             Title = title,
             Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
             PrimaryButtonText = confirm,
-            CloseButtonText = "Cancel",
+            CloseButtonText = L10n.Get("Common_Cancel"),
             DefaultButton = destructive ? ContentDialogButton.Close : ContentDialogButton.Primary,
         }.Id("confirmation");
         if (destructive) dialog.PrimaryButtonStyle = DangerButtonStyle();
@@ -55,7 +55,7 @@ public static class Dialogs
     public static ContentDialog ManageProjects(MainWindow shell)
     {
         var model = shell.Model;
-        var dialog = new ContentDialog { Title = "Manage Projects", CloseButtonText = "Done", DefaultButton = ContentDialogButton.Close }.Id("manage-projects");
+        var dialog = new ContentDialog { Title = L10n.Get("Dialog_ManageProjectsTitle"), CloseButtonText = L10n.Get("Common_Done"), DefaultButton = ContentDialogButton.Close }.Id("manage-projects");
         var list = new StackPanel { Spacing = 4 };
         var scroll = new ScrollViewer { Content = list, Height = 380, Width = 460 };
         var dragSession = new ProjectReorderSession();
@@ -68,26 +68,26 @@ public static class Dialogs
             var all = model.AllProjects();
             var active = all.Where(project => !project.Archived).ToList();
             var archived = all.Where(project => project.Archived).ToList();
-            list.Children.Add(Ui.Caption("In the sidebar").Margin(4, 0, 0, 4));
-            if (active.Count == 0) list.Children.Add(Ui.Text("No projects.", 13, null, Ui.TextSecondary).Margin(4));
+            list.Children.Add(Ui.Caption(L10n.Get("Dialog_InSidebar")).Margin(4, 0, 0, 4));
+            if (active.Count == 0) list.Children.Add(Ui.Text(L10n.Get("Dialog_NoProjects"), 13, null, Ui.TextSecondary).Margin(4));
             for (var index = 0; index < active.Count; index++)
             {
                 var project = active[index];
                 var position = index;
-                var up = Ui.IconButton("", "Move up", () => { model.MoveProject(project.Id, position - 1); Render(); }, 12).Id($"manage-up-{project.Key}");
-                var down = Ui.IconButton("", "Move down", () => { model.MoveProject(project.Id, position + 1); Render(); }, 12).Id($"manage-down-{project.Key}");
+                var up = Ui.IconButton("", L10n.Get("Dialog_MoveUp"), () => { model.MoveProject(project.Id, position - 1); Render(); }, 12).Id($"manage-up-{project.Key}");
+                var down = Ui.IconButton("", L10n.Get("Dialog_MoveDown"), () => { model.MoveProject(project.Id, position + 1); Render(); }, 12).Id($"manage-down-{project.Key}");
                 up.IsEnabled = index > 0;
                 down.IsEnabled = index < active.Count - 1;
-                var archive = Ui.Button("Archive", () => { model.ArchiveProject(project); Render(); }).Id($"manage-archive-{project.Key}");
+                var archive = Ui.Button(L10n.Get("Parts_Archive"), () => { model.ArchiveProject(project); Render(); }).Id($"manage-archive-{project.Key}");
                 var (row, handle) = Row(project, up, down, archive, Delete(project));
                 AllowReorder(row, handle, project.Id);
                 list.Children.Add(row);
             }
-            list.Children.Add(Ui.Caption("Archived").Margin(4, 12, 0, 4));
-            if (archived.Count == 0) list.Children.Add(Ui.Text("Archived projects show here.", 13, null, Ui.TextSecondary).Margin(4));
+            list.Children.Add(Ui.Caption(L10n.Get("Dialog_Archived")).Margin(4, 12, 0, 4));
+            if (archived.Count == 0) list.Children.Add(Ui.Text(L10n.Get("Dialog_ArchivedProjectsHint"), 13, null, Ui.TextSecondary).Margin(4));
             foreach (var project in archived)
             {
-                var restore = Ui.Button("Restore", () => { model.RestoreProject(project); Render(); }).Id($"manage-restore-{project.Key}");
+                var restore = Ui.Button(L10n.Get("Common_Restore"), () => { model.RestoreProject(project); Render(); }).Id($"manage-restore-{project.Key}");
                 var (row, _) = Row(project, restore, Delete(project));
                 list.Children.Add(row);
             }
@@ -156,8 +156,8 @@ public static class Dialogs
         Button Delete(Project project)
         {
             Button? button = null;
-            button = Ui.IconButton("", "Delete…", () => ConfirmInline(button!, $"Delete “{project.Name}”?",
-                "Its lanes, labels, modules, and tasks are deleted too. You can’t undo this.", "Delete Project", () =>
+            button = Ui.IconButton("", L10n.Get("Common_DeleteEllipsis"), () => ConfirmInline(button!, L10n.Format("Dialog_DeleteProjectTitle", project.Name),
+                L10n.Get("Dialog_DeleteProjectMessage"), L10n.Get("Dialog_DeleteProjectConfirm"), () =>
                 {
                     model.DeleteProject(project);
                     Render();
@@ -171,20 +171,20 @@ public static class Dialogs
             buttons.VerticalAlignment = VerticalAlignment.Center;
             var identity = Ui.Columns("auto,*",
                 Parts.ProjectIcon(project, 22).Margin(0, 0, 12, 0),
-                Ui.Column(0, Ui.Text(project.Name, 14), Ui.Text(project.Key, 12, null, Ui.TextSecondary)));
+                Ui.Column(0, Ui.Text(project.Name, 14), Ui.Text(L10n.Ltr(project.Key), 12, null, Ui.TextSecondary)));
             identity.Background = Ui.Transparent;
             var row = Ui.Card(Ui.Columns("*,auto", identity, buttons), 10, 6).Id($"manage-row-{project.Key}", project.Name);
             return (row, identity);
         }
 
         Render();
-        dialog.Content = Ui.Column(10, scroll, Ui.Caption("Drag projects, or use the arrows, to change their order in the sidebar."));
+        dialog.Content = Ui.Column(10, scroll, Ui.Caption(L10n.Get("Dialog_ReorderProjectsHint")));
         return dialog;
     }
 
     public static ContentDialog DeleteProject(MainWindow shell, Project project)
     {
-        var dialog = Confirmation($"Delete “{project.Name}”?", "Its lanes, labels, modules, and tasks are deleted too. You can’t undo this.", "Delete Project", true);
+        var dialog = Confirmation(L10n.Format("Dialog_DeleteProjectTitle", project.Name), L10n.Get("Dialog_DeleteProjectMessage"), L10n.Get("Dialog_DeleteProjectConfirm"), true);
         dialog.PrimaryButtonClick += (_, _) => shell.Model.DeleteProject(project);
         return dialog;
     }
@@ -196,8 +196,8 @@ public static class Dialogs
         var project = model.ProjectWithId(projectId);
         var dialog = new ContentDialog
         {
-            Title = Ui.Row(8, Parts.ProjectIcon(project, 20), Ui.Text($"Archived in {project?.Name ?? ""}", 20, FontWeights.SemiBold)),
-            CloseButtonText = "Done",
+            Title = Ui.Row(8, Parts.ProjectIcon(project, 20), Ui.Text(L10n.Format("Dialog_ArchivedInTitle", project?.Name ?? ""), 20, FontWeights.SemiBold)),
+            CloseButtonText = L10n.Get("Common_Done"),
             DefaultButton = ContentDialogButton.Close,
         }.Id("archived-items");
         dialog.Resources["ContentDialogMaxWidth"] = 640.0;
@@ -208,15 +208,15 @@ public static class Dialogs
             var tasks = model.ArchivedTasks(projectId);
             if (tasks.Count == 0)
             {
-                host.Content = Ui.Unavailable("", "Nothing Archived", "Archive a work item from its menu. It waits here until you restore it.");
+                host.Content = Ui.Unavailable("", L10n.Get("Dialog_NothingArchivedTitle"), L10n.Get("Dialog_NothingArchivedMessage"));
                 return;
             }
             var list = new StackPanel { Spacing = 4 };
             foreach (var task in tasks)
             {
-                var restore = Ui.Button("Restore", () => { model.RestoreTask(task); Render(); }).Id($"archived-restore-{model.Identifier(task)}");
+                var restore = Ui.Button(L10n.Get("Common_Restore"), () => { model.RestoreTask(task); Render(); }).Id($"archived-restore-{model.Identifier(task)}");
                 Button? delete = null;
-                delete = Ui.IconButton("", "Delete for good…", () => ConfirmInline(delete!, $"Delete “{task.Title}”?", "You can’t undo this.", "Delete Task", () =>
+                delete = Ui.IconButton("", L10n.Get("Dialog_DeleteForGoodTip"), () => ConfirmInline(delete!, L10n.Format("Dialog_DeleteTaskTitle", task.Title), L10n.Get("Dialog_CannotUndo"), L10n.Get("Dialog_DeleteTaskConfirm"), () =>
                 {
                     model.DeleteTask(task);
                     Render();
@@ -225,7 +225,7 @@ public static class Dialogs
                 var when = task.ArchivedAt is { } at ? Ui.Caption(Day.Relative(at)).Margin(8, 0, 8, 0) : null;
                 list.Children.Add(Ui.Card(Ui.Columns("auto,auto,*,auto,auto",
                     Parts.KindIcon(task.Kind, 14).Margin(0, 0, 10, 0),
-                    Ui.Text(model.Identifier(task), 12, FontWeights.Medium, Ui.TextSecondary).Width(64),
+                    Ui.Text(L10n.Ltr(model.Identifier(task)), 12, FontWeights.Medium, Ui.TextSecondary).Width(64),
                     Ui.Text(task.Title, 14),
                     when,
                     buttons), 10, 6).Id($"archived-row-{model.Identifier(task)}", task.Title));
@@ -234,20 +234,20 @@ public static class Dialogs
         }
 
         Render();
-        dialog.Content = Ui.Column(10, host, Ui.Caption("Agents archive instead of deleting, so nothing is lost by accident."));
+        dialog.Content = Ui.Column(10, host, Ui.Caption(L10n.Get("Dialog_ArchiveAgentsHint")));
         return dialog;
     }
 
 
     public static ContentDialog RenameLane(MainWindow shell, Lane lane)
     {
-        var name = new TextBox { Header = "Name", Text = lane.Name }.Id("rename-lane-name");
+        var name = new TextBox { Header = L10n.Get("Common_Name"), Text = lane.Name }.Id("rename-lane-name");
         var dialog = new ContentDialog
         {
-            Title = "Rename Lane",
+            Title = L10n.Get("Dialog_RenameLaneTitle"),
             Content = name,
-            PrimaryButtonText = "Rename",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L10n.Get("Common_Rename"),
+            CloseButtonText = L10n.Get("Common_Cancel"),
             DefaultButton = ContentDialogButton.Primary,
         }.Id("rename-lane");
         name.Loaded += (_, _) =>
@@ -262,7 +262,7 @@ public static class Dialogs
 
     public static ContentDialog DeleteModule(MainWindow shell, Module module)
     {
-        var dialog = Confirmation($"Delete “{module.Name}”?", "The tasks will stay in the project without this module. You can’t undo this.", "Delete Module", true);
+        var dialog = Confirmation(L10n.Format("Dialog_DeleteModuleTitle", module.Name), L10n.Get("Dialog_DeleteModuleBody"), L10n.Get("Dialog_DeleteModuleButton"), true);
         dialog.PrimaryButtonClick += (_, _) => shell.Model.DeleteModule(module);
         return dialog;
     }
@@ -270,14 +270,21 @@ public static class Dialogs
     public static ContentDialog DeleteLane(MainWindow shell, Lane lane)
     {
         var receiving = shell.Model.LaneReceivingTasks(lane)?.Name ?? "";
-        var dialog = Confirmation($"Delete the “{lane.Name}” lane?", $"Its tasks move to “{receiving}”.", "Delete Lane", true);
+        var dialog = Confirmation(L10n.Format("Dialog_DeleteLaneTitle", lane.Name), L10n.Format("Dialog_DeleteLaneMessage", receiving), L10n.Get("Dialog_DeleteLaneConfirm"), true);
         dialog.PrimaryButtonClick += (_, _) => shell.Model.DeleteLane(lane);
+        return dialog;
+    }
+
+    public static ContentDialog DeleteLabel(MainWindow shell, TaskLabel label)
+    {
+        var dialog = Confirmation($"Delete the “{label.Name}” label?", "It’s removed from every task that has it. The tasks stay. You can’t undo this.", "Delete Label", true);
+        dialog.PrimaryButtonClick += (_, _) => shell.Model.DeleteLabel(label);
         return dialog;
     }
 
     public static ContentDialog DeleteTask(MainWindow shell, TaskItem task)
     {
-        var dialog = Confirmation($"Delete “{task.Title}”?", "You can’t undo this. Turn off this question in Settings › General.", "Delete Task", true);
+        var dialog = Confirmation(L10n.Format("Dialog_DeleteTaskTitle", task.Title), L10n.Get("Dialog_DeleteTaskMessage"), L10n.Get("Dialog_DeleteTaskConfirm"), true);
         dialog.PrimaryButtonClick += (_, _) => shell.Model.DeleteTask(task);
         return dialog;
     }
@@ -285,11 +292,11 @@ public static class Dialogs
 
     public static ContentDialog ModuleEditor(MainWindow shell, Module module, bool isNew)
     {
-        var name = new TextBox { Header = "Name", PlaceholderText = "Onboarding", Text = module.Name }.Id("module-name");
+        var name = new TextBox { Header = L10n.Get("Common_Name"), PlaceholderText = L10n.Get("Dialog_ModuleNamePlaceholder"), Text = module.Name }.Id("module-name");
         var description = new TextBox
         {
-            Header = "Description",
-            PlaceholderText = "What this module delivers",
+            Header = L10n.Get("Common_Description"),
+            PlaceholderText = L10n.Get("Dialog_ModuleDescPlaceholder"),
             Text = module.Description,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
@@ -298,10 +305,10 @@ public static class Dialogs
         }.Id("module-description");
         var dialog = new ContentDialog
         {
-            Title = isNew ? "New Module" : "Edit Module",
+            Title = L10n.Get(isNew ? "Dialog_NewModuleTitle" : "Dialog_EditModuleTitle"),
             Content = Ui.Column(12, name, description).Width(380),
-            PrimaryButtonText = isNew ? "Create" : "Save",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L10n.Get(isNew ? "Common_Create" : "Common_Save"),
+            CloseButtonText = L10n.Get("Common_Cancel"),
             DefaultButton = ContentDialogButton.Primary,
         }.Id("module-editor");
         void Update() => dialog.IsPrimaryButtonEnabled = name.Text.Trim().Length > 0;
@@ -319,28 +326,28 @@ public static class Dialogs
     {
         var model = shell.Model;
         var kindBox = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
-        kindBox.Items.Add(new ComboBoxItem { Content = "Blocks (this item blocks another)", Tag = LinkKind.Blocks });
-        kindBox.Items.Add(new ComboBoxItem { Content = "Relates to (another work item)", Tag = LinkKind.Relates });
-        kindBox.Items.Add(new ComboBoxItem { Content = "Evidence (URL or file path)", Tag = LinkKind.Evidence });
+        kindBox.Items.Add(new ComboBoxItem { Content = L10n.Get("Dialog_LinkKindBlocks"), Tag = LinkKind.Blocks });
+        kindBox.Items.Add(new ComboBoxItem { Content = L10n.Get("Dialog_LinkKindRelates"), Tag = LinkKind.Relates });
+        kindBox.Items.Add(new ComboBoxItem { Content = L10n.Get("Dialog_LinkKindEvidence"), Tag = LinkKind.Evidence });
         kindBox.SelectedIndex = 0;
 
         var candidates = model.Projects
             .SelectMany(p => model.TasksFor(p.Id))
             .Where(t => t.Id != task.Id)
             .ToList();
-        var taskBox = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = "Choose a work item" };
+        var taskBox = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = L10n.Get("Dialog_ChooseWorkItem") };
         foreach (var candidate in candidates)
         {
-            taskBox.Items.Add(new ComboBoxItem { Content = $"{model.Identifier(candidate)} — {candidate.Title}", Tag = candidate.Id });
+            taskBox.Items.Add(new ComboBoxItem { Content = $"{L10n.Ltr(model.Identifier(candidate))} — {candidate.Title}", Tag = candidate.Id });
         }
         if (taskBox.Items.Count > 0) taskBox.SelectedIndex = 0;
 
-        var refBox = new TextBox { PlaceholderText = "https://… or C:\\path\\to\\file", Visibility = Visibility.Collapsed };
+        var refBox = new TextBox { PlaceholderText = L10n.Get("Dialog_EvidencePlaceholder"), FlowDirection = FlowDirection.LeftToRight, Visibility = Visibility.Collapsed };
         var dialog = new ContentDialog
         {
-            Title = $"Add Link to {model.Identifier(task)}",
-            PrimaryButtonText = "Add",
-            CloseButtonText = "Cancel",
+            Title = L10n.Format("Dialog_AddLinkTitle", L10n.Ltr(model.Identifier(task))),
+            PrimaryButtonText = L10n.Get("Common_Add"),
+            CloseButtonText = L10n.Get("Common_Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             Content = Ui.Column(10, kindBox, taskBox, refBox).Width(380),
         }.Id("add-link-dialog");

@@ -22,18 +22,19 @@ struct ProjectReport {
     var summary: String {
         let done = count(.done), total = tasks.count
         let start = switch done {
-        case 0: total == 1 ? "One thing to do, not done yet." : "\(Self.capital(total)) things to do, none of them done yet."
-        case total: total == 1 ? "The one thing here is done." : "All \(HomeAgenda.count(total)) things are done."
-        default: "\(Self.capital(done)) of \(HomeAgenda.count(total)) things \(done == 1 ? "is" : "are") done."
+        case 0: total == 1 ? String(localized: "One thing to do, not done yet.") : String(localized: "\(Self.capital(total)) things to do, none of them done yet.")
+        case total: total == 1 ? String(localized: "The one thing here is done.") : String(localized: "All \(HomeAgenda.count(total)) things are done.")
+        default: done == 1 ? String(localized: "One of \(HomeAgenda.count(total)) things is done.")
+            : String(localized: "\(Self.capital(done)) of \(HomeAgenda.count(total)) things are done.")
         }
         var rest: [String] = []
-        if !late.isEmpty { rest.append("\(HomeAgenda.count(late.count)) \(late.count == 1 ? "is" : "are") late") }
+        if !late.isEmpty { rest.append(late.count == 1 ? String(localized: "one is late") : String(localized: "\(HomeAgenda.count(late.count)) are late")) }
         let held = tasks.filter { $0.agentSession == .working }
         if let task = held.first {
-            rest.append(held.count == 1 ? "\(HomeAgenda.name(ofAgentOn: task)) is working on “\(task.title)”" : "agents are working on \(HomeAgenda.count(held.count))")
+            rest.append(held.count == 1 ? String(localized: "\(HomeAgenda.name(ofAgentOn: task)) is working on “\(task.title)”") : String(localized: "agents are working on \(HomeAgenda.count(held.count))"))
         }
         guard let first = rest.first else { return start }
-        return start + " " + first.prefix(1).uppercased() + first.dropFirst() + (rest.count > 1 ? ", and " + rest[1] : "") + "."
+        return start + " " + first.prefix(1).uppercased() + first.dropFirst() + (rest.count > 1 ? String(localized: ", and ") + rest[1] : "") + "."
     }
 
     private static func capital(_ count: Int) -> String {
@@ -59,12 +60,13 @@ struct OverviewTilesPage: View {
     var body: some View {
         let report = ProjectReport(model.tasks)
         let tones = TileTones(project: project, modules: model.modules, look: stored.look, in: environment)
+        let turns = model.tileTurns(for: project)
         let padding: CGFloat = isNarrow ? 24 : 48
         ScrollView {
             VStack(alignment: .leading, spacing: 30) {
                 OverviewTitle(project: project, summary: report.summary, isNarrow: isNarrow)
                 VStack(alignment: .leading, spacing: 16) {
-                    TileQuilt(model: model, tasks: report.tasks, tones: tones, width: min(width, 1160) - padding * 2, highlighted: highlighted)
+                    TileQuilt(model: model, tasks: report.tasks, turns: turns, tones: tones, width: min(width, 1160) - padding * 2, highlighted: highlighted)
                     TileLegend(project: project, modules: model.modules, report: report, tones: tones, highlighted: $highlighted)
                 }
                 OverviewDetails(model: model, project: project, report: report, tones: tones, highlighted: $highlighted, isNarrow: width < 820)
@@ -122,11 +124,13 @@ enum TileFilter: Equatable {
 private struct TileQuilt: View {
     let model: AppModel
     let tasks: [TaskItem]
+    let turns: TileTurns
     let tones: TileTones
     let width: CGFloat
     let highlighted: TileFilter?
     @ViewState private var hovered: Int?
     @ViewState private var labelWidth: CGFloat = 0
+    @Environment(\.layoutDirection) private var direction
 
     private static let margin: CGFloat = 12
 
@@ -136,7 +140,7 @@ private struct TileQuilt: View {
             var context = context
             context.translateBy(x: Self.margin, y: Self.margin)
             for (index, task) in tasks.enumerated() where index != hovered {
-                TileArt.draw(task, tone: tones.tone(of: task), look: tones.look, in: grid.rect(index), context: context,
+                TileArt.draw(task, turn: turns.turn(of: task), tone: tones.tone(of: task), look: tones.look, in: grid.rect(index), context: context,
                              dimmed: highlighted.map { !$0.matches(task) } ?? false)
             }
             // The one under the pointer last, a little larger, over its neighbors.
@@ -147,7 +151,8 @@ private struct TileQuilt: View {
                 let rect = grid.rect(hovered).insetBy(dx: -lift, dy: -lift)
                 raised.fill(Path(roundedRect: rect, cornerRadius: min(12, rect.width * 0.16), style: .continuous),
                             with: .color(Color(nsColor: .windowBackgroundColor)))
-                TileArt.draw(tasks[hovered], tone: tones.tone(of: tasks[hovered]), look: tones.look, in: rect, context: context)
+                TileArt.draw(tasks[hovered], turn: turns.turn(of: tasks[hovered]), tone: tones.tone(of: tasks[hovered]), look: tones.look,
+                             in: rect, context: context)
             }
         }
         // Room around the edge for the raised tile and its shadow.
@@ -168,11 +173,14 @@ private struct TileQuilt: View {
             if let hovered, tasks.indices.contains(hovered) {
                 let rect = grid.rect(hovered)
                 TileLabel(model: model, task: tasks[hovered])
+                    .environment(\.layoutDirection, direction)
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { labelWidth = $0 }
                     .offset(x: min(max(0, rect.midX - labelWidth / 2), max(0, width - labelWidth)), y: rect.maxY + 12)
                     .allowsHitTesting(false)
             }
         }
+        // The canvas draws from the left in every language, so the label does too.
+        .environment(\.layoutDirection, .leftToRight)
         .zIndex(1)
         .accessibilityChildren {
             // A control for each of hundreds of tiles makes the page slow to open; the board lists them as well.
@@ -192,7 +200,8 @@ private struct TileLabel: View {
 
     var body: some View {
         let isLate = TileFilter.late.matches(task)
-        let more = [model.module(of: task)?.name, HomeAgenda.agentNote(task), task.status == .done ? "done" : HomeAgenda.dueNote(task).map { isLate ? "late \($0)" : "due \($0)" }]
+        let more = [model.module(of: task)?.name, HomeAgenda.agentNote(task), task.status == .done ? String(localized: "done")
+            : HomeAgenda.dueNote(task).map { isLate ? String(localized: "late \($0)") : String(localized: "due \($0)") }]
             .compactMap(\.self).joined(separator: ", ")
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 7) {
@@ -229,7 +238,7 @@ private struct TileLegend: View {
                     ForEach(kinds, id: \.self) { kind in
                         part(.kind(kind)) {
                             TileSwatch(kind: kind, status: .done, tone: tones.sample(kind), look: tones.look, side: 20)
-                            Text("\(report.tasks.count { $0.kind == kind }) \(name(kind, report.tasks.count { $0.kind == kind }))")
+                            Text(verbatim: counted(kind, report.tasks.count { $0.kind == kind }))
                         }
                     }
                 }
@@ -253,28 +262,34 @@ private struct TileLegend: View {
             .padding(.leading, -8)
             Spacer(minLength: 0)
             Button {
-                isEditing.toggle()
+                isEditing = true
             } label: {
                 Label("Customize", systemImage: "paintpalette")
             }
             .glassButton()
             .controlSize(.small)
             .help("Pictures, shapes, and colors of the tiles")
-            .popover(isPresented: $isEditing, arrowEdge: .bottom) { TileLookEditor(project: project, modules: modules) }
+            .appKitPopover(isPresented: $isEditing, arrowEdge: .bottom) { TileLookEditor(project: project, modules: modules) }
         }
         .font(.system(size: 13))
     }
 
-    private func name(_ kind: TaskKind, _ count: Int) -> String {
-        kind.title.lowercased() + (count == 1 ? "" : "s")
+    private func counted(_ kind: TaskKind, _ count: Int) -> String {
+        if count == 1 { return "1 \(kind.title.insideSentence)" }
+        return switch kind {
+        case .task: String(localized: "\(count) tasks")
+        case .feature: String(localized: "\(count) features")
+        case .improvement: String(localized: "\(count) improvements")
+        case .bug: String(localized: "\(count) bugs")
+        }
     }
 
     private func words(_ status: TaskStatus) -> String {
         switch status {
-        case .done: "done"
-        case .doing: "in progress"
-        case .todo: "to do"
-        case .backlog: "in the backlog"
+        case .done: String(localized: "done")
+        case .doing: String(localized: "in progress")
+        case .todo: String(localized: "to do")
+        case .backlog: String(localized: "in the backlog")
         }
     }
 
@@ -349,7 +364,7 @@ struct OverviewDetails: View {
         let queue = HomeAgenda(tasks: model.tasks, projectIDs: [project.id]).queue
         if !queue.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                heading("Coming up")
+                heading(String(localized: "Coming up"))
                 HomeList(tasks: queue, limit: 5) { task in
                     let isLate = TileFilter.late.matches(task), agent = HomeAgenda.agentNote(task)
                     HomeRow(model: model, task: task, circle: isLate ? .red : task.status == .doing ? .orange : .secondary,
@@ -365,7 +380,7 @@ struct OverviewDetails: View {
         let done = report.tasks.filter { $0.status == .done }.sorted { ($0.completedAt ?? 0) > ($1.completedAt ?? 0) }
         if !done.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                heading("Finished lately")
+                heading(String(localized: "Finished lately"))
                 HomeList(tasks: done, limit: 3) { task in
                     Button {
                         model.openBeside(task)
@@ -393,9 +408,9 @@ struct OverviewDetails: View {
 
     private var modules: some View {
         VStack(alignment: .leading, spacing: 4) {
-            heading("Modules")
+            heading(String(localized: "Modules"))
             if model.modules.filter({ !$0.archived }).isEmpty {
-                empty("Group the work into parts, like Launch or Blog.", "New Module…") { model.isCreatingModule = true }
+                empty(String(localized: "Group the work into parts, like Launch or Blog."), String(localized: "New Module…")) { model.isCreatingModule = true }
             }
             ForEach(model.modules.filter { !$0.archived }, id: \.id) { module in
                 let tasks = report.tasks.filter { $0.moduleId == module.id }
@@ -407,7 +422,7 @@ struct OverviewDetails: View {
                         HStack {
                             Text(module.name).lineLimit(1)
                             Spacer(minLength: 8)
-                            Text(tasks.isEmpty ? "empty" : "\(done) of \(tasks.count)").font(.system(size: 13)).foregroundStyle(.secondary)
+                            Text(tasks.isEmpty ? String(localized: "empty") : String(localized: "\(done) of \(tasks.count)")).font(.system(size: 13)).foregroundStyle(.secondary)
                         }
                         .font(.system(size: 14.5))
                         ModuleBar(tasks: tasks, color: tones.color(ofModule: module.id))
@@ -427,9 +442,9 @@ struct OverviewDetails: View {
 
     private var labels: some View {
         VStack(alignment: .leading, spacing: 2) {
-            heading("Labels")
+            heading(String(localized: "Labels"))
             if model.labels.isEmpty {
-                empty("Mark work that belongs together, like Design.", "Add Labels…") { model.projectBeingEdited = project }
+                empty(String(localized: "Mark work that belongs together, like Design."), String(localized: "Add Labels…")) { model.projectBeingEdited = project }
             }
             ForEach(model.labels, id: \.id) { label in
                 let count = report.tasks.filter { $0.labelIds.contains(label.id) && $0.status != .done }.count

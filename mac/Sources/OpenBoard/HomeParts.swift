@@ -9,8 +9,15 @@ struct FinishTask {
     func callAsFunction(_ task: TaskItem) { run(task) }
 }
 
+private struct FinishTaskKey: EnvironmentKey {
+    static let defaultValue = FinishTask { _ in }
+}
+
 extension EnvironmentValues {
-    @Entry var finishTask = FinishTask { _ in }
+    var finishTask: FinishTask {
+        get { self[FinishTaskKey.self] }
+        set { self[FinishTaskKey.self] = newValue }
+    }
 }
 
 /// Lets the circles on a page finish work items, with a bar to undo it for a moment.
@@ -90,7 +97,7 @@ private struct UndoBar: View {
 }
 
 /// A work item dragged to another day of the week, or to another place on the project's map.
-struct HomeDrag: Codable, Transferable {
+nonisolated struct HomeDrag: Codable, Transferable {
     let id: String
 
     static var transferRepresentation: some TransferRepresentation {
@@ -307,6 +314,7 @@ struct HomeField<S: InsettableShape>: ViewModifier {
     func body(content: Content) -> some View {
         let field = FieldColor(color, in: environment)
         let colored = content.foregroundStyle(.white).environment(\.colorScheme, .dark)
+        #if canImport(SwiftUI, _version: 7.0)
         if interfaceStyle == .glass, #available(macOS 26, *) {
             colored
                 .background {
@@ -321,6 +329,9 @@ struct HomeField<S: InsettableShape>: ViewModifier {
         } else {
             colored.background { shape.fill(field.base) }
         }
+        #else
+        colored.background { shape.fill(field.base) }
+        #endif
     }
 }
 
@@ -347,7 +358,7 @@ struct ProjectStrip: View {
                     HStack(alignment: .top, spacing: 8) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(project.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                            Text(count == 0 ? "All done" : "\(count) open").font(.system(size: 13)).opacity(0.86)
+                            Text(count == 0 ? String(localized: "All done") : String(localized: "\(count) open")).font(.system(size: 13)).opacity(0.86)
                         }
                         Spacer(minLength: 0)
                         ProjectTile(icon: project.icon, size: 24).opacity(0.9)

@@ -67,9 +67,9 @@ private struct HomeCardsPage: View {
 
     private var greeting: String {
         switch Calendar.current.component(.hour, from: .now) {
-        case 5..<12: "Good morning"
-        case 12..<18: "Good afternoon"
-        default: "Good evening"
+        case 5..<12: String(localized: "Good morning")
+        case 12..<18: String(localized: "Good afternoon")
+        default: String(localized: "Good evening")
         }
     }
 
@@ -82,16 +82,16 @@ private struct HomeCardsPage: View {
                         .foregroundStyle(.secondary)
                 }
                 HStack(alignment: .top, spacing: 16) {
-                    TaskListCard(model: model, title: "Overdue", symbol: "exclamationmark.circle",
-                                 tasks: Array(overdue.prefix(8)), empty: "Nothing overdue.", showsProject: true)
-                    TaskListCard(model: model, title: "Due this week", symbol: "calendar",
-                                 tasks: Array(dueThisWeek.prefix(8)), empty: "Nothing due this week.",
+                    TaskListCard(model: model, title: String(localized: "Overdue"), symbol: "exclamationmark.circle",
+                                 tasks: Array(overdue.prefix(8)), empty: String(localized: "Nothing overdue."), showsProject: true)
+                    TaskListCard(model: model, title: String(localized: "Due this week"), symbol: "calendar",
+                                 tasks: Array(dueThisWeek.prefix(8)), empty: String(localized: "Nothing due this week."),
                                  showsProject: true)
                 }
-                TaskListCard(model: model, title: "In progress", symbol: "circle.lefthalf.filled",
-                             tasks: Array(inProgress.prefix(10)), empty: "Nothing in progress.", showsProject: true,
+                TaskListCard(model: model, title: String(localized: "In progress"), symbol: "circle.lefthalf.filled",
+                             tasks: Array(inProgress.prefix(10)), empty: String(localized: "Nothing in progress."), showsProject: true,
                              isCompact: false)
-                Card(title: "Projects", symbol: "square.stack.3d.up") {
+                Card(title: String(localized: "Projects"), symbol: "square.stack.3d.up") {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 12)], spacing: 12) {
                         ForEach(model.projects, id: \.id) { project in
                             ProjectProgressTile(model: model, project: project)

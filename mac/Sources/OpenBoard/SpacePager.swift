@@ -138,8 +138,10 @@ final class SpacePager {
             }
             return swallows
         }
-        // Finger motion, whatever the natural scrolling setting.
-        let dx = event.isDirectionInvertedFromDevice ? event.scrollingDeltaX : -event.scrollingDeltaX
+        // Finger motion, whatever the natural scrolling setting, along the pages: `offset` is mirrored where
+        // the next page is on the left.
+        let dx = (event.isDirectionInvertedFromDevice ? event.scrollingDeltaX : -event.scrollingDeltaX)
+            * NSUserInterfaceLayoutDirection.forward
         if event.phase.contains(.began) || event.phase.contains(.mayBegin) {
             phase = inside && model.defaults.bool(forKey: SettingKey.swipeBetweenProjects) ? .undecided : .idle
             travel = .zero

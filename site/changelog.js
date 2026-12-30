@@ -2,6 +2,7 @@
 
 // A release's headline, by version; a release without one shows its number alone.
 const ABOUT = {
+  "0.3.0": { headline: "Attach files, and use it in your language." },
   "0.2.0": { headline: "Windows and Linux join the Mac." },
   "0.1.0": { headline: "The first release: a board for one person." },
 };

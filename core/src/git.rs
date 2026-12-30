@@ -1,7 +1,8 @@
 use crate::CoreError;
 use std::process::Command;
 
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct GitCommit {
     pub id: String,
     /// Git committer timestamp in strict ISO 8601, including its original UTC offset.
@@ -51,21 +52,22 @@ pub(crate) fn resolve(path: &str, id: &str) -> Result<GitCommit, CoreError> {
     }
     let full = run(path, &["rev-parse", "--verify", "--end-of-options", &format!("{id}^{{commit}}")])?;
     // No diff, external diff driver, hook, shell, or network operation is involved.
-    let timestamp = run(path, &["show", "--no-patch", "--no-notes", "--format=%cI", &full, "--"])?;
+    let mut timestamp = run(path, &["show", "--no-patch", "--no-notes", "--format=%cI", &full, "--"])?;
+    // Recent Git writes UTC in strict ISO 8601 as `Z`; normalize to `+00:00` for our stored format.
+    if timestamp.ends_with('Z') {
+        timestamp.pop();
+        timestamp.push_str("+00:00");
+    }
     crate::model::validate_commit_metadata(Some(&full), Some(&timestamp))?;
     Ok(GitCommit { id: full, timestamp })
 }
 
 #[cfg(test)]
-pub(crate) fn test_repository() -> (String, String) {
-    let path = std::env::temp_dir().join(format!("openboard-git-{}", uuid::Uuid::new_v4()));
-    std::fs::create_dir_all(&path).unwrap();
-    let path = path.to_str().unwrap().to_owned();
-    run(&path, &["init", "--quiet"]).unwrap();
+fn commit_at(path: &str, message: &str, committer_date: &str) -> String {
     let result = Command::new("git")
         .args([
             "-C",
-            &path,
+            path,
             "-c",
             "user.name=Test",
             "-c",
@@ -78,14 +80,23 @@ pub(crate) fn test_repository() -> (String, String) {
             "--quiet",
             "--allow-empty",
             "-m",
-            "Fixture",
+            message,
         ])
         .env("GIT_AUTHOR_DATE", "2026-12-05T01:02:03+00:00")
-        .env("GIT_COMMITTER_DATE", "2026-12-06T12:34:56+05:30")
+        .env("GIT_COMMITTER_DATE", committer_date)
         .output()
         .unwrap();
     assert!(result.status.success());
-    let id = run(&path, &["rev-parse", "HEAD"]).unwrap();
+    run(path, &["rev-parse", "HEAD"]).unwrap()
+}
+
+#[cfg(test)]
+pub(crate) fn test_repository() -> (String, String) {
+    let path = std::env::temp_dir().join(format!("openboard-git-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&path).unwrap();
+    let path = path.to_str().unwrap().to_owned();
+    run(&path, &["init", "--quiet"]).unwrap();
+    let id = commit_at(&path, "Fixture", "2026-12-06T12:34:56+05:30");
     (path, id)
 }
 
@@ -119,9 +130,25 @@ mod tests {
         assert!(resolve(&path, &tree).is_err());
         std::fs::remove_dir_all(path).unwrap();
     }
+
+    #[test]
+    fn normalizes_utc_committer_timestamps() {
+        let (path, _) = test_repository();
+        for (i, date) in
+            ["2026-12-06T12:34:56+00:00", "2026-12-06T12:34:56-00:00", "2026-12-06T12:34:56Z"].into_iter().enumerate()
+        {
+            let id = commit_at(&path, &format!("UTC {i}"), date);
+            let commit = resolve(&path, &id[..7]).unwrap();
+            assert_eq!(commit.id, id);
+            assert_eq!(commit.timestamp, "2026-12-06T12:34:56+00:00");
+            assert_eq!(details(&path, &id[..7]).unwrap().id, id);
+        }
+        std::fs::remove_dir_all(path).unwrap();
+    }
 }
 
-#[derive(Debug, Clone, uniffi::Record, serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct CommitDetails {
     pub id: String,
     pub repository: String,

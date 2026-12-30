@@ -46,8 +46,8 @@ generated=$(mktemp -d)
 # core/uniffi.toml only when run from inside core/.
 (
   cd "$root/core"
-  cargo build --release --lib --quiet
-  cargo run --release --quiet --bin uniffi-bindgen -- \
+  cargo build --release --quiet --features uniffi-cli --lib
+  cargo run --release --quiet --features uniffi-cli --bin uniffi-bindgen -- \
     generate --library "$rust_lib.dylib" --language swift --out-dir "$generated" > /dev/null
 )
 copy_if_changed "$generated/OpenBoardCore.swift" Sources/OpenBoardCore/OpenBoardCore.swift
@@ -122,6 +122,7 @@ cp "$bin" "$app/Contents/MacOS/$name"
 [[ $config == release ]] && /usr/bin/strip "$app/Contents/MacOS/$name"
 cp "$icon" "$app/Contents/Resources/AppIcon.icns"
 cp -R Resources/TilePictures "$app/Contents/Resources/"
+cp -R Resources/*.lproj "$app/Contents/Resources/"
 # The command agents use (`openboard help`): a link to the app's own executable, which runs the
 # command when started under that name (Entry.swift), so the core ships once. Helpers/, not MacOS/:
 # the disk ignores case, and MacOS/openboard would overwrite MacOS/OpenBoard.

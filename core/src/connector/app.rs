@@ -20,7 +20,8 @@ use crate::store::ProjectStore;
 /// How long Validate and a menu's options may take.
 const QUESTION_LIMIT: Duration = Duration::from_secs(60);
 
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConnectorField {
     pub key: String,
     pub label: String,
@@ -39,7 +40,8 @@ pub struct ConnectorField {
     pub options_from: String,
 }
 
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConnectorValue {
     pub key: String,
     /// The saved value as JSON, or none; never a secret's value.
@@ -47,7 +49,8 @@ pub struct ConnectorValue {
     pub secret_saved: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConnectorActionInfo {
     pub id: String,
     pub label: String,
@@ -56,21 +59,24 @@ pub struct ConnectorActionInfo {
 }
 
 /// What a run asked the person; each choice runs one of its actions (`run_action`).
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConnectorQuestion {
     pub title: String,
     pub message: String,
     pub choices: Vec<ConnectorChoice>,
 }
 
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConnectorChoice {
     pub action: String,
     pub label: String,
     pub destructive: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConnectorPermission {
     pub name: String,
     pub means: String,
@@ -78,7 +84,8 @@ pub struct ConnectorPermission {
     pub is_new: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConnectorRun {
     pub call: String,
     pub started_at: i64,
@@ -89,7 +96,8 @@ pub struct ConnectorRun {
     pub setting: String,
 }
 
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConnectorInfo {
     pub id: String,
     pub name: String,
@@ -130,13 +138,15 @@ pub struct ConnectorInfo {
     pub folder: String,
 }
 
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConnectorProjectInfo {
     pub enabled: bool,
     pub values: Vec<ConnectorValue>,
 }
 
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConnectorProposal {
     pub id: String,
     pub name: String,
@@ -148,7 +158,8 @@ pub struct ConnectorProposal {
 }
 
 /// What Validate or an action answered.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConnectorAnswer {
     pub ok: bool,
     pub message: String,
@@ -156,7 +167,8 @@ pub struct ConnectorAnswer {
     pub setting: String,
 }
 
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConnectorOption {
     pub value: String,
     pub label: String,
@@ -169,7 +181,7 @@ struct Live {
     running: HashMap<String, (String, Option<f64>)>,
 }
 
-#[derive(uniffi::Object)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Object))]
 pub struct ConnectorHub {
     connectors: Connectors,
     store: Arc<ProjectStore>,
@@ -289,9 +301,9 @@ impl ConnectorHub {
     }
 }
 
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 impl ConnectorHub {
-    #[uniffi::constructor]
+    #[cfg_attr(feature = "uniffi", uniffi::constructor)]
     pub fn new(store: Arc<ProjectStore>, store_path: String) -> Arc<Self> {
         Arc::new(ConnectorHub {
             connectors: Connectors::for_store(&store_path),

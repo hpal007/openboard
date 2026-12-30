@@ -65,7 +65,7 @@ struct TaskAttachmentsSection: View {
         return HStack(spacing: 6) {
             Image(systemName: "paperclip")
                 .font(.caption)
-            Text(isDropTargeted ? "Drop to attach" : "Drop files here or click + to attach")
+            Text(isDropTargeted ? String(localized: "Drop to attach") : String(localized: "Drop files here or click + to attach"))
                 .font(.caption)
         }
         .foregroundStyle(isDropTargeted ? Color.accentColor : Color.secondary)
@@ -127,7 +127,7 @@ private struct AttachmentRow: View {
         let sizeText = ByteCountFormatter.string(fromByteCount: attachment.sizeBytes, countStyle: .file)
         let unavailableHelp: String = switch location {
         case .available: ""
-        case .missing: "The file is missing from the attachments folder."
+        case .missing: String(localized: "The file is missing from the attachments folder.")
         case .unavailable(let message): message
         }
 
@@ -157,19 +157,19 @@ private struct AttachmentRow: View {
             }
             .buttonStyle(.plain)
             .disabled(!isAvailable)
-            .help(isAvailable ? "Open \(attachment.filename)" : unavailableHelp)
+            .help(isAvailable ? String(localized: "Open \(attachment.filename)") : unavailableHelp)
 
             HStack(spacing: 4) {
                 Button {
                     model.openAttachment(attachment)
                 } label: {
-                    Image(systemName: "arrow.up.right")
+                    Image(systemName: "arrow.up.forward")
                         .font(.system(size: 10, weight: .semibold))
                 }
                 .glassButton(circle: true)
                 .controlSize(.mini)
                 .disabled(!isAvailable)
-                .help(isAvailable ? "Open \(attachment.filename)" : unavailableHelp)
+                .help(isAvailable ? String(localized: "Open \(attachment.filename)") : unavailableHelp)
                 .accessibilityLabel("Open \(attachment.filename)")
 
                 Button {
@@ -369,11 +369,14 @@ enum AttachmentThumbnailCache {
             scale: scale,
             representationTypes: .thumbnail
         )
-        return await withCheckedContinuation { continuation in
+        let thumbnail: CGImage? = await withCheckedContinuation { continuation in
             QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { representation, _ in
-                continuation.resume(returning: representation?.nsImage)
+                continuation.resume(returning: representation?.cgImage)
             }
         }
+        guard let thumbnail else { return nil }
+        let size = CGSize(width: CGFloat(thumbnail.width) / scale, height: CGFloat(thumbnail.height) / scale)
+        return NSImage(cgImage: thumbnail, size: size)
     }
 
     nonisolated private static func downsampleImage(url: URL, maxPixelSize: Int) -> NSImage? {

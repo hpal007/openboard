@@ -3,6 +3,8 @@ import OpenBoardCore
 import SwiftUI
 
 enum SettingKey {
+    /// The Language row; `AppLanguage` keeps its value.
+    static let language = "language"
     static let appearance = "appearance"
     static let accent = "accent"
     static let appIcon = "appIcon"
@@ -42,6 +44,8 @@ enum SettingKey {
     static let sidebarShowsPlanning = "sidebarShowsPlanning"
     static let sidebarWidth = "sidebarWidth"
     static let taskPanelWidth = "taskPanelWidth"
+    /// How far the ⌘K panel was dragged from the window's center.
+    static let searchPanelOffset = "searchPanelOffset"
     static let foldedSidebarSections = "foldedSidebarSections"
     static let sidebarAutoHides = "sidebarAutoHides"
     static let cardStyle = "cardStyle"
@@ -129,9 +133,9 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .system: "System"
-        case .light: "Light"
-        case .dark: "Dark"
+        case .system: String(localized: "System")
+        case .light: String(localized: "Light")
+        case .dark: String(localized: "Dark")
         }
     }
 
@@ -150,7 +154,18 @@ enum AccentChoice: String, CaseIterable, Identifiable {
     var id: Self { self }
 
     var title: String {
-        rawValue.prefix(1).uppercased() + rawValue.dropFirst()
+        switch self {
+        case .system: String(localized: "System")
+        case .indigo: String(localized: "Indigo")
+        case .blue: String(localized: "Blue")
+        case .purple: String(localized: "Purple")
+        case .pink: String(localized: "Pink")
+        case .red: String(localized: "Red")
+        case .orange: String(localized: "Orange")
+        case .green: String(localized: "Green")
+        case .teal: String(localized: "Teal")
+        case .graphite: String(localized: "Graphite")
+        }
     }
 
     /// `nil` follows the accent color chosen in System Settings.
@@ -177,8 +192,8 @@ enum CardDensity: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .comfortable: "Comfortable"
-        case .compact: "Compact"
+        case .comfortable: String(localized: "Comfortable")
+        case .compact: String(localized: "Compact")
         }
     }
 
@@ -198,9 +213,9 @@ enum DoneWindow: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .week: "Last 7 days"
-        case .month: "Last 30 days"
-        case .all: "All tasks"
+        case .week: String(localized: "Last 7 days")
+        case .month: String(localized: "Last 30 days")
+        case .all: String(localized: "All tasks")
         }
     }
 
@@ -225,10 +240,10 @@ enum HomeStyle: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .day: "Day"
-        case .week: "Week"
-        case .focus: "Focus"
-        case .cards: "Cards"
+        case .day: String(localized: "Day")
+        case .week: String(localized: "Week")
+        case .focus: String(localized: "Focus")
+        case .cards: String(localized: "Cards")
         }
     }
 
@@ -250,8 +265,8 @@ enum HomeGroup: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .time: "When"
-        case .project: "Project"
+        case .time: String(localized: "When")
+        case .project: String(localized: "Project")
         }
     }
 }
@@ -266,10 +281,10 @@ enum OverviewStyle: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .tiles: "Tiles"
-        case .map: "Map"
-        case .story: "Story"
-        case .cards: "Cards"
+        case .tiles: String(localized: "Tiles")
+        case .map: String(localized: "Map")
+        case .story: String(localized: "Story")
+        case .cards: String(localized: "Cards")
         }
     }
 
@@ -291,8 +306,8 @@ enum HomeShape: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .rounded: "Rounded"
-        case .full: "Edge to edge"
+        case .rounded: String(localized: "Rounded")
+        case .full: String(localized: "Edge to edge")
         }
     }
 
@@ -311,8 +326,8 @@ enum LaunchPage: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .home: "Home"
-        case .lastProject: "Last viewed project"
+        case .home: String(localized: "Home")
+        case .lastProject: String(localized: "Last viewed project")
         }
     }
 }
@@ -324,8 +339,8 @@ enum WorkLayout: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .kanban: "Kanban"
-        case .list: "List"
+        case .kanban: String(localized: "Kanban")
+        case .list: String(localized: "List")
         }
     }
 
@@ -344,10 +359,10 @@ enum SwimlaneGroup: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .none: "None"
-        case .module: "Module"
-        case .priority: "Priority"
-        case .label: "Label"
+        case .none: String(localized: "None")
+        case .module: String(localized: "Module")
+        case .priority: String(localized: "Priority")
+        case .label: String(localized: "Label")
         }
     }
 }
@@ -361,8 +376,8 @@ enum SurfaceStyle: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .solid: "Solid"
-        case .glass: "Liquid Glass"
+        case .solid: String(localized: "Solid")
+        case .glass: String(localized: "Liquid Glass")
         }
     }
 }
@@ -384,8 +399,8 @@ enum FullScreenFrame: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .keep: "Keep frame"
-        case .hide: "Hide frame"
+        case .keep: String(localized: "Keep frame")
+        case .hide: String(localized: "Hide frame")
         }
     }
 }
@@ -397,8 +412,8 @@ enum NewTaskPosition: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .top: "Top of the lane"
-        case .bottom: "Bottom of the lane"
+        case .top: String(localized: "Top of the lane")
+        case .bottom: String(localized: "Bottom of the lane")
         }
     }
 }
@@ -420,9 +435,9 @@ enum CommitDestination: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .openboard: "OpenBoard"
-        case .github: "GitHub"
-        case .gitnav: "GitNav"
+        case .openboard: String(localized: "OpenBoard")
+        case .github: String(localized: "GitHub")
+        case .gitnav: String(localized: "GitNav")
         }
     }
 }

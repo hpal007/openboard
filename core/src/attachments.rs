@@ -219,7 +219,8 @@ pub(crate) fn remove_files_best_effort(dir: Option<&Path>, storage_keys: &[Strin
 }
 
 /// What backing up or restoring attachment files did. `missing` are files found nowhere.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct AttachmentCopies {
     pub copied: u32,
     pub missing: u32,

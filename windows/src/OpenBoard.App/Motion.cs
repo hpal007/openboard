@@ -136,6 +136,54 @@ internal static class Motion
         batch.End();
     }
 
+    public static void RevealStaggered(UIElement element, float y, int delayMilliseconds, int durationMilliseconds, float initialScale = 1f)
+    {
+        if (!Enabled) return;
+        var compositor = CompositionTarget.GetCompositorForCurrentThread();
+        var delay = TimeSpan.FromMilliseconds(delayMilliseconds);
+        var duration = TimeSpan.FromMilliseconds(durationMilliseconds);
+        var easing = compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f));
+
+        var fade = compositor.CreateScalarKeyFrameAnimation();
+        fade.Target = "Opacity";
+        fade.DelayTime = delay;
+        fade.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+        fade.Duration = duration;
+        fade.InsertKeyFrame(0f, 0f);
+        fade.InsertKeyFrame(1f, (float)element.Opacity, easing);
+        element.StartAnimation(fade);
+
+        if (y != 0f)
+        {
+            var slide = compositor.CreateVector3KeyFrameAnimation();
+            slide.Target = "Translation";
+            slide.DelayTime = delay;
+            slide.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+            slide.Duration = duration;
+            slide.InsertKeyFrame(0f, element.Translation + new Vector3(0f, y, 0f));
+            slide.InsertKeyFrame(1f, element.Translation, easing);
+            element.StartAnimation(slide);
+        }
+
+        if (Math.Abs(initialScale - 1f) > 0.001f)
+        {
+            if (element is FrameworkElement fe)
+            {
+                var cx = (float)(fe.ActualWidth > 0 ? fe.ActualWidth / 2 : fe.Width / 2);
+                var cy = (float)(fe.ActualHeight > 0 ? fe.ActualHeight / 2 : fe.Height / 2);
+                if (!float.IsNaN(cx) && !float.IsNaN(cy)) fe.CenterPoint = new Vector3(cx, cy, 0f);
+            }
+            var scale = compositor.CreateVector3KeyFrameAnimation();
+            scale.Target = "Scale";
+            scale.DelayTime = delay;
+            scale.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+            scale.Duration = duration;
+            scale.InsertKeyFrame(0f, new Vector3(initialScale, initialScale, 1f));
+            scale.InsertKeyFrame(1f, Vector3.One, easing);
+            element.StartAnimation(scale);
+        }
+    }
+
     public static void Nudge(UIElement element, float x = 0, float y = 0)
     {
         if (!Enabled) return;

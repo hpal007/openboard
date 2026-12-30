@@ -14,6 +14,7 @@ use crate::error::CoreError;
 use crate::feed::{self, Target};
 use crate::model::{
     Cycle, ItemLink, Lane, Module, OutsideLink, Pin, Priority, Project, TaskItem, TaskKind, TaskLabel, TaskStatus,
+    TimeEntry,
 };
 use crate::store::ProjectStore;
 
@@ -64,6 +65,10 @@ fn restore_task_entry(store: &ProjectStore, seq: i64) -> Result<(), CoreError> {
         "cycle" => {
             let cycle_id = named_id(store, &entry, &task.project_id, "cycle")?;
             edit(store, TaskItem { cycle_id, ..task })
+        }
+        "parent" => {
+            let parent_id = parent_id(store, &entry, &task.project_id)?;
+            edit(store, TaskItem { parent_id, ..task })
         }
         "status" => {
             let lane = named_id(store, &entry, &task.project_id, "lane")?
@@ -139,6 +144,15 @@ fn named_id(store: &ProjectStore, entry: &Entry, project_id: &str, entity: &str)
     }
 }
 
+/// The parent an entry set, by its id. `None` for an entry that cleared it.
+fn parent_id(store: &ProjectStore, entry: &Entry, project_id: &str) -> Result<Option<String>, CoreError> {
+    let Value::String(id) = &entry.raw else { return Ok(None) };
+    match db::task(&store.connection(), id) {
+        Ok(parent) if parent.project_id == project_id => Ok(Some(id.clone())),
+        _ => Err(CoreError::invalid("That parent isn't here any more.")),
+    }
+}
+
 fn restore_item_entry(store: &ProjectStore, seq: i64) -> Result<(), CoreError> {
     let found = store
         .connection()
@@ -188,6 +202,7 @@ fn to_map_of(store: &ProjectStore, entity: &str, id: &str) -> serde_json::Map<St
         "task" => db::task(&connection, id).map(|row| to_map(&row)),
         "link" => db::item_link(&connection, id).map(|row| to_map(&row)),
         "outside" => db::outside_link(&connection, id).map(|row| to_map(&row)),
+        "time" => db::time_entry(&connection, id).map(|row| to_map(&row)),
         _ => db::pins(&connection, None)
             .map(|pins| pins.into_iter().find(|pin| pin.id == id).map(|pin| to_map(&pin)).unwrap_or_default()),
     }
@@ -227,11 +242,18 @@ fn set_field(store: &ProjectStore, entity: &str, id: &str, field: &str, value: &
             drop(connection);
             store.update_module(module).map(drop)
         }
+        "time" => {
+            let entry: TimeEntry = with_field(&db::time_entry(&connection, id)?, field, value, "time")?;
+            if entry.ended_at.is_none() || entry.seconds <= 0 {
+                return Err(CoreError::invalid("Time entry must be finished with positive duration."));
+            }
+            db::upsert_time_entry(&connection, &entry)
+        }
         other => Err(CoreError::invalid(format!("A {other}'s '{field}' has nothing to restore."))),
     }
 }
 
-/// A lane, label, cycle, module, pin, or link deleted here, from the copy its History entry kept.
+/// A lane, label, cycle, module, pin, link, or time entry deleted here, from the copy its History entry kept.
 fn recreate(store: &ProjectStore, entity: &str, row: Value) -> Result<(), CoreError> {
     if row.is_null() {
         return Err(CoreError::invalid("This entry kept no copy to bring back."));
@@ -276,6 +298,7 @@ fn recreate(store: &ProjectStore, entity: &str, row: Value) -> Result<(), CoreEr
             drop(connection);
             store.reconnect(link)
         }
+        "time" => db::upsert_time_entry(&connection, &from_value::<TimeEntry>(row, "time entry")?),
         other => Err(CoreError::invalid(format!("A deleted {other} can't come back."))),
     }
 }
@@ -311,7 +334,7 @@ fn resend_task(connection: &rusqlite::Connection, task: &TaskItem) -> Result<(),
     feed::record_labels(connection, &target, Vec::new(), task.label_ids.clone())
 }
 
-/// Links of `task_ids` went with them there; they go out after the tasks, so both ends are there.
+/// Links and logged time of `task_ids` went with them there; they go out after the tasks, so both ends are there.
 fn resend_links(connection: &rusqlite::Connection, task_ids: &[&str]) -> Result<(), CoreError> {
     let mut sent = std::collections::HashSet::new();
     let links = task_ids.iter().map(|id| db::item_links(connection, Some(id))).collect::<Result<Vec<_>, _>>()?;
@@ -325,6 +348,11 @@ fn resend_links(connection: &rusqlite::Connection, task_ids: &[&str]) -> Result<
             let project_id = db::task(connection, id)?.project_id;
             let target = Target { entity: "outside", id: &link.id, project_id: &project_id };
             feed::record_row(connection, &target, None, &link, &[])?;
+        }
+        for entry in db::time_entries(connection, Some(id))?.iter().filter(|entry| entry.ended_at.is_some()) {
+            let project_id = db::task(connection, id)?.project_id;
+            let target = Target { entity: "time", id: &entry.id, project_id: &project_id };
+            feed::record_row(connection, &target, None, entry, &[])?;
         }
     }
     Ok(())
@@ -427,6 +455,26 @@ mod tests {
         }
         assert!(a.restore_change("t999999".into()).is_err());
         assert!(a.restore_change("x1".into()).is_err());
+    }
+
+    #[test]
+    fn a_parent_can_be_set_back_and_cleared_again() {
+        let a = store();
+        let project = a.create_project("Web".into()).unwrap();
+        let todo = lane(&a, &project, TaskStatus::Todo);
+        let parent = a.create_task(todo.id.clone(), "Parent".into(), false).unwrap();
+        let child = a.create_task(todo.id, "Child".into(), false).unwrap();
+        a.update_task(TaskItem { parent_id: Some(parent.id.clone()), ..task(&a, &child.id) }).unwrap();
+        a.update_task(TaskItem { parent_id: None, ..task(&a, &child.id) }).unwrap();
+
+        a.restore_change(entry(&a, &child.id, "parent", "WEB-1")).unwrap();
+        assert_eq!(task(&a, &child.id).parent_id.as_ref(), Some(&parent.id));
+        a.restore_change(entry(&a, &child.id, "parent", "")).unwrap();
+        assert_eq!(task(&a, &child.id).parent_id, None);
+
+        let set = entry(&a, &child.id, "parent", "WEB-1");
+        a.delete_task(parent.id).unwrap();
+        assert!(a.restore_change(set).unwrap_err().to_string().contains("parent isn't here"));
     }
 
     #[test]
@@ -536,5 +584,44 @@ mod tests {
         crate::agent::call(&a, "restore_change", &json!({ "change": deleted })).unwrap();
         assert_eq!(a.labels(project.id.clone()).unwrap()[0].name, "Defect");
         assert!(a.restore_change(deleted).is_err(), "it is here already");
+    }
+
+    #[test]
+    fn an_edited_time_entry_field_comes_back() {
+        let (a, b) = (store(), store());
+        let project = a.create_project("Web".into()).unwrap();
+        let todo = lane(&a, &project, TaskStatus::Todo);
+        let task = a.create_task(todo.id, "Work".into(), false).unwrap();
+        let _entry = a.log_time(task.id.clone(), 600, "Initial note".into()).unwrap();
+        sync(&a, &b);
+
+        // Overwrite the note via a merge import on b, then sync to a so a records an entity_change for `note`.
+        let mut exported: serde_json::Value = serde_json::from_str(&b.export_json().unwrap()).unwrap();
+        exported["time_entries"][0]["note"] = json!("Changed note");
+        tick();
+        b.import_json(exported.to_string(), crate::ImportMode::Merge).unwrap();
+        sync(&b, &a);
+        assert_eq!(a.time_entries(task.id.clone()).unwrap()[0].note, "Changed note");
+
+        let history = crate::agent::call(&a, "get_history", &json!({ "id": project.key })).unwrap();
+        let note_edit = history["history"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["item"] == "time" && row["field"] == "note")
+            .unwrap()["change"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        // Change note again on b and sync to a, then restore the earlier History entry on a.
+        exported["time_entries"][0]["note"] = json!("Latest note");
+        tick();
+        b.import_json(exported.to_string(), crate::ImportMode::Merge).unwrap();
+        sync(&b, &a);
+        assert_eq!(a.time_entries(task.id.clone()).unwrap()[0].note, "Latest note");
+
+        crate::agent::call(&a, "restore_change", &json!({ "change": note_edit })).unwrap();
+        assert_eq!(a.time_entries(task.id).unwrap()[0].note, "Changed note");
     }
 }

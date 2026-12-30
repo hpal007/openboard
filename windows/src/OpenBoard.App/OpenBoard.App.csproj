@@ -36,7 +36,8 @@
     <None Include="$(PkgMicrosoft_WindowsAppSDK)/license.txt" Link="licenses/WindowsAppSDK-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" Visible="false" />
     <None Include="$(PkgMicrosoft_WindowsAppSDK)/NOTICE.txt" Link="licenses/WindowsAppSDK-NOTICE.txt" CopyToPublishDirectory="PreserveNewest" Visible="false" />
     <None Include="$(CoreLibraryDir)openboard_core.dll" Condition="Exists('$(CoreLibraryDir)openboard_core.dll')" Link="openboard_core.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="$(CoreLibraryDir)openboard.exe" Condition="Exists('$(CoreLibraryDir)openboard.exe')" Link="bin/openboard.exe" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(CoreLibraryDir)openboard-thin.exe" Condition="Exists('$(CoreLibraryDir)openboard-thin.exe')" Link="bin/openboard.exe" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(CoreLibraryDir)openboard.exe" Condition="!Exists('$(CoreLibraryDir)openboard-thin.exe') and Exists('$(CoreLibraryDir)openboard.exe')" Link="bin/openboard.exe" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <Target Name="IncludeWinUIResources" BeforeTargets="AssignTargetPaths"
           DependsOnTargets="GetExtractMicrosoftWindowsAppSDKMsixFilesInputs"
@@ -52,7 +53,7 @@
     </ItemGroup>
   </Target>
   <Target Name="RequireNativeCoreForPublish" BeforeTargets="PrepareForPublish">
-    <Error Condition="!Exists('$(CoreLibraryDir)openboard_core.dll') or !Exists('$(CoreLibraryDir)openboard.exe')"
+    <Error Condition="!Exists('$(CoreLibraryDir)openboard_core.dll') or (!Exists('$(CoreLibraryDir)openboard-thin.exe') and !Exists('$(CoreLibraryDir)openboard.exe'))"
            Text="Build the Rust DLL and openboard command for $(RuntimeIdentifier) first, or set CoreLibraryDir to their output directory." />
   </Target>
 </Project>

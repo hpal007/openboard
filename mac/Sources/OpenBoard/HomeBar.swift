@@ -13,6 +13,8 @@ struct HomeFilter: Equatable {
     /// Filters besides the project.
     var count: Int { kinds.count + [onlyImportant, onlyWithAgents, onlyBlocked].count(where: \.self) }
     var isActive: Bool { projectID != nil || count > 0 }
+    /// A new item's priority: high, the milder of the two, where only urgent and high ones show.
+    var newPriority: Priority { onlyImportant ? .high : .noPriority }
 
     func matches(_ task: TaskItem, blocked: Set<String>) -> Bool {
         (projectID == nil || task.projectId == projectID)
@@ -77,13 +79,10 @@ struct HomeBar: View {
             }
             HStack(spacing: 10) {
                 if style == .day {
-                    Picker("Group by", selection: $group) {
-                        ForEach(HomeGroup.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                    .help("Group by when it is due, or by project")
+                    GlassTabs(selection: $group, options: HomeGroup.allCases.map { ($0, $0.title) })
+                        .frame(width: 150)
+                        .accessibilityLabel("Group by")
+                        .help("Group by when it is due, or by project")
                 }
                 filters
                 add
@@ -191,7 +190,7 @@ private struct HomeProjectChip: View {
         } label: {
             HStack(spacing: 7) {
                 if let project { ProjectBadge(project: project, size: 20) }
-                Text(project?.name ?? "All projects").fontWeight(isSelected ? .semibold : .medium).lineLimit(1)
+                Text(project?.name ?? String(localized: "All projects")).fontWeight(isSelected ? .semibold : .medium).lineLimit(1)
                 Text("\(open.count)").monospacedDigit().opacity(0.7)
                 if late > 0, project != nil {
                     Text("\(late) late").foregroundStyle(isSelected ? .white : .red)
@@ -240,10 +239,10 @@ struct HomeQuickAdd: View {
 
         var title: String {
             switch self {
-            case .none: "No date"
-            case .today: "Today"
-            case .tomorrow: "Tomorrow"
-            case .nextWeek: "In a week"
+            case .none: String(localized: "No date")
+            case .today: String(localized: "Today")
+            case .tomorrow: String(localized: "Tomorrow")
+            case .nextWeek: String(localized: "In a week")
             }
         }
 
@@ -325,6 +324,8 @@ extension AppModel {
         var draft = TaskDraft(projectID: projectID, laneID: lane.id)
         draft.title = title
         draft.dueDate = due
+        draft.kind = .passing(homeFilter.kinds)
+        draft.priority = homeFilter.newPriority
         return create(draft)
     }
 
